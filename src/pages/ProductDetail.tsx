@@ -2,14 +2,16 @@ import { useParams } from 'react-router';
 import Nav from '../components/Nav';
 import Footer from '../components/Footer';
 import ProductDetailClient from '../components/ProductDetailClient';
-import { getProductById } from '../data/productsData';
+import { useCatalog } from '../data/catalog';
+import PageLoader from '../components/PageLoader';
 import NotFound from './NotFound';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const product = getProductById(id);
+  const { getById, isLoading } = useCatalog();
+  const product = getById(id);
 
-  if (!product) return <NotFound />;
+  if (!product) return isLoading ? <PageLoader /> : <NotFound />;
 
   return (
     <>

@@ -1,0 +1,208 @@
+/* ═══════════════════════════════════════════════════════════
+   Fonts (self-hosted variable fonts: no third-party request, no render-blocking stylesheet)
+   ═══════════════════════════════════════════════════════════ */
+@font-face { font-family: 'Outfit'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/fonts/outfit.woff2) format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 400 900; font-display: swap; src: url(/fonts/cinzel.woff2) format('woff2'); }
+@font-face { font-family: 'Caveat'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/fonts/caveat.woff2) format('woff2'); }
+
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Hero: poster paints first, video fades in over it once loaded
+   ═══════════════════════════════════════════════════════════ */
+.hero-poster,
+.hero-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Entrance: line-mask reveal for the title, transform-only rise for the rest.
+   No opacity on the lead text: it is the LCP element and must count from the first paint. */
+.hero-main-title,
+.hero-lead-text,
+.hero-actions-row { animation: none; }
+
+.title-row { overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.title-mask { display: inline-block; animation: mask-up 1.15s var(--ease-out-expo) both; }
+.title-row.gold .title-mask { animation-delay: 0.12s; }
+.hero-lead-text { animation: rise 1s var(--ease-out-expo) 0.25s both; }
+.hero-actions-row { animation: rise 1s var(--ease-out-expo) 0.38s both; }
+
+@keyframes mask-up {
+  from { transform: translateY(105%) rotate(2.5deg); }
+  to { transform: none; }
+}
+@keyframes rise {
+  from { transform: translateY(18px); }
+  to { transform: none; }
+}
+
+/* Scroll cue */
+.hero-scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  z-index: 10;
+  width: 24px;
+  height: 40px;
+  margin-left: -12px;
+  border: 1.5px solid rgba(250, 247, 241, 0.45);
+  border-radius: 999px;
+}
+.hero-scroll-cue span {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 3px;
+  height: 8px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--gold);
+  animation: cue 1.8s var(--ease-in-out-quint) infinite;
+}
+@keyframes cue {
+  0% { transform: translateY(0); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+
+/* Scroll-driven hero exit + backdrop push-in (native CSS, no JS; ignored by older browsers) */
+@supports (animation-timeline: scroll()) {
+  .hero-content-stage,
+  .hero-top-meta {
+    animation: hero-exit linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 90vh;
+  }
+  .hero-video-backdrop {
+    animation: hero-push linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+}
+@keyframes hero-exit {
+  to { transform: translateY(-14vh) scale(0.96); opacity: 0; filter: blur(6px); }
+}
+@keyframes hero-push {
+  to { transform: scale(1.14); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Velocity marquee (signature band under the hero)
+   ═══════════════════════════════════════════════════════════ */
+.vm {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(18px, 3vw, 34px) 0;
+  background: var(--navy-deep);
+  color: var(--cream);
+  border-block: 1px solid rgba(201, 164, 85, 0.25);
+}
+.vm-track {
+  display: flex;
+  width: max-content;
+  animation: vm-drift 48s linear infinite;
+}
+.vm-row {
+  display: flex;
+  flex-shrink: 0;
+  transform: translateX(calc(var(--scroll-v, 0) * -6vw)) skewX(calc(var(--scroll-v, 0) * -10deg));
+  transition: transform 0.25s linear;
+}
+.vm-word {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 40px);
+  padding-right: clamp(18px, 3vw, 40px);
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(1.8rem, 5.2vw, 4.6rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.vm-word.is-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--gold);
+}
+.vm-star {
+  color: var(--gold);
+  font-size: 0.45em;
+  -webkit-text-stroke: 0;
+}
+@keyframes vm-drift {
+  to { transform: translateX(-50%); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Cards: 3D tilt + pointer sheen (driven by motion.ts), clip reveal on scroll
+   ═══════════════════════════════════════════════════════════ */
+[data-tilt] {
+  transition: transform 0.45s var(--ease-out-expo), box-shadow 0.3s ease, border-color 0.3s ease;
+  will-change: auto;
+}
+[data-tilt]:hover { transition-duration: 0.12s, 0.3s, 0.3s; }
+
+.shop-product-card[data-tilt] { position: relative; }
+.shop-product-card[data-tilt]::after,
+.product-card[data-tilt] .product-image-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.28), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.shop-product-card[data-tilt]:hover::after,
+.product-card[data-tilt]:hover .product-image-wrap::after { opacity: 1; }
+
+[data-magnetic] { transition: transform 0.35s var(--ease-out-expo), background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+
+@supports (animation-timeline: view()) {
+  .product-image-wrap,
+  .gifting-video-card {
+    animation: clip-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 35%;
+  }
+}
+@keyframes clip-in {
+  from { clip-path: inset(14% 8% 14% 8% round 18px); }
+  to { clip-path: inset(0 round 14px); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Film grain + page transitions
+   ═══════════════════════════════════════════════════════════ */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::view-transition-old(root) { animation: vt-out 0.28s var(--ease-in-out-quint) both; }
+::view-transition-new(root) { animation: vt-in 0.55s var(--ease-out-expo) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(18px); clip-path: inset(6% 0 0 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .title-mask, .hero-lead-text, .hero-actions-row, .hero-scroll-cue span, .vm-track,
+  .hero-content-stage, .hero-top-meta, .hero-video-backdrop, .product-image-wrap, .gifting-video-card { animation: none !important; }
+  .vm-row { transform: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
+/* The static hero (index.html) is for "/" only; boot.js / Hero.tsx flag every other route. */
+.no-shell #home { display: none; }

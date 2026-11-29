@@ -1,26 +1,8 @@
-import { Link, useLocation, useNavigate } from 'react-router';
-import { useState, useEffect, useRef, type FormEvent } from 'react';
-
-import { useAuth } from '../context/AuthContext';
-
-function CoinBenefitIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="12" cy="12" r="10" fill="url(#coinGradOuter)" stroke="#FFE898" strokeWidth="1.2" />
-      <circle cx="12" cy="12" r="7.5" stroke="#FDE68A" strokeWidth="0.9" strokeDasharray="1.5 1.5" />
-      {/* Coin emblem - TO initials */}
-      <text x="12" y="14" textAnchor="middle" fill="#FFFFFF" fontSize="7.5" fontWeight="800" letterSpacing="0.05em" fontFamily="sans-serif">TO</text>
-      <path d="M12 2.5V4M12 20v1.5M2.5 12H4M20 12h1.5" stroke="#FFE898" strokeWidth="1" strokeLinecap="round" opacity="0.6"/>
-      <defs>
-        <linearGradient id="coinGradOuter" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FCD34D"/>
-          <stop offset="0.5" stopColor="#D97706"/>
-          <stop offset="1" stopColor="#78350F"/>
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { useAuth, type LoginMode } from '../context/AuthContext';
+import { authClient, captchaHeaders, siteUrl } from '../lib/auth-client';
+import GoogleButton from './GoogleButton';
 
 function GiftBoxBenefitIcon() {
   return (
@@ -99,26 +81,42 @@ function EarlyAccessBenefitIcon() {
 
 const BENEFITS = [
   {
-    icon: <CoinBenefitIcon />,
-    title: 'Earn 83 Coins (₹10 Value)',
-    desc: 'Get 83 coins on every successful order. Every 100 coins equals a ₹10 discount on future orders.',
-  },
-  {
     icon: <GiftBoxBenefitIcon />,
-    title: '100 Coins First-Time Bonus',
-    desc: 'Welcome bonus credited instantly to your wallet upon signing in for the very first time.',
+    title: 'Track every order',
+    desc: 'See dispatch and delivery status for every pack, and request returns or cancellations in a tap.',
   },
   {
     icon: <ShippingBenefitIcon />,
-    title: 'Free Shipping Above ₹999',
-    desc: 'Signed-in members enjoy 100% free pan-India shipping on all orders over ₹999.',
+    title: 'Faster checkout',
+    desc: 'Saved addresses and your bag follow you across devices.',
   },
   {
     icon: <EarlyAccessBenefitIcon />,
-    title: 'Early Access & Member Drops',
-    desc: 'First access to limited jumbo harvests, seasonal calibers, and exclusive member discounts.',
+    title: 'Wishlist & member drops',
+    desc: 'Save favourites and get first access to limited jumbo harvests and seasonal calibers.',
   },
 ];
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Better Auth error → a sentence a shopper can act on. */
+function authErrorMessage(error: { code?: string; message?: string; status?: number } | null | undefined, fallback: string) {
+  switch (error?.code) {
+    case 'INVALID_EMAIL_OR_PASSWORD':
+      return 'That email and password don\u2019t match. Try again or reset your password.';
+    case 'EMAIL_NOT_VERIFIED':
+      return 'Please verify your email first. We\u2019ve sent you a fresh link.';
+    case 'USER_ALREADY_EXISTS':
+    case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
+      return 'An account with this email already exists. Sign in instead.';
+    case 'PASSWORD_COMPROMISED':
+      return 'This password has appeared in a data breach. Please choose a different one.';
+    case 'PASSWORD_TOO_SHORT':
+      return 'Use at least 10 characters for your password.';
+  }
+  if (error?.status === 429) return 'Too many attempts. Please wait a few minutes and try again.';
+  return error?.message || fallback;
+}
 
 // Form state lives in an inner component that unmounts on close, so it resets for free.
 export default function LoginModal() {
@@ -127,97 +125,110 @@ export default function LoginModal() {
 }
 
 function LoginModalContent() {
-  const { closeLoginModal, login } = useAuth();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const [authMode, setAuthMode] = useState('email'); // 'email' | 'phone'
+  const { closeLoginModal, loginMode, refresh } = useAuth();
+  const [mode, setMode] = useState<LoginMode>(loginMode);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
-  const [step, setStep] = useState('input'); // 'input' | 'otp' | 'success'
-  const [loading, setLoading] = useState(false);
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
+  const [loading, setLoading] = useState(false);
   const [activeBenefit, setActiveBenefit] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Auto-scroll benefits ticker
   useEffect(() => {
-    intervalRef.current = setInterval(() => {
-      setActiveBenefit((prev) => (prev + 1) % BENEFITS.length);
-    }, 2800);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    intervalRef.current = setInterval(() => setActiveBenefit((prev) => (prev + 1) % BENEFITS.length), 2800);
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
   }, []);
 
-  // Close on Escape
   useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeLoginModal(); };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeLoginModal();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [closeLoginModal]);
 
-  const handleSendOtp = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const switchMode = (next: LoginMode) => {
+    setMode(next);
     setError('');
-
-    if (authMode === 'email') {
-      const emailTrimmed = email.trim();
-      if (!emailTrimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
-        setError('Please enter a valid email address.');
-        return;
-      }
-    } else {
-      if (phone.length !== 10 || !/^\d{10}$/.test(phone)) {
-        setError('Please enter a valid 10-digit mobile number.');
-        return;
-      }
-    }
-
-    setLoading(true);
-    // Simulate sending OTP
-    await new Promise((r) => setTimeout(r, 600));
-    setLoading(false);
-    setStep('otp');
+    setNotice(null);
   };
 
-  const handleVerifyOtp = async (e: FormEvent<HTMLFormElement>) => {
+  const here = window.location.pathname + window.location.search;
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
-
-    if (otp.length < 4) {
-      setError('Please enter the 4-digit OTP (Dummy OTP: 1234).');
-      return;
+    const mail = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(mail)) return setError('Please enter a valid email address.');
+    if (mode !== 'forgot' && password.length < (mode === 'sign-up' ? 10 : 1)) {
+      return setError(mode === 'sign-up' ? 'Use at least 10 characters for your password.' : 'Please enter your password.');
     }
+    if (mode === 'sign-up' && name.trim().length < 2) return setError('Please tell us your name.');
 
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setLoading(false);
-
-    setStep('success');
-    setTimeout(() => {
-      if (authMode === 'email') {
-        const mail = email.trim();
-        const autoName = mail.split('@')[0].replace(/[._-]/g, ' ');
-        const formattedName = autoName.charAt(0).toUpperCase() + autoName.slice(1);
-        login({ email: mail, phone: '', name: formattedName });
+    try {
+      if (mode === 'sign-in') {
+        const { error: err } = await authClient.signIn.email({
+          email: mail,
+          password,
+          callbackURL: siteUrl(here),
+          fetchOptions: { headers: await captchaHeaders('sign_in') },
+        });
+        // 2FA accounts are redirected to /two-factor by the client plugin before we get here.
+        if (err) return setError(authErrorMessage(err, 'Sign in failed. Please try again.'));
+        await refresh();
+        closeLoginModal();
+      } else if (mode === 'sign-up') {
+        const { error: err } = await authClient.signUp.email({
+          name: name.trim(),
+          email: mail,
+          password,
+          callbackURL: siteUrl('/profile?verified=1'),
+          fetchOptions: { headers: await captchaHeaders('sign_up') },
+        });
+        if (err) return setError(authErrorMessage(err, 'Sign up failed. Please try again.'));
+        setNotice({
+          title: 'Check your inbox',
+          body: `We sent a verification link to ${mail}. Open it to activate your account; you\u2019ll be signed in automatically.`,
+        });
       } else {
-        login({ phone, email: '', name: `User ${phone.slice(-4)}` });
+        const { error: err } = await authClient.requestPasswordReset({
+          email: mail,
+          redirectTo: siteUrl('/reset-password'),
+          fetchOptions: { headers: await captchaHeaders('password_reset') },
+        });
+        if (err && err.status === 429) return setError(authErrorMessage(err, ''));
+        // Same message whether or not the account exists, so emails can't be probed.
+        setNotice({
+          title: 'Check your inbox',
+          body: `If an account exists for ${mail}, we\u2019ve sent a link to reset your password. It expires in an hour.`,
+        });
       }
-      if (pathname !== '/checkout') {
-        navigate('/profile');
-      }
-    }, 1100);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const heading = { 'sign-in': 'Welcome back', 'sign-up': 'Create your account', forgot: 'Reset your password' }[mode];
+  const subheading = {
+    'sign-in': 'Sign in to track orders, save addresses and check out faster.',
+    'sign-up': 'Join The Original family. It takes less than a minute.',
+    forgot: 'Enter your account email and we\u2019ll send you a reset link.',
+  }[mode];
 
   return (
     <div className="login-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeLoginModal(); }}>
-      <div className="login-modal">
+      <div className="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-heading">
         {/* ── LEFT PANEL: Brand + Benefits ── */}
         <div className="login-modal-left">
-          {/* Background image overlay */}
           <div className="login-modal-left-bg" />
-
           <div className="login-modal-left-content">
-            {/* Brand mark */}
             <div className="login-brand">
               <div className="login-brand-mark">TO</div>
               <div className="login-brand-info">
@@ -225,19 +236,13 @@ function LoginModalContent() {
                 <span className="login-brand-tagline">From the Cashew Capital, Palasa</span>
               </div>
             </div>
-
             <div className="login-hero-text">
               <h2>Welcome to<br />The Original</h2>
               <p>India&apos;s finest cashews, direct from our factory in Palasa.</p>
             </div>
-
-            {/* Scrolling benefits ticker */}
             <div className="login-benefits-ticker">
               {BENEFITS.map((b, i) => (
-                <div
-                  key={i}
-                  className={`login-benefit-card ${i === activeBenefit ? 'active' : ''}`}
-                >
+                <div key={b.title} className={`login-benefit-card ${i === activeBenefit ? 'active' : ''}`}>
                   <span className="login-benefit-icon">{b.icon}</span>
                   <div>
                     <div className="login-benefit-title">{b.title}</div>
@@ -245,11 +250,11 @@ function LoginModalContent() {
                   </div>
                 </div>
               ))}
-              {/* Dots indicator */}
               <div className="login-benefit-dots">
-                {BENEFITS.map((_, i) => (
+                {BENEFITS.map((b, i) => (
                   <button
-                    key={i}
+                    key={b.title}
+                    type="button"
                     className={`login-benefit-dot ${i === activeBenefit ? 'active' : ''}`}
                     onClick={() => { setActiveBenefit(i); if (intervalRef.current) clearInterval(intervalRef.current); }}
                     aria-label={`Benefit ${i + 1}`}
@@ -262,157 +267,109 @@ function LoginModalContent() {
 
         {/* ── RIGHT PANEL: Form ── */}
         <div className="login-modal-right">
-          {/* Close button */}
-          <button className="login-modal-close" onClick={closeLoginModal} aria-label="Close">
+          <button type="button" className="login-modal-close" onClick={closeLoginModal} aria-label="Close">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
 
-          {step === 'success' ? (
-            <div className="login-success">
-              <div className="login-success-icon">✓</div>
-              <h3>Welcome to The Original!</h3>
-              <p>You&apos;re now signed in. 100 Original Coins credited to your wallet.</p>
+          {notice ? (
+            <div className="login-success" role="status">
+              <div className="login-success-icon">✉</div>
+              <h3>{notice.title}</h3>
+              <p>{notice.body}</p>
+              <button type="button" className="login-back-btn" onClick={() => switchMode('sign-in')}>
+                ← Back to sign in
+              </button>
             </div>
           ) : (
             <>
               <div className="login-form-header">
-                <h2>Sign In / Sign Up</h2>
-                <p>Join The Original family for exclusive coins &amp; member benefits</p>
+                <h2 id="login-heading">{heading}</h2>
+                <p>{subheading}</p>
               </div>
 
-              {step === 'input' ? (
-                <form onSubmit={handleSendOtp} className="login-form">
-                  {/* Mode switcher tabs */}
-                  <div className="login-tab-switcher">
-                    <button
-                      type="button"
-                      className={`login-switcher-btn ${authMode === 'email' ? 'active' : ''}`}
-                      onClick={() => { setAuthMode('email'); setError(''); }}
-                    >
-                      Mail ID
-                    </button>
-                    <button
-                      type="button"
-                      className={`login-switcher-btn ${authMode === 'phone' ? 'active' : ''}`}
-                      onClick={() => { setAuthMode('phone'); setError(''); }}
-                    >
-                      Phone Number
-                    </button>
-                  </div>
-
-                  {authMode === 'email' ? (
-                    <>
-                      <label className="login-label">Mail ID / Email Address</label>
-                      <div className="login-input-wrap">
-                        <span className="login-input-icon">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <rect width="20" height="16" x="2" y="4" rx="2.5" />
-                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                          </svg>
-                        </span>
-                        <input
-                          type="email"
-                          placeholder="e.g. yourname@gmail.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="login-text-input"
-                          autoFocus
-                          autoComplete="email"
-                        />
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <label className="login-label">Mobile Number</label>
-                      <div className="login-phone-input-wrap">
-                        <span className="login-phone-prefix">+91</span>
-                        <input
-                          type="tel"
-                          maxLength={10}
-                          placeholder="Enter 10-digit number"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                          className="login-phone-input"
-                          autoFocus
-                          inputMode="numeric"
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {error && <p className="login-error">{error}</p>}
-
-                  <button type="submit" className="login-submit-btn" disabled={loading}>
-                    {loading ? 'Sending OTP…' : 'Get OTP'}
+              {mode !== 'forgot' && (
+                <div className="login-tab-switcher" role="tablist">
+                  <button type="button" role="tab" aria-selected={mode === 'sign-in'} className={`login-switcher-btn ${mode === 'sign-in' ? 'active' : ''}`} onClick={() => switchMode('sign-in')}>
+                    Sign in
                   </button>
-
-                  <div className="login-dummy-notice">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-                      <circle cx="12" cy="12" r="4" fill="#FEF3C7"/>
-                    </svg>
-                    <span>Demo Mode: Enter your mail ID and use dummy OTP <strong>1234</strong></span>
-                  </div>
-
-                  <p className="login-terms">
-                    By continuing, you agree to our{' '}
-                    <Link to="/terms-conditions">Terms</Link> &amp;{' '}
-                    <Link to="/privacy-policy">Privacy Policy</Link>
-                  </p>
-                </form>
-              ) : (
-                <form onSubmit={handleVerifyOtp} className="login-form">
-                  <label className="login-label">Enter Verification OTP</label>
-                  <p className="login-otp-sent">
-                    We sent a 4-digit code to{' '}
-                    <strong>{authMode === 'email' ? email : `+91 ${phone}`}</strong>
-                  </p>
-
-                  <div className="login-otp-row">
-                    <input
-                      type="tel"
-                      maxLength={4}
-                      placeholder="• • • •"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                      className="login-otp-input"
-                      autoFocus
-                      inputMode="numeric"
-                    />
-                  </div>
-
-                  {/* Dummy OTP Quick-Fill Badge */}
-                  <div className="login-dummy-otp-box">
-                    <div className="login-dummy-otp-text">
-                      <span className="login-dummy-dot" />
-                      <span>Dummy OTP: <strong>1234</strong></span>
-                    </div>
-                    <button
-                      type="button"
-                      className="login-autofill-btn"
-                      onClick={() => setOtp('1234')}
-                    >
-                      Fill 1234
-                    </button>
-                  </div>
-
-                  {error && <p className="login-error">{error}</p>}
-
-                  <button type="submit" className="login-submit-btn" disabled={loading}>
-                    {loading ? 'Verifying…' : 'Verify & Sign In'}
+                  <button type="button" role="tab" aria-selected={mode === 'sign-up'} className={`login-switcher-btn ${mode === 'sign-up' ? 'active' : ''}`} onClick={() => switchMode('sign-up')}>
+                    Create account
                   </button>
-
-                  <button
-                    type="button"
-                    className="login-back-btn"
-                    onClick={() => { setStep('input'); setOtp(''); setError(''); }}
-                  >
-                    ← Change {authMode === 'email' ? 'email' : 'number'}
-                  </button>
-                </form>
+                </div>
               )}
+
+              <form onSubmit={handleSubmit} className="login-form" noValidate>
+                {mode === 'sign-up' && (
+                  <>
+                    <label className="login-label" htmlFor="login-name">Full name</label>
+                    <div className="login-input-wrap">
+                      <input id="login-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="login-text-input" autoComplete="name" placeholder="Your name" maxLength={80} />
+                    </div>
+                  </>
+                )}
+
+                <label className="login-label" htmlFor="login-email">Email address</label>
+                <div className="login-input-wrap">
+                  <span className="login-input-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect width="20" height="16" x="2" y="4" rx="2.5" />
+                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    </svg>
+                  </span>
+                  <input id="login-email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="login-text-input" autoFocus autoComplete="email" inputMode="email" />
+                </div>
+
+                {mode !== 'forgot' && (
+                  <>
+                    <label className="login-label" htmlFor="login-password">Password</label>
+                    <div className="login-input-wrap">
+                      <input
+                        id="login-password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="login-text-input"
+                        autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
+                        placeholder={mode === 'sign-up' ? 'At least 10 characters' : 'Your password'}
+                        maxLength={128}
+                      />
+                    </div>
+                  </>
+                )}
+
+                {error && <p className="login-error" role="alert">{error}</p>}
+
+                <button type="submit" className="login-submit-btn" disabled={loading}>
+                  {loading
+                    ? 'Please wait…'
+                    : { 'sign-in': 'Sign in', 'sign-up': 'Create account', forgot: 'Send reset link' }[mode]}
+                </button>
+
+                {mode === 'sign-in' && (
+                  <button type="button" className="login-back-btn" onClick={() => switchMode('forgot')}>
+                    Forgot your password?
+                  </button>
+                )}
+                {mode === 'forgot' && (
+                  <button type="button" className="login-back-btn" onClick={() => switchMode('sign-in')}>
+                    ← Back to sign in
+                  </button>
+                )}
+
+                {mode !== 'forgot' && (
+                  <>
+                    <div className="login-divider"><span>or</span></div>
+                    <GoogleButton callbackPath={here} onError={setError} />
+                  </>
+                )}
+
+                <p className="login-terms">
+                  By continuing, you agree to our <Link to="/terms-conditions">Terms</Link> &amp;{' '}
+                  <Link to="/privacy-policy">Privacy Policy</Link>
+                </p>
+              </form>
             </>
           )}
         </div>
@@ -420,4 +377,3 @@ function LoginModalContent() {
     </div>
   );
 }
-

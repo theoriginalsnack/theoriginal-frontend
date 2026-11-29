@@ -71,7 +71,7 @@ export default function Footer() {
 
           {/* Navigation Links */}
           <div className="footer-col">
-            <h4 className="footer-heading">Navigation</h4>
+            <h2 className="footer-heading">Navigation</h2>
             <ul className="footer-nav-list">
               {navLinks.map((item) => (
                 <li key={item.label}>
@@ -85,7 +85,7 @@ export default function Footer() {
 
           {/* Harvest & Calibers */}
           <div className="footer-col">
-            <h4 className="footer-heading">Harvest grades</h4>
+            <h2 className="footer-heading">Harvest grades</h2>
             <ul className="footer-nav-list">
               {productLinks.map((item) => (
                 <li key={item.label}>
@@ -99,7 +99,7 @@ export default function Footer() {
 
           {/* Direct Contact & Socials */}
           <div className="footer-col footer-col-contact">
-            <h4 className="footer-heading">Direct contact</h4>
+            <h2 className="footer-heading">Direct contact</h2>
             <div className="footer-contact-details">
               <a href="tel:+919100267404" className="footer-contact-item">
                 <span className="footer-contact-label">Mobile</span>

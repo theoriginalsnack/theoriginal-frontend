@@ -1,49 +1,35 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useShop } from '../context/ShopContext';
-import { getProductById, type Product } from '../data/productsData';
+import { useCatalog, type Product } from '../data/catalog';
 
-// Homepage showcases the three whole-cashew grades straight from the master catalog.
-const featuredProducts = ['w320', 'w240', 'w180']
-  .map((id) => getProductById(id))
-  .filter((p): p is Product => p !== null);
+// Homepage showcases the three whole-cashew grades.
+const FEATURED_SLUGS = ['w320', 'w240', 'w180'];
 
 export default function Products() {
   const [selectedSizes, setSelectedSizes] = useState<Record<number, number>>({ 0: 0, 1: 0, 2: 0 });
   const [toast, setToast] = useState('');
   const { addToCart, guardOrder } = useShop();
+  const navigate = useNavigate();
+  const { getById } = useCatalog();
+  const featuredProducts = FEATURED_SLUGS.map((slug) => getById(slug)).filter((p): p is Product => p !== null);
 
   const handleSizeSelect = (cardIdx: number, optIdx: number) => {
     setSelectedSizes((prev) => ({ ...prev, [cardIdx]: optIdx }));
   };
 
-  const handleAddToCart = (product: Product, cardIdx: number) => {
-    const optIdx = selectedSizes[cardIdx] ?? 0;
-    const opt = product.options[optIdx];
-    const added = addToCart({
-      id: `${product.id}-${opt.size}`,
-      productId: product.id,
-      name: product.name,
-      size: opt.size,
-      price: opt.price,
-      mrp: opt.mrp,
-      image: product.image,
-      quantity: 1,
-    });
-    if (!added) return;
-    setToast(`Added ${product.name} (${opt.size}) to cart!`);
+  const handleAddToCart = async (product: Product, cardIdx: number) => {
+    const opt = product.options[selectedSizes[cardIdx] ?? 0];
+    if (!(await addToCart(opt.variantId, 1))) return;
+    setToast(`Added ${product.name} (${opt.size}) to your bag`);
     setTimeout(() => setToast(''), 3000);
   };
 
-  const handleBuyNow = (product: Product, cardIdx: number) => {
+  const handleBuyNow = async (product: Product, cardIdx: number) => {
     if (!guardOrder()) return;
-    const optIdx = selectedSizes[cardIdx] ?? 0;
-    const opt = product.options[optIdx];
-    const text = `Hi The Original, I would like to order:\n*${product.name}* (${opt.size}) | ₹${opt.price}\nPlease confirm dispatch details.`;
-    const url = `https://wa.me/919100267404?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
+    const opt = product.options[selectedSizes[cardIdx] ?? 0];
+    if (await addToCart(opt.variantId, 1, false)) navigate('/checkout');
   };
-
 
   return (
     <section className="section products" id="products">
@@ -87,7 +73,7 @@ export default function Products() {
             const activeOpt = p.options[activeOptIdx];
 
             return (
-              <article key={p.name} className="product-card">
+              <article key={p.name} className="product-card" data-tilt>
                 <Link
                   to={`/products/${p.id}`}
                   className="product-image-link"
@@ -139,15 +125,9 @@ export default function Products() {
                       ))}
                     </div>
                   </div>
-
-                  <div className="product-coins-perk">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"></path>
-                      <path d="M16 3H4a2 2 0 0 0-2 2v2"></path>
-                      <circle cx="16" cy="14" r="1.5" fill="currentColor"></circle>
-                    </svg>
-                    <span className="coins-perk-text">Earn <strong>83 Original Coins</strong> (100 coins = ₹10)</span>
-                  </div>
+                  <p className={`product-stock-note ${activeOpt.inStock ? '' : 'is-out'}`}>
+                    {activeOpt.inStock ? 'In stock · Ships from Palasa in 24–48h' : 'Out of stock'}
+                  </p>
 
                   <div className="product-actions-grid">
                     <button

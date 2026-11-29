@@ -1,5 +1,7 @@
 import { useEffect, type ComponentType } from 'react';
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from 'react-router';
+import { createBrowserRouter, isRouteErrorResponse, Outlet, RouterProvider, ScrollRestoration, useRouteError } from 'react-router';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './lib/query';
 import ScrollRevealProvider from './components/ScrollRevealProvider';
 import { ShopProvider, useShop } from './context/ShopContext';
 import { AuthProvider } from './context/AuthContext';
@@ -26,10 +28,53 @@ if (navEntry?.type === 'navigate') {
   }
 }
 
-// Each page loads as its own chunk on first visit.
-const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({
-  Component: (await load()).default,
+// After a deploy, an open tab still knows the old hashed chunk names, which no longer exist.
+// Reload once to pick up the new build (the guard stops a reload loop if the server is really down).
+const RELOAD_KEY = 'to-chunk-reload';
+function reloadForNewBuild(): boolean {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY) ?? 0) < 10_000) return false;
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+  } catch {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+window.addEventListener('vite:preloadError', (e) => {
+  if (reloadForNewBuild()) e.preventDefault();
 });
+
+// Each page loads as its own chunk on first visit.
+const page = (load: () => Promise<{ default: ComponentType }>) => async () => {
+  try {
+    return { Component: (await load()).default };
+  } catch (err) {
+    if (reloadForNewBuild()) return new Promise<never>(() => {}); // page is reloading
+    throw err;
+  }
+};
+
+/** Shown instead of React Router's developer screen when something unexpected breaks. */
+function RouteError() {
+  const error = useRouteError();
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  return (
+    <main className="not-found-page">
+      <div className="cart-empty-state not-found-state">
+        <span className="not-found-tag">{notFound ? '404 • Page not found' : 'Something went wrong'}</span>
+        <h1 className="cart-empty-title">{notFound ? 'Nothing found here' : 'This page didn’t load'}</h1>
+        <p className="cart-empty-sub">
+          {notFound ? 'The page you are looking for does not exist or has moved.' : 'Please reload. If it keeps happening, check your connection or try again in a minute.'}
+        </p>
+        <div className="hero-actions-row">
+          <button type="button" className="btn-primary" onClick={() => window.location.reload()}>Reload</button>
+          <a href="/" className="btn-ghost">Back to the store</a>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 // Smooth-scroll same-page "#id" links (Back to top, #reviews, ...). Global CSS smooth scrolling
 // would also animate every route change, so it's done here instead.
@@ -86,6 +131,7 @@ function RootLayout() {
 const router = createBrowserRouter([
   {
     element: <RootLayout />,
+    errorElement: <RouteError />,
     hydrateFallbackElement: <></>, // blank for the few ms a lazy page chunk loads on first visit
     children: [
       { path: '/', element: <Home /> },
@@ -101,13 +147,20 @@ const router = createBrowserRouter([
       { path: '/refund-policy', lazy: page(() => import('./pages/RefundPolicy')) },
       { path: '/shipping-policy', lazy: page(() => import('./pages/ShippingPolicy')) },
       { path: '/terms-conditions', lazy: page(() => import('./pages/TermsConditions')) },
-      { path: '/wallet', lazy: page(() => import('./pages/Wallet')) },
-      { path: '/wishlist', element: <Navigate to="/products" replace /> },
+      { path: '/wishlist', lazy: page(() => import('./pages/Wishlist')) },
+      { path: '/two-factor', lazy: page(() => import('./pages/TwoFactor')) },
+      { path: '/reset-password', lazy: page(() => import('./pages/ResetPassword')) },
+      { path: '/payment/status', lazy: page(() => import('./pages/PaymentStatus')) },
+      { path: '/admin/*', lazy: page(() => import('./admin/AdminApp')) },
       { path: '*', element: <NotFound /> },
     ],
   },
 ]);
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
 }

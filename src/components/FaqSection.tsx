@@ -43,7 +43,7 @@ export default function FaqSection({
         </div>
 
         {/* Two-Column Accordion Grid */}
-        <div className="faq-two-col-grid" role="tablist">
+        <div className="faq-two-col-grid">
           {/* Left Column */}
           <div className="faq-column">
             {leftCol.map((faq, index) => {
@@ -167,7 +167,7 @@ export default function FaqSection({
                 </svg>
               </div>
               <div className="faq-cta-texts">
-                <h4 className="faq-cta-title">Have a specific question about your order or cashew caliber?</h4>
+                <p className="faq-cta-title">Have a specific question about your order or cashew caliber?</p>
                 <p className="faq-cta-desc">Our Palasa harvest team is available on WhatsApp to assist with bespoke orders, inquiries &amp; tracking.</p>
               </div>
               <a

@@ -1,4 +1,4 @@
-import type { Product } from './productsData';
+import type { Product } from './catalog';
 
 export interface Faq {
   id: string;
@@ -48,11 +48,11 @@ export const HOMEPAGE_FAQS: Faq[] = [
     category: 'Shipping & Delivery',
   },
   {
-    id: 'faq-home-6',
-    question: 'What are Original Coins and how do I earn and redeem them?',
+    id: 'faq-home-account',
+    question: 'Do I need an account to order?',
     answer:
-      'Original Coins is our exclusive customer loyalty program. For every item or pack in your order, you automatically receive 83 Original Coins upon delivery (for example, 1 item = 83 coins, 2 items = 166 coins). Every 100 Original Coins is worth ₹10. Once you reach 5,000 coins, you can instantly redeem a flat ₹500 voucher on your checkout order in a single click.',
-    category: 'Rewards & Wallet',
+      'You can browse and fill your bag without one. To place an order you sign in with your email or Google, so you can track delivery, manage returns and reorder in a tap. Your bag is saved to your account automatically.',
+    category: 'Orders & Account',
   },
   {
     id: 'faq-home-7',

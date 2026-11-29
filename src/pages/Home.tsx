@@ -1,6 +1,7 @@
 import { usePageMeta } from '../usePageMeta';
 import Nav from '../components/Nav';
 import Hero from '../components/Hero';
+import VelocityMarquee from '../components/VelocityMarquee';
 import About from '../components/About';
 import Products from '../components/Products';
 import Grades from '../components/Grades';
@@ -18,6 +19,7 @@ export default function Home() {
     <>
       <Nav />
       <Hero />
+      <VelocityMarquee />
       <About />
       <Products />
       <Grades />

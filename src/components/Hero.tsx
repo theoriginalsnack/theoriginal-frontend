@@ -1,84 +1,56 @@
-import { Link } from 'react-router';
-import { useRef, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router';
 
+const VIDEO_SRC = '/assets/hero-cashew.mp4?v=4';
+
+/** Skip the 1.3 MB backdrop video for data savers, slow links and reduced motion: the poster stays. */
+function videoWanted() {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? '')) return false;
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * The hero markup is static HTML in index.html (#home, outside the React root) so the headline is the
+ * first thing painted, before any JS: that is the page's LCP. This component only:
+ *  - shows it on the home route and hides it elsewhere (boot.js does the same before first paint),
+ *  - routes its links through React Router,
+ *  - starts the backdrop video once the page has finished loading.
+ */
 export default function Hero() {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [ready, setReady] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
+    const shell = document.getElementById('home');
+    if (!shell) return;
+    const html = document.documentElement;
+    html.classList.remove('no-shell');
 
-    const onCanPlay = () => setReady(true);
-    video.addEventListener('canplaythrough', onCanPlay);
-    video.addEventListener('playing', onCanPlay);
-    video.addEventListener('loadeddata', onCanPlay);
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const href = (e.target as Element | null)?.closest('a')?.getAttribute('href');
+      if (!href?.startsWith('/')) return;
+      e.preventDefault();
+      void navigate(href, { viewTransition: true });
+    };
+    shell.addEventListener('click', onClick);
 
-    if (video.readyState >= 2) {
-      setReady(true);
-    } else {
-      video.load();
-    }
+    const video = shell.querySelector('video');
+    const start = () => {
+      if (!video || video.src || !videoWanted()) return;
+      video.addEventListener('playing', () => video.classList.add('is-ready'), { once: true });
+      video.src = VIDEO_SRC;
+      void video.play().catch(() => undefined);
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
 
     return () => {
-      video.removeEventListener('canplaythrough', onCanPlay);
-      video.removeEventListener('playing', onCanPlay);
-      video.removeEventListener('loadeddata', onCanPlay);
+      shell.removeEventListener('click', onClick);
+      window.removeEventListener('load', start);
+      html.classList.add('no-shell');
     };
-  }, []);
+  }, [navigate]);
 
-  return (
-    <section className="hero hero-fullscreen" id="home">
-      {/* Full-screen Background Video */}
-      <div className="hero-video-backdrop">
-        <video
-          poster="/assets/hero-poster.webp"
-          ref={videoRef}
-          className={`hero-bg-video ${ready ? 'is-ready' : ''}`}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-        >
-          <source src="/assets/hero-cashew.mp4?v=4" type="video/mp4" />
-        </video>
-        <div className="hero-video-overlay" />
-      </div>
-
-      {/* Top Meta Labels */}
-      <div className="hero-top-meta">
-        <span className="hero-label">An original harvest · est. Palasa</span>
-        <span className="hero-label right">
-          Palasa, Andhra Pradesh
-          <br />
-          India&apos;s cashew capital
-        </span>
-      </div>
-
-      {/* Content Staged on Top of Full-Screen Video */}
-      <div className="hero-content-stage">
-        <div className="hero-tag-pill">Direct from the Cashew Capital</div>
-
-        <h1 className="hero-main-title">
-          <span className="title-row cream">The Original</span>
-          <span className="title-row gold">Grown right in Palasa.</span>
-        </h1>
-
-        <p className="hero-lead-text">
-          Hand picked from the soil that gave the crop its name, roasted in
-          small batches, sealed the same day.
-        </p>
-
-        <div className="hero-actions-row">
-          <Link to="/products" className="btn-hero-primary">
-            Shop the Original
-          </Link>
-          <Link to="/about" className="btn-hero-ghost">
-            Our story
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
+  return null;
 }

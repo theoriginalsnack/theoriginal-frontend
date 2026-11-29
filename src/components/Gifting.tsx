@@ -61,12 +61,11 @@ export default function Gifting() {
                 src="/assets/gifting-poster.webp"
                 alt="The Original bespoke cashew gifting hamper"
                 className={`gifting-poster-img ${isPlaying ? 'fade-out' : ''}`}
-                loading="eager"
-                fetchPriority="high"
+                loading="lazy"
+                decoding="async"
               />
               <video
                 ref={videoRef}
-                poster="/assets/gifting-poster.webp"
                 autoPlay
                 muted
                 loop

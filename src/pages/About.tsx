@@ -75,7 +75,7 @@ export default function AboutPage() {
             {/* Founder Portrait */}
             <div className="about-founder-photo-wrap">
               <div className="about-founder-card">
-                <img
+                <img loading="lazy" decoding="async"
                   src="/assets/founder.webp"
                   alt="Chennuru DhanaVardhana, Founder of The Original"
                   className="about-founder-img"

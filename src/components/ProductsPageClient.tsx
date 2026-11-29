@@ -1,20 +1,18 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import Nav from './Nav';
 import Footer from './Footer';
+import PageLoader from './PageLoader';
 import { useShop } from '../context/ShopContext';
-import { PRODUCTS_MASTER, getProductById, type Product } from '../data/productsData';
+import { useCatalog, type Product, type ProductOption } from '../data/catalog';
 
 interface ComboBuilderItem {
   id: string;
   name: string;
   tag: string;
   image: string;
-  weightOptions: { size: string; price: number }[];
+  weightOptions: ProductOption[];
 }
-
-// Listing shows everything except gift boxes (they live on /gifting).
-const LISTING_PRODUCTS = PRODUCTS_MASTER.filter((p) => p.category !== 'gifting');
 
 // Top-Level Navigation Tabs with clear label for Combos
 const TOP_CATEGORIES = [
@@ -46,18 +44,6 @@ const COMBO_PICKS = [
   { productId: 'mix-dry-fruit', name: 'Dry Fruits Mix (5-in-1)', tag: 'Superfood' },
 ];
 
-const COMBO_BUILDER_ITEMS: ComboBuilderItem[] = COMBO_PICKS.flatMap(({ productId, name, tag }) => {
-  const product = getProductById(productId);
-  if (!product) return [];
-  return [{
-    id: `cb-${productId}`,
-    name,
-    tag,
-    image: product.image,
-    weightOptions: product.options.map(({ size, price }) => ({ size, price })),
-  }];
-});
-
 export default function ProductsPageClient() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedGrade, setSelectedGrade] = useState('all');
@@ -77,15 +63,22 @@ export default function ProductsPageClient() {
 
   // Cart & Drawer from global context (ensures synchronized count and price)
   const { cartCount, cartTotal, addToCart: ctxAddToCart, openCartDrawer, guardOrder } = useShop();
+  const navigate = useNavigate();
+  const { products, getById: getProductById, isLoading: catalogLoading } = useCatalog();
+  // Listing shows everything except gift boxes (they live on /gifting).
+  const listingProducts = useMemo(() => products.filter((p) => p.category !== 'gifting'), [products]);
+  const comboBuilderItems = useMemo<ComboBuilderItem[]>(
+    () =>
+      COMBO_PICKS.flatMap(({ productId, name, tag }) => {
+        const product = getProductById(productId);
+        if (!product) return [];
+        return [{ id: `cb-${productId}`, name, tag, image: product.image, weightOptions: product.options }];
+      }),
+    [getProductById],
+  );
   const [toastMessage, setToastMessage] = useState('');
 
   // Quick Order Modal (Buy Now)
-  const [orderModalOpen, setOrderModalOpen] = useState(false);
-  const [directOrderItem, setDirectOrderItem] = useState<
-    (Product & { chosenSize: string; chosenPrice: number; quantity: number }) | null
-  >(null);
-  const [orderForm, setOrderForm] = useState({ name: '', phone: '', address: '', pincode: '' });
-
   // Custom Combo Builder State:
   // selectedComboState: { [itemId]: { checked: boolean, weightIndex: number } }
   const [comboBuilderOpen, setComboBuilderOpen] = useState(false);
@@ -108,7 +101,7 @@ export default function ProductsPageClient() {
     setSelectedSizes((prev) => {
       const updated = { ...prev, [productId]: 0 };
       if (selectedSizeFilter) {
-        const prod = LISTING_PRODUCTS.find((p) => p.id === productId);
+        const prod = listingProducts.find((p) => p.id === productId);
         if (prod && prod.gradeOptions && prod.gradeOptions[gradeKey]) {
           const matchIdx = prod.gradeOptions[gradeKey].findIndex((o) =>
             o.size.toLowerCase().includes(selectedSizeFilter.toLowerCase())
@@ -129,7 +122,7 @@ export default function ProductsPageClient() {
       // Automatically default matching products to that packaging size!
       setSelectedSizes((prev) => {
         const updated = { ...prev };
-        LISTING_PRODUCTS.forEach((product) => {
+        listingProducts.forEach((product) => {
           const activeGrade = selectedCustomGrades[product.id] || product.customGrades?.[0];
           const opts = product.hasGradeCustomization && activeGrade
             ? product.gradeOptions?.[activeGrade] || product.options
@@ -176,43 +169,18 @@ export default function ProductsPageClient() {
   };
 
   // Add standard product to cart (dispatches directly to global ShopContext)
-  const addToCart = (product: Product) => {
+  const addToCart = async (product: Product) => {
     const opt = getProductOption(product);
-    const displayName = opt.selectedGrade
-      ? `${product.name} (${opt.selectedGrade})`
-      : product.name;
-    const cartItemId = `${product.id}-${opt.size}-${opt.selectedGrade || 'default'}`;
-
-    const added = ctxAddToCart({
-      id: cartItemId,
-      productId: product.id,
-      name: displayName,
-      size: opt.size,
-      price: opt.price,
-      mrp: opt.mrp,
-      image: product.image,
-      quantity: 1,
-    });
-    if (!added) return;
-    showToast(`Added ${displayName} (${opt.size}) to bag`);
+    const label = [opt.selectedGrade, opt.size].filter(Boolean).join(' ');
+    if (!(await ctxAddToCart(opt.variantId, 1))) return;
+    showToast(`Added ${product.name} (${label}) to bag`);
   };
 
-  // Buy Now direct flow
-  const handleBuyNow = (product: Product) => {
+  // Buy now: add to the bag and go straight to checkout
+  const handleBuyNow = async (product: Product) => {
     if (!guardOrder()) return;
     const opt = getProductOption(product);
-    const displayName = opt.selectedGrade
-      ? `${product.name} (${opt.selectedGrade})`
-      : product.name;
-
-    setDirectOrderItem({
-      ...product,
-      name: displayName,
-      chosenSize: opt.size,
-      chosenPrice: opt.price,
-      quantity: 1,
-    });
-    setOrderModalOpen(true);
+    if (await ctxAddToCart(opt.variantId, 1, false)) navigate('/checkout');
   };
 
   // Combo Builder Handlers with Real-Time Weight Switcher
@@ -237,7 +205,7 @@ export default function ProductsPageClient() {
   };
 
   const checkedComboEntries = useMemo(() => {
-    return COMBO_BUILDER_ITEMS.flatMap((item) => {
+    return comboBuilderItems.flatMap((item) => {
       const state = selectedComboState[item.id];
       if (!state || !state.checked) return [];
       const weightOpt = item.weightOptions[state.weightIndex ?? 0] || item.weightOptions[0];
@@ -245,42 +213,24 @@ export default function ProductsPageClient() {
         ...item,
         selectedWeight: weightOpt.size,
         selectedPrice: weightOpt.price,
+        selectedVariantId: weightOpt.variantId,
       }];
     });
-  }, [selectedComboState]);
+  }, [selectedComboState, comboBuilderItems]);
 
   const comboRunningTotal = useMemo(() => {
     return checkedComboEntries.reduce((sum, itm) => sum + itm.selectedPrice, 0);
   }, [checkedComboEntries]);
 
-  // When adding custom combo to cart, save complete item breakup
-  const handleComboContinue = () => {
+  // A custom combo is simply each chosen pack added to the bag as its own line.
+  const handleComboContinue = async () => {
     if (checkedComboEntries.length === 0 || !guardOrder()) return;
-    const itemsBreakup = checkedComboEntries.map((itm) => ({
-      name: itm.name,
-      size: itm.selectedWeight,
-      price: itm.selectedPrice,
-    }));
-
-    const newComboBundle = {
-      id: `custom-combo-${Date.now()}`,
-      name: `Custom Palasa Combo Box`,
-      size: `${checkedComboEntries.length} Items Custom Pack`,
-      price: comboRunningTotal,
-      quantity: 1,
-      image: '/assets/pouch.webp',
-      isCustomCombo: true,
-      comboItems: itemsBreakup,
-    };
-
-    ctxAddToCart({
-      ...newComboBundle,
-      productId: 'custom-combo',
-      mrp: comboRunningTotal + 150,
-    });
+    for (const item of checkedComboEntries) {
+      if (!(await ctxAddToCart(item.selectedVariantId, 1, false))) return;
+    }
     setComboBuilderOpen(false);
     setSelectedComboState({});
-    showToast(`Added Custom Combo (${checkedComboEntries.length} items) to bag`);
+    showToast(`Added your combo (${checkedComboEntries.length} packs) to the bag`);
     openCartDrawer();
   };
 
@@ -299,7 +249,7 @@ export default function ProductsPageClient() {
 
   // Filtered & Sorted Products (strictly no prefilled combos)
   const filteredProducts = useMemo(() => {
-    return LISTING_PRODUCTS.filter((item) => {
+    return listingProducts.filter((item) => {
       // Category filter
       if (selectedCategory !== 'all') {
         if (selectedCategory === 'cashews' && item.category !== 'cashews') return false;
@@ -387,6 +337,7 @@ export default function ProductsPageClient() {
     selectedPriceFilter,
     sortBy,
     selectedCustomGrades,
+    listingProducts,
   ]);
 
   const isFilterActive =
@@ -402,23 +353,7 @@ export default function ProductsPageClient() {
     setSelectedGrade('all');
   };
 
-  const sendWhatsAppDirectOrder = () => {
-    if (!directOrderItem) return;
-    let text = `*Direct Buy Order | The Original Palasa Cashews*\n\n`;
-    text += `*Product:* ${directOrderItem.name}\n`;
-    text += `*Size:* ${directOrderItem.chosenSize}\n`;
-    text += `*Price:* ₹${directOrderItem.chosenPrice}\n`;
-    text += `*Quantity:* ${directOrderItem.quantity}\n`;
-    text += `*Total:* ₹${directOrderItem.chosenPrice * directOrderItem.quantity}\n\n`;
-    if (orderForm.name) text += `*Customer:* ${orderForm.name}\n`;
-    if (orderForm.phone) text += `*Phone:* ${orderForm.phone}\n`;
-    if (orderForm.address) text += `*Address:* ${orderForm.address}, ${orderForm.pincode}\n`;
-    text += `\nPlease confirm dispatch details.`;
-
-    const url = `https://wa.me/919100267404?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
-    setOrderModalOpen(false);
-  };
+  if (catalogLoading) return <PageLoader label="Loading the harvest…" />;
 
   return (
     <main className="shop-page">
@@ -699,7 +634,7 @@ export default function ProductsPageClient() {
                     const displayedOptions = matchingOptions.length > 0 ? matchingOptions : currentOptions;
 
                     return (
-                      <article key={product.id} className="shop-product-card">
+                      <article key={product.id} className="shop-product-card" data-tilt>
                         {/* Image Showcase (Links to PDP) */}
                         <Link
                           to={`/products/${product.id}`}
@@ -787,15 +722,7 @@ export default function ProductsPageClient() {
                             </div>
                             <span className="tax-inclusive-tag">Tax incl.</span>
                           </div>
-
-                          <div className="product-coins-perk shop-card-coins-perk">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"></path>
-                              <path d="M16 3H4a2 2 0 0 0-2 2v2"></path>
-                              <circle cx="16" cy="14" r="1.5" fill="currentColor"></circle>
-                            </svg>
-                            <span className="coins-perk-text">Earn <strong>83 Original Coins</strong> (100 coins = ₹10)</span>
-                          </div>
+                          <p className={`product-stock-note ${activeOpt.inStock ? '' : 'is-out'}`}>{activeOpt.inStock ? 'In stock' : 'Out of stock'}</p>
 
                           {/* Action Buttons */}
                           <div className="shop-card-actions">
@@ -896,7 +823,7 @@ export default function ProductsPageClient() {
               {/* DESKTOP ITEM GRID VIEW */}
               <div className="combo-desktop-grid">
                 <div className="combo-items-grid">
-                  {COMBO_BUILDER_ITEMS.map((item) => {
+                  {comboBuilderItems.map((item) => {
                     const itemState = selectedComboState[item.id];
                     const isChecked = Boolean(itemState?.checked);
                     const currentWeightIdx = itemState?.weightIndex ?? 0;
@@ -918,7 +845,7 @@ export default function ProductsPageClient() {
                             aria-label={`Select ${item.name}`}
                           />
                         </div>
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={item.image}
                           alt={item.name}
                           className="combo-grid-card-img"
@@ -1026,7 +953,7 @@ export default function ProductsPageClient() {
                   Check items and select packaging weight to build your bespoke box:
                 </p>
                 <div className="combo-mobile-rows">
-                  {COMBO_BUILDER_ITEMS.map((item) => {
+                  {comboBuilderItems.map((item) => {
                     const itemState = selectedComboState[item.id];
                     const isChecked = Boolean(itemState?.checked);
                     const currentWeightIdx = itemState?.weightIndex ?? 0;
@@ -1133,115 +1060,6 @@ export default function ProductsPageClient() {
           </svg>
           <span>₹{cartTotal.toLocaleString('en-IN')}</span>
         </button>
-      )}
-
-      {/* Buy Now / Quick Checkout Modal */}
-      {orderModalOpen && directOrderItem && (
-        <div
-          className="order-modal-overlay"
-          onClick={() => setOrderModalOpen(false)}
-        >
-          <div className="order-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="order-modal-header">
-              <h3 className="order-modal-title">Direct Harvest Order</h3>
-              <button
-                type="button"
-                className="sidebar-close-btn"
-                onClick={() => setOrderModalOpen(false)}
-                aria-label="Close Order Modal"
-              >
-                &times;
-              </button>
-            </div>
-
-            <div className="order-modal-summary">
-              <img
-                src={directOrderItem.image}
-                alt={directOrderItem.name}
-                className="order-summary-img"
-              />
-              <div>
-                <h4 className="order-summary-name">{directOrderItem.name}</h4>
-                <div className="order-summary-detail">
-                  Size: <strong>{directOrderItem.chosenSize}</strong> · Price:{' '}
-                  <strong>₹{directOrderItem.chosenPrice}</strong>
-                </div>
-                <div className="order-summary-origin">
-                  Direct Palasa dispatch · Fresh batch
-                </div>
-              </div>
-            </div>
-
-            <form
-              className="order-modal-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendWhatsAppDirectOrder();
-              }}
-            >
-              <div className="form-group">
-                <label>Your Full Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Anand Kumar"
-                  value={orderForm.name}
-                  onChange={(e) =>
-                    setOrderForm({ ...orderForm, name: e.target.value })
-                  }
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Mobile Number (WhatsApp preferred)</label>
-                <input
-                  type="tel"
-                  placeholder="e.g. 9876543210"
-                  value={orderForm.phone}
-                  onChange={(e) =>
-                    setOrderForm({ ...orderForm, phone: e.target.value })
-                  }
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Delivery Address &amp; City</label>
-                <input
-                  type="text"
-                  placeholder="Street, locality, city"
-                  value={orderForm.address}
-                  onChange={(e) =>
-                    setOrderForm({ ...orderForm, address: e.target.value })
-                  }
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Pincode</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 500081"
-                  value={orderForm.pincode}
-                  onChange={(e) =>
-                    setOrderForm({ ...orderForm, pincode: e.target.value })
-                  }
-                  required
-                />
-              </div>
-
-              <div className="order-modal-actions">
-                <button type="submit" className="btn-buy-now modal-submit">
-                  Confirm &amp; Order on WhatsApp
-                </button>
-                <p className="order-form-disclaimer">
-                  You will connect directly with founder CH Dhana Vardhan / The Original dispatch desk.
-                </p>
-              </div>
-            </form>
-          </div>
-        </div>
       )}
 
       {/* Toast Notification */}

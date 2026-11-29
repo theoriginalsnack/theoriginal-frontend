@@ -1,114 +1,121 @@
-import { createContext, useContext, useReducer, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
-import { ORDERS_OPEN, ORDERS_PAUSED_MESSAGE } from '../config';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ORDERS_OPEN, ORDERS_PAUSED_MESSAGE, mediaUrl } from '../lib/env';
+import { api, errorMessage } from '../lib/api';
+import { useAuth } from './AuthContext';
+import { useCatalog, allOptions } from '../data/catalog';
 
-export interface CartItem {
-  id: string;
+/**
+ * The shopping bag.
+ *
+ * Signed out: lines live in this browser (localStorage) as { variantId, quantity }; names, sizes and
+ * prices are looked up in the live catalog, so they're never stale.
+ * Signed in:  the server cart is the source of truth (prices, coupon, totals all come from the API).
+ * On sign-in the browser bag is merged into the server cart (POST /cart/sync) and cleared.
+ */
+
+export interface CartLine {
+  variantId: string;
+  /** Product slug (route id). */
   productId: string;
   name: string;
   size: string;
+  image: string;
   price: number;
   mrp: number;
-  image: string;
   quantity: number;
-  grade?: string;
-  isCustomCombo?: boolean;
-  comboItems?: { name: string; size: string; price: number }[];
+  /** Units the store can still sell (null when unknown). */
+  available: number | null;
+  /** Cash on delivery allowed for this item. */
+  codAllowed: boolean;
 }
 
-interface ShopState {
-  cart: CartItem[];
-}
-
-type ShopAction =
-  | { type: 'CART_ADD'; item: CartItem }
-  | { type: 'CART_REMOVE'; id: string }
-  | { type: 'CART_UPDATE_QTY'; id: string; qty: number }
-  | { type: 'CART_CLEAR' };
-
-// ─── Reducer ──────────────────────────────────────────────────────────────────
-function shopReducer(state: ShopState, action: ShopAction): ShopState {
-  switch (action.type) {
-    case 'CART_ADD': {
-      const { item } = action;
-      const existing = state.cart.find((c) => c.id === item.id);
-      if (existing) {
-        return {
-          ...state,
-          cart: state.cart.map((c) =>
-            c.id === item.id ? { ...c, quantity: c.quantity + (item.quantity || 1) } : c
-          ),
-        };
-      }
-      return { ...state, cart: [...state.cart, { ...item, quantity: item.quantity || 1 }] };
-    }
-
-    case 'CART_REMOVE':
-      return { ...state, cart: state.cart.filter((c) => c.id !== action.id) };
-
-    case 'CART_UPDATE_QTY':
-      return {
-        ...state,
-        cart: state.cart.map((c) =>
-          c.id === action.id ? { ...c, quantity: Math.max(1, action.qty) } : c
-        ),
-      };
-
-    case 'CART_CLEAR':
-      return { ...state, cart: [] };
-
-    default:
-      return state;
-  }
-}
-
-function readJson<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
-  } catch {
-    return fallback;
-  }
+interface ServerCart {
+  id: string;
+  items: {
+    id: string;
+    quantity: number;
+    originalPrice: number;
+    finalPrice: number;
+    variant: { id: string; name: string | null; image: string | null; isCodAllowed?: boolean; inventory: { available: number }[] };
+  }[];
+  summary: { itemCount: number; subtotal: number; discount: number; total: number; appliedCoupon: { id: string; code: string } | null };
 }
 
 interface ShopContextValue {
-  cart: CartItem[];
+  cart: CartLine[];
   cartCount: number;
+  /** Sum of line prices before coupon. */
   cartTotal: number;
-  /** Returns false (and shows the paused toast) while orders are closed. */
-  addToCart: (item: CartItem, openDrawer?: boolean) => boolean;
+  /** Coupon discount (server cart only). */
+  discount: number;
+  /** What the customer pays. */
+  payable: number;
+  appliedCoupon: { id: string; code: string } | null;
+  /** Server cart id (needed for coupon endpoints); null when signed out. */
+  cartId: string | null;
+  isCartLoading: boolean;
+  /** Returns false (and shows a toast) when orders are paused or the request fails. */
+  addToCart: (variantId: string, quantity?: number, openDrawer?: boolean) => Promise<boolean>;
+  updateCartQty: (variantId: string, quantity: number) => Promise<void>;
+  removeFromCart: (variantId: string) => Promise<void>;
+  clearCart: () => Promise<void>;
+  /** Re-reads the server cart (after coupon changes or checkout). */
+  refreshCart: () => Promise<void>;
+  isCartDrawerOpen: boolean;
+  openCartDrawer: () => void;
+  closeCartDrawer: () => void;
   /** Call before any buy/order action; returns false and shows a toast while orders are closed. */
   guardOrder: () => boolean;
   toastMessage: string;
   showToast: (message: string) => void;
-  removeFromCart: (id: string) => void;
-  updateCartQty: (id: string, qty: number) => void;
-  clearCart: () => void;
-  isCartDrawerOpen: boolean;
-  openCartDrawer: () => void;
-  closeCartDrawer: () => void;
 }
 
-// ─── Context ──────────────────────────────────────────────────────────────────
+const LOCAL_KEY = 'to_cart_v2';
+type LocalLine = { variantId: string; quantity: number };
+
+function readLocal(): LocalLine[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]');
+    return Array.isArray(parsed)
+      ? parsed.filter((l): l is LocalLine => typeof l?.variantId === 'string' && Number.isInteger(l?.quantity) && l.quantity > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocal(lines: LocalLine[]) {
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(lines));
+  } catch {
+    /* storage unavailable: the bag just won't persist */
+  }
+}
+
+const CART_QUERY_KEY = ['cart'] as const;
+
 const ShopContext = createContext<ShopContextValue | null>(null);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
-  // Lazy initializers read localStorage once on first render.
-  const [state, dispatch] = useReducer(shopReducer, undefined, () => ({
-    cart: readJson<CartItem[]>('to_cart', []),
-  }));
+  const { user, isLoggedIn } = useAuth();
+  const catalog = useCatalog();
+  const queryClient = useQueryClient();
 
-  // Persist cart to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem('to_cart', JSON.stringify(state.cart));
-    } catch { /* ignore */ }
-  }, [state.cart]);
+  const [localLines, setLocalLines] = useState<LocalLine[]>(readLocal);
+  useEffect(() => writeLocal(localLines), [localLines]);
 
-  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
-  const openCartDrawer = useCallback(() => setIsCartDrawerOpen(true), []);
-  const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
+  const serverCart = useQuery({
+    queryKey: [...CART_QUERY_KEY, user?.id],
+    queryFn: () => api<ServerCart>('/cart'),
+    enabled: isLoggedIn,
+  });
+  const setServerCart = useCallback(
+    (cart: ServerCart) => queryClient.setQueryData([...CART_QUERY_KEY, user?.id], cart),
+    [queryClient, user?.id],
+  );
 
-  // ── Global toast ────────────────────────────────────────────────
+  // ── Toast ──────────────────────────────────────────────────────────
   const [toastMessage, setToastMessage] = useState('');
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const showToast = useCallback((message: string) => {
@@ -124,49 +131,190 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     return false;
   }, [showToast]);
 
-  // ── Cart helpers ────────────────────────────────────────────────
-  const addToCart = useCallback((item: CartItem, openDrawer = true) => {
-    if (!guardOrder()) return false;
-    dispatch({ type: 'CART_ADD', item });
-    if (openDrawer) {
-      // Don't pop drawer over /cart or /checkout pages
-      const path = window.location.pathname;
-      if (!path.startsWith('/cart') && !path.startsWith('/checkout')) {
-        setIsCartDrawerOpen(true);
-      }
+  // ── Merge the browser bag into the account on sign-in ─────────────────
+  const syncedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user) {
+      syncedFor.current = null;
+      return;
     }
-    return true;
-  }, [guardOrder]);
+    if (syncedFor.current === user.id) return;
+    syncedFor.current = user.id;
+    const pending = readLocal();
+    if (pending.length === 0) return;
+    api<ServerCart>('/cart/sync', { method: 'POST', body: { items: pending } })
+      .then((cart) => {
+        setServerCart(cart);
+        setLocalLines([]);
+      })
+      .catch((err) => showToast(`We couldn't move your bag to your account: ${errorMessage(err)}`));
+  }, [user, setServerCart, showToast]);
 
-  const removeFromCart = useCallback((id: string) => dispatch({ type: 'CART_REMOVE', id }), []);
-  const updateCartQty = useCallback((id: string, qty: number) => dispatch({ type: 'CART_UPDATE_QTY', id, qty }), []);
-  const clearCart = useCallback(() => dispatch({ type: 'CART_CLEAR' }), []);
+  // ── Drawer ─────────────────────────────────────────────────────────
+  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+  const openCartDrawer = useCallback(() => setIsCartDrawerOpen(true), []);
+  const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
 
-  // ── Computed ────────────────────────────────────────────────────
-  const cartCount = state.cart.reduce((sum, c) => sum + c.quantity, 0);
-  const cartTotal = state.cart.reduce((sum, c) => sum + c.price * c.quantity, 0);
-
-  return (
-    <ShopContext.Provider
-      value={{
-        cart: state.cart,
-        cartCount,
-        cartTotal,
-        addToCart,
-        removeFromCart,
-        updateCartQty,
-        clearCart,
-        isCartDrawerOpen,
-        openCartDrawer,
-        closeCartDrawer,
-        guardOrder,
-        toastMessage,
-        showToast,
-      }}
-    >
-      {children}
-    </ShopContext.Provider>
+  // ── Lines ──────────────────────────────────────────────────────────
+  const describe = useCallback(
+    (variantId: string) => {
+      const product = catalog.getByVariantId(variantId);
+      const option = product ? allOptions(product).find((o) => o.variantId === variantId) : undefined;
+      const grade = product?.hasGradeCustomization
+        ? Object.entries(product.gradeOptions ?? {}).find(([, opts]) => opts.some((o) => o.variantId === variantId))?.[0]
+        : undefined;
+      return { product, option, grade };
+    },
+    [catalog],
   );
+
+  const cart = useMemo<CartLine[]>(() => {
+    if (isLoggedIn) {
+      return (serverCart.data?.items ?? []).map((item) => {
+        const { product, option, grade } = describe(item.variant.id);
+        return {
+          variantId: item.variant.id,
+          productId: product?.id ?? '',
+          name: product?.name ?? item.variant.name ?? 'Product',
+          size: [grade, option?.size].filter(Boolean).join(' · ') || (item.variant.name ?? ''),
+          image: product?.image ?? mediaUrl(item.variant.image) ?? '/assets/pouch.webp',
+          price: item.finalPrice,
+          mrp: item.originalPrice,
+          quantity: item.quantity,
+          available: item.variant.inventory.reduce((n, inv) => n + inv.available, 0),
+          codAllowed: item.variant.isCodAllowed ?? option?.codAllowed ?? true,
+        };
+      });
+    }
+    return localLines.flatMap((line) => {
+      const { product, option, grade } = describe(line.variantId);
+      if (!product || !option) return []; // product removed from the catalog
+      return [
+        {
+          variantId: line.variantId,
+          productId: product.id,
+          name: product.name,
+          size: [grade, option.size].filter(Boolean).join(' · '),
+          image: product.image,
+          price: option.price,
+          mrp: option.mrp,
+          quantity: line.quantity,
+          available: option.available,
+          codAllowed: option.codAllowed,
+        },
+      ];
+    });
+  }, [isLoggedIn, serverCart.data, localLines, describe]);
+
+  const serverItemId = useCallback(
+    (variantId: string) => serverCart.data?.items.find((i) => i.variant.id === variantId)?.id,
+    [serverCart.data],
+  );
+
+  const { refetch: refetchServerCart } = serverCart;
+  const run = useCallback(
+    async (action: () => Promise<ServerCart>) => {
+      try {
+        setServerCart(await action());
+        return true;
+      } catch (err) {
+        showToast(errorMessage(err));
+        await refetchServerCart();
+        return false;
+      }
+    },
+    [setServerCart, showToast, refetchServerCart],
+  );
+
+  const addToCart = useCallback(
+    async (variantId: string, quantity = 1, openDrawer = true) => {
+      if (!guardOrder()) return false;
+      let ok = true;
+      if (isLoggedIn) {
+        ok = await run(() => api<ServerCart>('/cart/items', { method: 'POST', body: { variantId, quantity } }));
+      } else {
+        setLocalLines((prev) => {
+          const existing = prev.find((l) => l.variantId === variantId);
+          return existing
+            ? prev.map((l) => (l.variantId === variantId ? { ...l, quantity: l.quantity + quantity } : l))
+            : [...prev, { variantId, quantity }];
+        });
+      }
+      const path = window.location.pathname;
+      if (ok && openDrawer && !path.startsWith('/cart') && !path.startsWith('/checkout')) setIsCartDrawerOpen(true);
+      return ok;
+    },
+    [guardOrder, isLoggedIn, run],
+  );
+
+  const updateCartQty = useCallback(
+    async (variantId: string, quantity: number) => {
+      const qty = Math.max(1, Math.floor(quantity));
+      if (isLoggedIn) {
+        const id = serverItemId(variantId);
+        if (id) await run(() => api<ServerCart>(`/cart/items/${id}`, { method: 'PUT', body: { quantity: qty } }));
+      } else {
+        setLocalLines((prev) => prev.map((l) => (l.variantId === variantId ? { ...l, quantity: qty } : l)));
+      }
+    },
+    [isLoggedIn, serverItemId, run],
+  );
+
+  const removeFromCart = useCallback(
+    async (variantId: string) => {
+      if (isLoggedIn) {
+        await run(() => api<ServerCart>(`/cart/items/variant/${variantId}`, { method: 'DELETE' }));
+      } else {
+        setLocalLines((prev) => prev.filter((l) => l.variantId !== variantId));
+      }
+    },
+    [isLoggedIn, run],
+  );
+
+  const clearCart = useCallback(async () => {
+    if (isLoggedIn) {
+      try {
+        await api('/cart', { method: 'DELETE' });
+      } finally {
+        await refetchServerCart();
+      }
+    } else {
+      setLocalLines([]);
+    }
+  }, [isLoggedIn, refetchServerCart]);
+
+  const refreshCart = useCallback(async () => {
+    if (isLoggedIn) await refetchServerCart();
+  }, [isLoggedIn, refetchServerCart]);
+
+  const summary = serverCart.data?.summary;
+  const cartCount = cart.reduce((n, l) => n + l.quantity, 0);
+  const cartTotal = isLoggedIn ? summary?.subtotal ?? 0 : cart.reduce((n, l) => n + l.price * l.quantity, 0);
+  const discount = isLoggedIn ? summary?.discount ?? 0 : 0;
+
+  const value: ShopContextValue = {
+    cart,
+    cartCount,
+    cartTotal,
+    discount,
+    payable: cartTotal - discount,
+    appliedCoupon: summary?.appliedCoupon ?? null,
+    cartId: serverCart.data?.id ?? null,
+    isCartLoading: catalog.isLoading || (isLoggedIn && serverCart.isPending),
+    addToCart,
+    updateCartQty,
+    removeFromCart,
+    clearCart,
+    refreshCart,
+    isCartDrawerOpen,
+    openCartDrawer,
+    closeCartDrawer,
+    guardOrder,
+    toastMessage,
+    showToast,
+  };
+
+  return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- hook co-located with its provider

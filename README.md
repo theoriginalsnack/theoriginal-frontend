@@ -55,6 +55,7 @@ We are proud **selective relabellers and curators** rather than a single-factory
 
 - **Framework**: [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/), built with [Vite](https://vite.dev/)
 - **Routing**: [React Router](https://reactrouter.com/) (client-side, per-page code splitting)
+- **Data**: [TanStack Query](https://tanstack.com/query) against the `theoriginal-be` API; auth via [Better Auth](https://better-auth.com/) (email + password, Google, two-factor)
 - **Linting**: ESLint (typescript-eslint, React Hooks, React Refresh)
 - **Styling**: Pure Vanilla CSS (`src/index.css`) with curated design tokens (`--navy-deep`, `--gold-soft`, `--paper`, `--cream`)
 - **Typography**: Single clean typeface family [Outfit](https://fonts.google.com/specimen/Outfit) via Google Fonts
@@ -62,7 +63,9 @@ We are proud **selective relabellers and curators** rather than a single-factory
   - **Full-Screen Hero Video** with layered typography and direct actions.
   - **About Us Route (`/about`)** with Palasa drone footage, founder spotlight, and transparency manifesto.
   - **Products Catalog (`/products`)** with visual category tiles, sidebar filtering (search, categories, sizes, prices, sorting), dynamic size toggles, Add to Cart, and Buy Now.
-  - **Slide-Over Cart Drawer** with item steppers and one-click WhatsApp order formatting.
+  - **Cart & Checkout** — guest cart (merged on sign-in), coupons, saved addresses, COD or PhonePe online payment.
+  - **Account (`/profile`)** — orders, cancellations, returns, addresses, wishlist, password, two-factor + backup codes, active sessions.
+  - **Admin panel (`/admin`)** — orders/shipments, returns, cancellations, coupons, products & variants, inventory, reviews, customers, team, roles & permissions, store settings. Requires an admin account with two-factor on; sensitive actions ask for a fresh code.
   - **Contact Us Route (`/contact`)** with interactive inquiry form, direct WhatsApp integration, and embedded Google Maps iframe.
 
 ---
@@ -70,18 +73,27 @@ We are proud **selective relabellers and curators** rather than a single-factory
 ## 🚀 Getting Started Locally
 
 ```bash
-# Clone repository
-git clone https://github.com/dhanavardhanch/TO.git
-cd TO
-
-# Install dependencies
 npm install
-
-# Start local development server
+cp .env.example .env.local   # point VITE_API_URL at the backend (theoriginal-be, default http://localhost:4000)
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+Open [http://localhost:5173](http://localhost:5173). The backend must allow this origin (`CORS_URL` / `CLIENT_URL` in its `.env`).
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_URL` | Backend base URL |
+| `VITE_MEDIA_URL` | Public base for product/review images (MinIO/S3/R2) |
+| `VITE_RECAPTCHA_SITE_KEY` | reCAPTCHA v3 site key (leave empty in dev) |
+| `VITE_ORDERS_OPEN` | `true` to accept orders |
+| `VITE_PHONEPE_ENV` | `SANDBOX` or `PRODUCTION` (must match the backend) |
+| `VITE_CF_ANALYTICS_TOKEN` | Optional Cloudflare Web Analytics token (cookie-free page views + Core Web Vitals) |
+
+**Performance notes**
+- The home hero is static HTML in `index.html` (outside the React root) so the headline paints before any JS. `src/components/Hero.tsx` only enhances it. Edit the hero copy in `index.html`.
+- Fonts are self-hosted in `public/fonts`. The hero video loads after the page has finished loading and is skipped for Save-Data, 2G and reduced motion.
+- The build writes `dist/_headers` (CSP, HSTS, caching) from `VITE_API_URL` / `VITE_MEDIA_URL`. See `vite.config.ts`.
+- Online payment opens PhonePe's checkout.js in iframe mode (required by PhonePe), then confirms the result with the backend on `/payment/status`.
 
 | Command | What it does |
 | --- | --- |

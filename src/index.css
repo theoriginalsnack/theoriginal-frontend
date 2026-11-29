@@ -4,6 +4,8 @@
   --navy-soft: #26394A;
   --gold: #C9A455;
   --gold-soft: #B98A2E;
+  /* gold for small text on cream/paper: 4.5:1+ contrast */
+  --gold-ink: #85601A;
   --cream: #FAF7F1;
   --paper: #F3EEE2;
 
@@ -10054,7 +10056,7 @@ button:focus-visible {
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--gold-soft, #B98A2E);
+  color: var(--gold-ink);
   background: rgba(185, 138, 46, 0.1);
   border: 1px solid rgba(185, 138, 46, 0.25);
   padding: 5px 14px;
@@ -10140,7 +10142,7 @@ button:focus-visible {
   font-family: 'Cinzel', serif;
   font-size: 13px;
   font-weight: 700;
-  color: var(--gold-soft, #B98A2E);
+  color: var(--gold-ink);
   background: rgba(185, 138, 46, 0.1);
   padding: 4px 8px;
   border-radius: 6px;
@@ -10255,7 +10257,7 @@ button:focus-visible {
   align-items: center;
   gap: 8px;
   background: #25D366;
-  color: #FFFFFF;
+  color: #052E16; /* 4.5:1+ on WhatsApp green */
   padding: 11px 20px;
   border-radius: 10px;
   font-size: 13.5px;

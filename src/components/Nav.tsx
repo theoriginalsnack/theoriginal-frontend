@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useShop } from '../context/ShopContext';
 import { useAuth } from '../context/AuthContext';
-import { ORDERS_OPEN, ORDERS_PAUSED_MESSAGE } from '../config';
+import { ORDERS_OPEN, ORDERS_PAUSED_MESSAGE } from '../lib/env';
 
 const LEFT_LINKS = [
   { href: '/products', label: 'Products' },
@@ -19,7 +19,7 @@ export default function Nav() {
   const [hovered, setHovered] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { cartCount, openCartDrawer } = useShop();
-  const { isLoggedIn, user, coins, coinsValue, openLoginModal, logout } = useAuth();
+  const { isLoggedIn, user, canAccessAdmin, openLoginModal, logout } = useAuth();
   const { pathname } = useLocation();
 
   // Only home page gets the full-transparent treatment
@@ -126,9 +126,6 @@ export default function Nav() {
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none">
                   <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
                 </svg>
-                {coins > 0 && (
-                  <span className="nav-badge nav-coins-badge">{coins}</span>
-                )}
               </Link>
             ) : (
               <button
@@ -214,7 +211,7 @@ export default function Nav() {
                   <div className="mobile-wallet-info">
                     <span className="mobile-wallet-name">{user?.name || 'My Profile'}</span>
                     <span className="mobile-wallet-balance">
-                      {coins} Original Coins · ₹{coinsValue} Value
+                      {user?.email}
                     </span>
                   </div>
                 </div>
@@ -232,12 +229,24 @@ export default function Nav() {
                   📦 Order History
                 </Link>
                 <Link
-                  to="/profile?tab=wallet"
+                  to="/wishlist"
                   className="mobile-menu-sublink"
                   onClick={() => setMenuOpen(false)}
                 >
-                  🪙 Coins &amp; Wallet
+                  ♡ Wishlist
                 </Link>
+                <Link
+                  to="/profile?tab=security"
+                  className="mobile-menu-sublink"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  🔒 Sign-in &amp; Security
+                </Link>
+                {canAccessAdmin && (
+                  <Link to="/admin" className="mobile-menu-sublink" onClick={() => setMenuOpen(false)}>
+                    ⚙ Admin panel
+                  </Link>
+                )}
                 <Link
                   to="/profile?tab=addresses"
                   className="mobile-menu-sublink"

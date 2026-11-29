@@ -1,6 +1,8 @@
-import { useState, useMemo, useRef, type ChangeEvent, type FormEvent } from 'react';
-import { Link } from 'react-router';
-import { getRecommendedProducts, type Product, type Review } from '../data/productsData';
+import { useState, useMemo, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useCatalog, type Product } from '../data/catalog';
+import { useWishlist } from '../data/account';
+import ProductReviews from './ProductReviews';
 import FaqSection from './FaqSection';
 import { usePageMeta } from '../usePageMeta';
 import { getProductFaqs } from '../data/faqData';
@@ -24,15 +26,6 @@ function RealDeliveryTruckIcon({ size = 18, className = '' }) {
       <circle cx="5.5" cy="18.5" r="2.5" fill="#1E40AF" stroke="#1E40AF"></circle>
       <circle cx="18.5" cy="18.5" r="2.5" fill="#1E40AF" stroke="#1E40AF"></circle>
       <line x1="8" y1="18.5" x2="16" y2="18.5" stroke="#1E40AF"></line>
-    </svg>
-  );
-}
-
-function CameraIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-      <circle cx="12" cy="13" r="4"></circle>
     </svg>
   );
 }
@@ -85,25 +78,13 @@ export default function ProductDetailClient({ product }: { product: Product }) {
 
   // Cart & Modals
   const { addToCart, guardOrder } = useShop();
+  const navigate = useNavigate();
+  const { recommendedFor } = useCatalog();
+  const wishlist = useWishlist();
   const [toastMessage, setToastMessage] = useState('');
-  const [orderModalOpen, setOrderModalOpen] = useState(false);
-  const [orderForm, setOrderForm] = useState({ name: '', phone: '', address: '', pincode: '' });
-
-  // Reviews State with Mandatory Image Upload
-  const [reviewsList, setReviewsList] = useState<Review[]>(product.reviews);
-  const [reviewModalOpen, setReviewModalOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [newReview, setNewReview] = useState({
-    name: '',
-    city: '',
-    rating: 5,
-    comment: '',
-    photoUrl: '',
-    photoFileName: '',
-  });
 
   // Recommended Products
-  const recommended = useMemo(() => getRecommendedProducts(product.id, 3), [product.id]);
+  const recommended = useMemo(() => recommendedFor(product.id, 3), [recommendedFor, product.id]);
 
   // Product Specific FAQs
   const productFaqs = useMemo(() => getProductFaqs(product), [product]);
@@ -223,104 +204,20 @@ export default function ProductDetailClient({ product }: { product: Product }) {
   };
 
   // Cart & Direct Order
-  const handleAddToCart = () => {
-    const item = {
-      id: `${product.id}-${currentOpt.size}${selectedCustomGrade ? `-${selectedCustomGrade}` : ''}`,
-      productId: product.id,
-      name: product.name,
-      size: `${currentOpt.size}${selectedCustomGrade ? ` (${selectedCustomGrade})` : ''}`,
-      price: currentOpt.price,
-      mrp: currentOpt.mrp,
-      quantity,
-      image: activeImage,
-    };
-
-    if (!addToCart(item)) return;
-    showToast(`Added ${quantity} × ${product.name} (${currentOpt.size}) to bag`);
+  const handleAddToCart = async () => {
+    if (!(await addToCart(currentOpt.variantId, quantity))) return;
+    showToast(`Added ${quantity} × ${product.name} (${[selectedCustomGrade, currentOpt.size].filter(Boolean).join(' ')}) to bag`);
   };
 
-  const handleBuyNow = () => {
+  const handleBuyNow = async () => {
     if (!guardOrder()) return;
-    setOrderModalOpen(true);
+    if (await addToCart(currentOpt.variantId, quantity, false)) navigate('/checkout');
   };
 
-  const handleDirectOrderSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!orderForm.name || !orderForm.phone || !orderForm.address) {
-      alert('Please fill in your name, phone number, and delivery address.');
-      return;
-    }
-
-    const totalAmt = currentOpt.price * quantity;
-    const gradeNote = selectedCustomGrade ? ` [Grade: ${selectedCustomGrade}]` : '';
-
-    const text =
-      `*NEW ORDER — The Original (Palasa)*\n\n` +
-      `*Product:* ${product.name}${gradeNote}\n` +
-      `*Size:* ${currentOpt.size}\n` +
-      `*Quantity:* ${quantity}\n` +
-      `*Total Price:* ₹${totalAmt} (Tax Incl.)\n\n` +
-      `*Delivery Customer:* ${orderForm.name}\n` +
-      `*Phone:* ${orderForm.phone}\n` +
-      `*Address:* ${orderForm.address}\n` +
-      `*Pincode:* ${orderForm.pincode || 'Not specified'}\n\n` +
-      `Please confirm dispatch timeline & payment options.`;
-
-    const url = `https://wa.me/919100267404?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
-    setOrderModalOpen(false);
-  };
-
-  // Mandatory Image Upload Handler
-  const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Check size under 10MB
-    if (file.size > 10 * 1024 * 1024) {
-      alert('Photo must be under 10MB.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setNewReview((prev) => ({
-        ...prev,
-        photoUrl: reader.result as string,
-        photoFileName: file.name,
-      }));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleReviewSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!newReview.name || !newReview.comment) {
-      alert('Please enter your name and review comments.');
-      return;
-    }
-
-    // Explicitly require the photo
-    if (!newReview.photoUrl) {
-      alert('Please capture or upload a photo of your received cashew pack to submit your review.');
-      return;
-    }
-
-    const created: Review = {
-      id: `rev-custom-${Date.now()}`,
-      name: newReview.name,
-      city: newReview.city || 'Verified Buyer',
-      rating: newReview.rating,
-      date: 'Just now',
-      comment: newReview.comment,
-      photo: newReview.photoUrl,
-      verified: true,
-    };
-
-    setReviewsList((prev) => [created, ...prev]);
-    setReviewModalOpen(false);
-    setNewReview({ name: '', city: '', rating: 5, comment: '', photoUrl: '', photoFileName: '' });
-    showToast('Thank you! Your verified photo review has been published.');
+  const inWishlist = wishlist.has(currentOpt.variantId);
+  const toggleWishlist = async () => {
+    await wishlist.toggle(currentOpt.variantId);
+    showToast(inWishlist ? 'Removed from your wishlist' : 'Saved to your wishlist');
   };
 
   return (
@@ -355,7 +252,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 alt={product.name}
                 width={1178}
                 height={1280}
-                className="pdp-main-img"
+                className="pdp-main-img" fetchPriority="high"
               />
               {product.badge && <span className="pdp-badge">{product.badge}</span>}
             </div>
@@ -370,7 +267,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   onClick={() => setActiveImage(imgSrc)}
                   aria-label={`View image ${idx + 1}`}
                 >
-                  <img src={imgSrc} alt="" className="pdp-thumb-img" />
+                  <img loading="lazy" decoding="async" src={imgSrc} alt="" className="pdp-thumb-img" />
                 </button>
               ))}
             </div>
@@ -405,15 +302,15 @@ export default function ProductDetailClient({ product }: { product: Product }) {
 
             {/* Rating & Reviews Anchor */}
             <div className="pdp-rating-row">
-              {reviewsList.length > 0 ? (
+              {product.reviewCount > 0 ? (
                 <>
-                  <div className="pdp-stars">
-                    {'★'.repeat(5)}
+                  <div className="pdp-stars" aria-hidden="true">
+                    {'★'.repeat(Math.round(product.rating))}
                   </div>
-                  <span className="pdp-rating-num">{product.rating}</span>
+                  <span className="pdp-rating-num">{product.rating.toFixed(1)}</span>
                   <span className="pdp-rating-sep">·</span>
                   <a href="#reviews" className="pdp-reviews-count-link">
-                    {reviewsList.length} Verified Reviews
+                    {product.reviewCount} {product.reviewCount === 1 ? 'review' : 'reviews'}
                   </a>
                 </>
               ) : (
@@ -476,17 +373,10 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               </div>
             </div>
 
-            {/* Original Coins Reward Perk Banner */}
-            <div className="product-coins-perk pdp-coins-perk">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"></path>
-                <path d="M16 3H4a2 2 0 0 0-2 2v2"></path>
-                <circle cx="16" cy="14" r="1.5" fill="currentColor"></circle>
-              </svg>
-              <span className="coins-perk-text">
-                Earn <strong>{quantity * 83} Original Coins</strong> {quantity > 1 ? `(${quantity} items × 83 Coins · 100 coins = ₹10)` : '(100 coins = ₹10)'}
-              </span>
-            </div>
+            {/* Stock */}
+            <p className={`product-stock-note ${currentOpt.inStock ? '' : 'is-out'}`}>
+              {!currentOpt.inStock ? 'Out of stock' : currentOpt.available > 0 && currentOpt.available < 10 ? `Only ${currentOpt.available} left` : 'In stock · Ships from Palasa in 24–48h'}
+            </p>
 
             {/* Quantity Selector & Primary Actions */}
             <div className="pdp-actions-row">
@@ -503,7 +393,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 <button
                   type="button"
                   className="qty-btn"
-                  onClick={() => setQuantity((q) => q + 1)}
+                  onClick={() => setQuantity((q) => Math.min(q + 1, currentOpt.maxQty ?? 20))}
                   aria-label="Increase quantity"
                 >
                   +
@@ -514,6 +404,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 type="button"
                 className="btn-pdp-cart"
                 onClick={handleAddToCart}
+                disabled={!currentOpt.inStock}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="9" cy="21" r="1"></circle>
@@ -527,8 +418,20 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 type="button"
                 className="btn-pdp-buy"
                 onClick={handleBuyNow}
+                disabled={!currentOpt.inStock}
               >
                 <span>Buy now</span>
+              </button>
+
+              <button
+                type="button"
+                className={`btn-pdp-wishlist ${inWishlist ? 'is-active' : ''}`}
+                onClick={toggleWishlist}
+                aria-pressed={inWishlist}
+                aria-label={inWishlist ? 'Remove from wishlist' : 'Save to wishlist'}
+                title={inWishlist ? 'Saved to wishlist' : 'Save to wishlist'}
+              >
+                {inWishlist ? '♥' : '♡'}
               </button>
             </div>
 
@@ -784,62 +687,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
         </section>
       )}
 
-      {/* Customer Reviews with Mandatory Photo Upload */}
-      <section className="pdp-reviews-section" id="reviews">
-        <div className="pdp-container">
-          <div className="reviews-header-row">
-            <div>
-              <span className="reviews-eyebrow">CUSTOMER VOICES</span>
-              <h2 className="reviews-title">Verified Customer Experiences</h2>
-              {reviewsList.length > 0 && (
-                <div className="reviews-score-summary">
-                  <span className="summary-stars">★★★★★</span>
-                  <span className="summary-number">{product.rating} out of 5</span>
-                  <span className="summary-count">({reviewsList.length} reviews)</span>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              className="btn-open-review-modal"
-              onClick={() => setReviewModalOpen(true)}
-            >
-              <CameraIcon />
-              <span>Write a Review &amp; Upload Photo</span>
-            </button>
-          </div>
-
-          {/* Reviews Cards Grid */}
-          <div className="reviews-cards-grid">
-            {reviewsList.map((rev) => (
-              <article key={rev.id} className="customer-review-card">
-                <div className="review-top-row">
-                  <div className="reviewer-info">
-                    <span className="reviewer-name">{rev.name}</span>
-                    <span className="reviewer-city">{rev.city}</span>
-                  </div>
-                  <span className="review-date">{rev.date}</span>
-                </div>
-
-                <div className="review-stars-row">
-                  <span className="stars-given">{'★'.repeat(rev.rating)}</span>
-                  {rev.verified && <span className="verified-pill">✓ Verified Purchase</span>}
-                </div>
-
-                <p className="review-comment-text">{rev.comment}</p>
-
-                {rev.photo && (
-                  <div className="review-photo-wrap">
-                    <img src={rev.photo} alt="Customer cashew photo" className="review-customer-img" />
-                    <span className="review-photo-tag">Customer Photo</span>
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ProductReviews product={product} variantId={currentOpt.variantId} />
 
       {/* Product Specific FAQ Accordion */}
       <FaqSection
@@ -865,7 +713,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               <article key={item.id} className="recommended-card">
                 <Link to={`/products/${item.id}`} className="rec-img-link">
                   <div className="rec-media-box">
-                    <img src={item.image} alt={item.name} className="rec-img" />
+                    <img loading="lazy" decoding="async" src={item.image} alt={item.name} className="rec-img" />
                     {item.badge && <span className="rec-badge">{item.badge}</span>}
                   </div>
                 </Link>
@@ -889,216 +737,6 @@ export default function ProductDetailClient({ product }: { product: Product }) {
         </div>
       </section>
 
-      {/* Write a Review Modal with Real Device Camera / File Upload */}
-      {reviewModalOpen && (
-        <div className="order-modal-overlay" onClick={() => setReviewModalOpen(false)}>
-          <div className="order-modal pdp-review-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="order-modal-header">
-              <h3 className="order-modal-title">Share Your Palasa Experience</h3>
-              <button
-                type="button"
-                className="cart-close-btn"
-                onClick={() => setReviewModalOpen(false)}
-              >
-                &times;
-              </button>
-            </div>
-
-            <form onSubmit={handleReviewSubmit} className="order-modal-form">
-              <div className="form-group">
-                <label>Your Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Ramesh Varma"
-                  value={newReview.name}
-                  onChange={(e) => setNewReview({ ...newReview, name: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>City *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Hyderabad, Bengaluru, Vizag"
-                  value={newReview.city}
-                  onChange={(e) => setNewReview({ ...newReview, city: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Rating</label>
-                <div className="rating-select-row">
-                  {[5, 4, 3, 2, 1].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      className={`star-select-btn ${newReview.rating === star ? 'selected' : ''}`}
-                      onClick={() => setNewReview({ ...newReview, rating: star })}
-                    >
-                      {'★'.repeat(star)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>Your Review Comments *</label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="How was the freshness, crunch, and packaging?"
-                  value={newReview.comment}
-                  onChange={(e) => setNewReview({ ...newReview, comment: e.target.value })}
-                  className="pdp-review-textarea"
-                />
-              </div>
-
-              {/* Mandatory Real Photo Upload for Mobile Camera or Desktop Picker */}
-              <div className="form-group">
-                <div className="photo-label-row">
-                  <label>Product / Unboxing Photo *</label>
-                  <span className="photo-required-tag">Mandatory</span>
-                </div>
-
-                {/* Hidden Real HTML File Input with Mobile Camera Capture capability */}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handlePhotoUpload}
-                  style={{ display: 'none' }}
-                />
-
-                {!newReview.photoUrl ? (
-                  <div
-                    className="photo-dropzone-box"
-                    onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                  >
-                    <div className="dropzone-inner">
-                      <CameraIcon />
-                      <div className="dropzone-text-group">
-                        <span className="dropzone-title">Click to Open Camera or Upload Image</span>
-                        <span className="dropzone-sub">Upload unboxing photo or cashew bowl picture</span>
-                      </div>
-                      <button type="button" className="btn-browse-file">
-                        Choose Photo
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="photo-preview-card">
-                    <img src={newReview.photoUrl} alt="Attached preview" className="preview-thumb" />
-                    <div className="preview-meta">
-                      <span className="preview-status">✓ Photo attached</span>
-                      <span className="preview-filename">{newReview.photoFileName || 'Captured Image'}</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-change-photo"
-                      onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                    >
-                      Change
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="order-modal-actions">
-                <button type="submit" className="btn-buy-now modal-submit">
-                  Submit Verified Photo Review
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Quick WhatsApp Order Modal (Buy Now) */}
-      {orderModalOpen && (
-        <div className="order-modal-overlay" onClick={() => setOrderModalOpen(false)}>
-          <div className="order-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="order-modal-header">
-              <h3 className="order-modal-title">Fast Order Dispatch</h3>
-              <button
-                type="button"
-                className="cart-close-btn"
-                onClick={() => setOrderModalOpen(false)}
-              >
-                &times;
-              </button>
-            </div>
-
-            <div className="order-modal-summary">
-              <img src={activeImage} alt={product.name} className="order-summary-img" />
-              <div>
-                <h4 className="order-summary-name">{product.name}</h4>
-                <p className="order-summary-detail">
-                  {currentOpt.size} × {quantity} = <strong>₹{currentOpt.price * quantity}</strong>
-                </p>
-                <span className="order-summary-origin">Direct from Palasa, Andhra Pradesh</span>
-              </div>
-            </div>
-
-            <form onSubmit={handleDirectOrderSubmit} className="order-modal-form">
-              <div className="form-group">
-                <label>Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Srikant Rao"
-                  value={orderForm.name}
-                  onChange={(e) => setOrderForm({ ...orderForm, name: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Phone / WhatsApp *</label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="e.g. 9876543210"
-                  value={orderForm.phone}
-                  onChange={(e) => setOrderForm({ ...orderForm, phone: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Delivery Address *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="House/Flat No, Street, City"
-                  value={orderForm.address}
-                  onChange={(e) => setOrderForm({ ...orderForm, address: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Pincode</label>
-                <input
-                  type="text"
-                  maxLength={6}
-                  placeholder="6-digit Pincode"
-                  value={orderForm.pincode}
-                  onChange={(e) => setOrderForm({ ...orderForm, pincode: e.target.value })}
-                />
-              </div>
-
-              <div className="order-modal-actions">
-                <button type="submit" className="btn-buy-now modal-submit">
-                  Proceed to WhatsApp Order (₹{currentOpt.price * quantity})
-                </button>
-                <p className="order-form-disclaimer">
-                  No advance payment needed until order details &amp; fresh batch dispatch are confirmed.
-                </p>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

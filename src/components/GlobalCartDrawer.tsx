@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useShop } from '../context/ShopContext';
-import { PRODUCTS_MASTER, type Product, type ProductOption } from '../data/productsData';
+import { useCatalog, type ProductOption } from '../data/catalog';
 
 export default function GlobalCartDrawer() {
   const {
     cart,
     cartCount,
     cartTotal,
+    discount,
+    payable,
     removeFromCart,
     updateCartQty,
     addToCart,
@@ -15,6 +17,7 @@ export default function GlobalCartDrawer() {
     closeCartDrawer,
   } = useShop();
 
+  const { products } = useCatalog();
   const drawerScrollRef = useRef<HTMLDivElement>(null);
   const [selectedCardSizes, setSelectedCardSizes] = useState<Record<string, number>>({});
 
@@ -43,25 +46,15 @@ export default function GlobalCartDrawer() {
 
   if (!isCartDrawerOpen) return null;
 
-  const deliveryCharge = 70;
-  const grandTotal = cartTotal + deliveryCharge;
+  const grandTotal = payable;
 
   // Filter out products already in cart for recommendations
   const cartProductIds = new Set(cart.map((c) => c.productId));
-  const candidates = PRODUCTS_MASTER.filter((p) => !cartProductIds.has(p.id));
-  const recommendedProducts = candidates.length > 0 ? candidates : PRODUCTS_MASTER;
+  const candidates = products.filter((p) => !cartProductIds.has(p.id));
+  const recommendedProducts = candidates.length > 0 ? candidates : products;
 
-  const handleAddRecommended = (product: Product, opt: ProductOption) => {
-    addToCart({
-      id: `${product.id}-${opt.size}`,
-      productId: product.id,
-      name: product.name,
-      size: opt.size,
-      price: opt.price,
-      mrp: opt.mrp,
-      image: product.image,
-      quantity: 1,
-    });
+  const handleAddRecommended = (opt: ProductOption) => {
+    void addToCart(opt.variantId, 1);
   };
 
   return (
@@ -109,9 +102,9 @@ export default function GlobalCartDrawer() {
           <>
             <div className="global-drawer-items">
               {cart.map((item) => (
-                <div key={item.id} className="global-drawer-item">
+                <div key={item.variantId} className="global-drawer-item">
                   <div className="global-item-thumb-box">
-                    <img src={item.image} alt={item.name} className="global-item-thumb" />
+                    <img loading="lazy" decoding="async" src={item.image} alt={item.name} className="global-item-thumb" />
                   </div>
 
                   <div className="global-item-info">
@@ -120,7 +113,7 @@ export default function GlobalCartDrawer() {
                       <button
                         type="button"
                         className="global-item-remove-btn"
-                        onClick={() => removeFromCart(item.id)}
+                        onClick={() => removeFromCart(item.variantId)}
                         aria-label={`Remove ${item.name} from bag`}
                       >
                         ✕
@@ -139,9 +132,9 @@ export default function GlobalCartDrawer() {
                           className="drawer-stepper-btn"
                           onClick={() => {
                             if (item.quantity === 1) {
-                              removeFromCart(item.id);
+                              removeFromCart(item.variantId);
                             } else {
-                              updateCartQty(item.id, item.quantity - 1);
+                              updateCartQty(item.variantId, item.quantity - 1);
                             }
                           }}
                           aria-label="Decrease quantity"
@@ -152,7 +145,7 @@ export default function GlobalCartDrawer() {
                         <button
                           type="button"
                           className="drawer-stepper-btn"
-                          onClick={() => updateCartQty(item.id, item.quantity + 1)}
+                          onClick={() => updateCartQty(item.variantId, item.quantity + 1)}
                           aria-label="Increase quantity"
                         >
                           +
@@ -210,11 +203,11 @@ export default function GlobalCartDrawer() {
                       <div key={prod.id} className="drawer-rec-card">
                         <div className="drawer-rec-media">
                           <span className="drawer-rec-badge">₹{currentOpt.price}</span>
-                          <img src={prod.image} alt={prod.name} className="drawer-rec-img" />
+                          <img loading="lazy" decoding="async" src={prod.image} alt={prod.name} className="drawer-rec-img" />
                           <button
                             type="button"
                             className="drawer-rec-plus-btn"
-                            onClick={() => handleAddRecommended(prod, currentOpt)}
+                            onClick={() => handleAddRecommended(currentOpt)}
                             aria-label={`Add ${prod.name} (${currentOpt.size}) to cart`}
                             title={`Add ${currentOpt.size} · ₹${currentOpt.price}`}
                           >
@@ -255,9 +248,15 @@ export default function GlobalCartDrawer() {
                   <span>Subtotal</span>
                   <span>₹{cartTotal.toLocaleString('en-IN')}</span>
                 </div>
+                {discount > 0 && (
+                  <div className="drawer-summary-row">
+                    <span>Coupon discount</span>
+                    <span>−₹{discount.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="drawer-summary-row">
-                  <span>Standard Express Delivery</span>
-                  <span>₹{deliveryCharge}</span>
+                  <span>Delivery</span>
+                  <span>Free</span>
                 </div>
                 <div className="drawer-summary-divider"></div>
                 <div className="drawer-summary-row total">

@@ -1,37 +1,28 @@
 import { useState, useRef, useEffect, type MouseEvent, type WheelEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useShop, type CartItem } from '../context/ShopContext';
-import { useAuth } from '../context/AuthContext';
+import { useShop, type CartLine } from '../context/ShopContext';
 import Nav from './Nav';
 import Footer from './Footer';
-import { PRODUCTS_MASTER, getProductById, type Product, type ProductOption } from '../data/productsData';
-
-const FLAT_DELIVERY_CHARGE = 70;
+import PageLoader from './PageLoader';
+import { useCatalog, allOptions, type Product, type ProductOption } from '../data/catalog';
 
 export default function CartPageClient() {
-  const { cart, removeFromCart, updateCartQty, addToCart, guardOrder, cartTotal, cartCount, openCartDrawer } = useShop();
-  const { coins } = useAuth();
+  const { cart, removeFromCart, updateCartQty, addToCart, guardOrder, cartTotal, cartCount, discount, payable, openCartDrawer, isCartLoading } = useShop();
+  const { products, getById: getProductById } = useCatalog();
   const navigate = useNavigate();
   const [toastMsg, setToastMsg] = useState('');
-  const [editingItem, setEditingItem] = useState<CartItem | null>(null); // for size change modal
+  const [editingItem, setEditingItem] = useState<CartLine | null>(null); // for size change modal
 
   const savings = cart.reduce((sum, c) => sum + (c.mrp - c.price) * c.quantity, 0);
-  const deliveryCharge = FLAT_DELIVERY_CHARGE;
-  const finalTotal = cartTotal + deliveryCharge;
-
-  // Unique cashew varieties (if 1 item added multiple times, coin counts only 1 time)
-  const uniqueItemsCount = new Set(
-    cart.map((item) => item.productId || item.name?.split(' (')[0] || item.id)
-  ).size || (cart.length > 0 ? 1 : 0);
-  const totalEarnedCoins = uniqueItemsCount * 83;
+  const finalTotal = payable;
 
   // "You may also like" shows only when exactly 1 item is in the cart
   const shouldShowRecommendations = cart.length === 1;
 
   // All other catalog items for recommendation carousel (user requested: add all other items)
   const cartProductIds = new Set(cart.map((c) => c.productId));
-  const candidates = PRODUCTS_MASTER.filter((p) => !cartProductIds.has(p.id));
-  const recommendedProducts = candidates.length > 0 ? candidates : PRODUCTS_MASTER;
+  const candidates = products.filter((p) => !cartProductIds.has(p.id));
+  const recommendedProducts = candidates.length > 0 ? candidates : products;
 
   const recScrollRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
@@ -88,35 +79,18 @@ export default function CartPageClient() {
     recScrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
   };
 
-  const handleAddRecommendedWithSize = (product: Product, opt: ProductOption) => {
-    const added = addToCart({
-      id: `${product.id}-${opt.size}`,
-      productId: product.id,
-      name: product.name,
-      size: opt.size,
-      price: opt.price,
-      mrp: opt.mrp,
-      image: product.image,
-      quantity: 1,
-    });
-    if (!added) return;
+  const handleAddRecommendedWithSize = async (product: Product, opt: ProductOption) => {
+    if (!(await addToCart(opt.variantId, 1))) return;
     setToastMsg(`Added ${product.name} (${opt.size}) to your bag!`);
     setTimeout(() => setToastMsg(''), 2600);
   };
 
-  const handleSwitchSize = (item: CartItem, newOpt: ProductOption) => {
+  const handleSwitchSize = async (item: CartLine, newOpt: ProductOption) => {
     if (!guardOrder()) return; // check before removing, so a blocked switch never drops the item
-    removeFromCart(item.id);
-    addToCart({
-      id: `${item.productId}-${newOpt.size}`,
-      productId: item.productId,
-      name: item.name,
-      size: newOpt.size,
-      price: newOpt.price,
-      mrp: newOpt.mrp,
-      image: item.image,
-      quantity: item.quantity,
-    });
+    if (newOpt.variantId === item.variantId) return setEditingItem(null);
+    // Add the new size first: if it fails (e.g. out of stock) the original line is kept.
+    if (!(await addToCart(newOpt.variantId, item.quantity, false))) return;
+    await removeFromCart(item.variantId);
     setEditingItem(null);
     setToastMsg(`Updated size to ${newOpt.size}!`);
     setTimeout(() => setToastMsg(''), 2600);
@@ -125,15 +99,14 @@ export default function CartPageClient() {
   // If cart is empty, redirect to products and open the clean side cart drawer
   // (User requirement: remove separate empty page, keep only the side drawer when empty)
   useEffect(() => {
-    if (cart.length === 0) {
+    if (!isCartLoading && cart.length === 0) {
       openCartDrawer();
       navigate('/products', { replace: true });
     }
-  }, [cart.length, openCartDrawer, navigate]);
+  }, [isCartLoading, cart.length, openCartDrawer, navigate]);
 
-  if (cart.length === 0) {
-    return null;
-  }
+  if (isCartLoading) return <PageLoader label="Loading your bag…" />;
+  if (cart.length === 0) return null;
 
   return (
     <>
@@ -179,7 +152,7 @@ export default function CartPageClient() {
               {cart.map((item, idx) => {
                 const productDef = getProductById(item.productId);
                 return (
-                  <div key={item.id} className="luxury-item-card">
+                  <div key={item.variantId} className="luxury-item-card">
                     {/* Item Top Label Bar */}
                     <div className="luxury-card-label-row">
                       <span className="luxury-card-tag">{idx === 0 ? 'JUST ADDED' : 'HARVEST ITEM'}</span>
@@ -189,7 +162,7 @@ export default function CartPageClient() {
                     {/* Item Info Main Grid */}
                     <div className="luxury-card-main-grid">
                       <div className="luxury-card-img-wrap">
-                        <img src={item.image} alt={item.name} className="luxury-card-img" />
+                        <img loading="lazy" decoding="async" src={item.image} alt={item.name} className="luxury-card-img" />
                       </div>
 
                       <div className="luxury-card-info-col">
@@ -207,7 +180,7 @@ export default function CartPageClient() {
                         <div className="luxury-card-meta-row">
                           <span className="luxury-card-size">{item.size}</span>
                           <span className="luxury-meta-dot">·</span>
-                          <span className="luxury-card-stock">In stock</span>
+                          <span className="luxury-card-stock">{item.available === 0 ? 'Out of stock' : item.available !== null && item.available < 10 ? `Only ${item.available} left` : 'In stock'}</span>
                         </div>
 
                         {/* Quantity Stepper & Remove */}
@@ -216,14 +189,14 @@ export default function CartPageClient() {
                             <button
                               type="button"
                               className="luxury-qty-btn"
-                              onClick={() => item.quantity === 1 ? removeFromCart(item.id) : updateCartQty(item.id, item.quantity - 1)}
+                              onClick={() => item.quantity === 1 ? removeFromCart(item.variantId) : updateCartQty(item.variantId, item.quantity - 1)}
                               aria-label="Decrease quantity"
                             >−</button>
                             <span className="luxury-qty-val">{item.quantity}</span>
                             <button
                               type="button"
                               className="luxury-qty-btn"
-                              onClick={() => updateCartQty(item.id, item.quantity + 1)}
+                              onClick={() => updateCartQty(item.variantId, item.quantity + 1)}
                               aria-label="Increase quantity"
                             >+</button>
                           </div>
@@ -231,7 +204,7 @@ export default function CartPageClient() {
                           <button
                             type="button"
                             className="luxury-card-remove-btn"
-                            onClick={() => removeFromCart(item.id)}
+                            onClick={() => removeFromCart(item.variantId)}
                           >
                             REMOVE
                           </button>
@@ -317,7 +290,7 @@ export default function CartPageClient() {
                             </span>
 
                             <Link to={`/products/${prod.id}`} className="luxury-prod-img-link">
-                              <img src={prod.image} alt={prod.name} className="luxury-prod-img" />
+                              <img loading="lazy" decoding="async" src={prod.image} alt={prod.name} className="luxury-prod-img" />
                             </Link>
 
                             <button
@@ -413,9 +386,15 @@ export default function CartPageClient() {
                       <span>−₹{savings.toLocaleString('en-IN')}</span>
                     </div>
                   )}
+                  {discount > 0 && (
+                    <div className="cart-summary-row savings">
+                      <span>Coupon discount</span>
+                      <span>−₹{discount.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
                   <div className="cart-summary-row">
-                    <span>Standard Express Delivery</span>
-                    <span>₹{FLAT_DELIVERY_CHARGE}</span>
+                    <span>Delivery</span>
+                    <span>Free</span>
                   </div>
 
                   <div className="cart-summary-divider"></div>
@@ -423,26 +402,6 @@ export default function CartPageClient() {
                     <span>Total</span>
                     <span>₹{finalTotal.toLocaleString('en-IN')}</span>
                   </div>
-                </div>
-
-                {/* Original Coins Earn Notice */}
-                <div className="cart-coins-reward-banner">
-                  <div className="cart-coins-left">
-                    <div className="cart-coin-icon-box">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"></path>
-                        <path d="M16 3H4a2 2 0 0 0-2 2v2"></path>
-                        <circle cx="16" cy="14" r="1.5" fill="currentColor"></circle>
-                      </svg>
-                    </div>
-                    <div className="cart-coin-texts">
-                      <span className="cart-coin-earn-title">Earn {totalEarnedCoins} Original Coins</span>
-                      <span className="cart-coin-earn-desc">{uniqueItemsCount} {uniqueItemsCount === 1 ? 'variety' : 'varieties'} × 83 Coins · 100 coins = ₹10 instant discount at checkout</span>
-                    </div>
-                  </div>
-                  <Link to="/wallet" className="cart-coin-wallet-btn">
-                    Wallet ({coins.toLocaleString('en-IN')})
-                  </Link>
                 </div>
 
                 <Link to="/checkout" className="btn-luxury-checkout-desktop">
@@ -499,11 +458,11 @@ export default function CartPageClient() {
               <p className="luxury-modal-item-name">{editingItem.name}</p>
 
               <div className="luxury-size-options-list">
-                {getProductById(editingItem.productId)?.options.map((opt) => (
+                {(() => { const p = getProductById(editingItem.productId); return p ? allOptions(p) : []; })().map((opt) => (
                   <button
-                    key={opt.size}
+                    key={opt.variantId}
                     type="button"
-                    className={`luxury-size-option-row ${editingItem.size === opt.size ? 'active' : ''}`}
+                    className={`luxury-size-option-row ${editingItem.variantId === opt.variantId ? 'active' : ''}`}
                     onClick={() => handleSwitchSize(editingItem, opt)}
                   >
                     <div className="luxury-size-row-left">

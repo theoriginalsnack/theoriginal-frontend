@@ -1,20 +1,44 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-orders-open="%VITE_ORDERS_OPEN%">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Premium Palasa Cashews | The Original</title>| From the Cashew Capital, Palasa</title>
+    <title>Premium Palasa Cashews | The Original</title>
+    <meta name="description" content="Premium cashews hand picked from Palasa, India, the cashew capital." />
+    <meta name="theme-color" content="#14212C" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="description" content="Premium cashews hand picked from Palasa, India, the cashew capital." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cinzel:wght@600;700&family=Outfit:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="/boot.js"></script>
   </head>
   <body>
+    <!-- The home hero is plain HTML so it paints before any JS (fast LCP). It lives outside #root so React
+         never replaces it; src/components/Hero.tsx shows/hides it per route and adds the video + in-app links. -->
+    <section class="hero hero-fullscreen" id="home">
+      <div class="hero-video-backdrop">
+        <img src="/assets/hero-poster.webp" alt="" class="hero-poster" fetchpriority="high" decoding="async" />
+        <video class="hero-bg-video" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <div class="hero-video-overlay"></div>
+      </div>
+      <div class="hero-top-meta">
+        <span class="hero-label">An original harvest · est. Palasa</span>
+        <span class="hero-label right">Palasa, Andhra Pradesh<br />India&apos;s cashew capital</span>
+      </div>
+      <div class="hero-content-stage">
+        <div class="hero-tag-pill">Direct from the Cashew Capital</div>
+        <h1 class="hero-main-title">
+          <span class="title-row cream"><span class="title-mask">The Original</span></span>
+          <span class="title-row gold"><span class="title-mask">Grown right in Palasa.</span></span>
+        </h1>
+        <p class="hero-lead-text">Hand picked from the soil that gave the crop its name, roasted in small batches, sealed the same day.</p>
+        <div class="hero-actions-row">
+          <a href="/products" class="btn-hero-primary" data-magnetic>Shop the Original</a>
+          <a href="/about" class="btn-hero-ghost" data-magnetic>Our story</a>
+        </div>
+      </div>
+      <a href="#about" class="hero-scroll-cue" aria-label="Scroll to our story"><span></span></a>
+    </section>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
