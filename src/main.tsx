@@ -5,6 +5,7 @@ import './styles/app.css';
 import './styles/motion.css';
 import App from './App';
 import { initMotion } from './motion';
+import { CF_ANALYTICS_TOKEN } from './lib/env';
 
 // Same rule as boot.js, re-checked against the URL React actually starts on.
 document.documentElement.classList.toggle('no-shell', window.location.pathname !== '/');
@@ -17,7 +18,7 @@ createRoot(document.getElementById('root')!).render(
 initMotion();
 
 // Cloudflare Web Analytics: cookie-free page views + Core Web Vitals, only when a token is configured.
-const cfToken = import.meta.env.VITE_CF_ANALYTICS_TOKEN;
+const cfToken = CF_ANALYTICS_TOKEN;
 if (cfToken) {
   const s = document.createElement('script');
   s.defer = true;

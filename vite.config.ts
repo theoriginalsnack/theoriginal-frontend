@@ -1,11 +1,12 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { resolveSiteConfig } from './src/config/site';
 
 /**
  * Writes dist/_headers (served by Cloudflare Workers static assets) with a CSP built from the
  * deploy's real API / media origins, plus the usual hardening headers and long caching for hashed assets.
  */
-function securityHeaders(env: Record<string, string>): Plugin {
+function securityHeaders(site: { apiUrl: string; mediaUrl: string }): Plugin {
   const origin = (url: string | undefined, fallback: string) => {
     try {
       return new URL(url || fallback).origin;
@@ -13,8 +14,8 @@ function securityHeaders(env: Record<string, string>): Plugin {
       return fallback;
     }
   };
-  const api = origin(env.VITE_API_URL, 'http://localhost:4000');
-  const media = origin(env.VITE_MEDIA_URL, 'http://localhost:9000');
+  const api = origin(site.apiUrl, 'http://localhost:4000');
+  const media = origin(site.mediaUrl, 'http://localhost:9000');
   const phonepe = 'https://mercury.phonepe.com https://mercury-stg.phonepe.com https://mercury-uat.phonepe.com https://mercury-t2.phonepe.com';
   // Cashfree.js v3: SDK from sdk.cashfree.com, checkout UI and API on *.cashfree.com.
   const cashfree = 'https://sdk.cashfree.com https://*.cashfree.com';
@@ -62,5 +63,5 @@ function securityHeaders(env: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   // Hashed build output lives in /static (cached forever); /assets holds the editable public media.
-  return { plugins: [react(), securityHeaders(env)], build: { assetsDir: 'static' } };
+  return { plugins: [react(), securityHeaders(resolveSiteConfig(mode, env))], build: { assetsDir: 'static' } };
 });

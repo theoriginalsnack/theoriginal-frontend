@@ -25,3 +25,8 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# Never commit env files (site config lives in src/config/site.ts); only the example is tracked.
+.env
+.env.*
+!.env.example
