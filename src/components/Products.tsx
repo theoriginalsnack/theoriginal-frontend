@@ -31,6 +31,9 @@ export default function Products() {
     if (await addToCart(opt.variantId, 1, false)) navigate('/checkout');
   };
 
+  // Nothing to feature yet (empty catalog): don't render an empty section.
+  if (featuredProducts.length === 0) return null;
+
   return (
     <section className="section products" id="products">
       {/* Top-right decorative cashew bowl visual */}

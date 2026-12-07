@@ -32,6 +32,20 @@ const CASHEW_GRADES = [
   { id: 'splits', label: 'Splits' },
 ];
 
+const SIZE_FILTERS = [
+  { id: '100', label: '100g' },
+  { id: '200', label: '200g' },
+  { id: '250', label: '250g' },
+  { id: '500', label: '500g' },
+  { id: '1kg', label: '1kg' },
+];
+
+const PRICE_BANDS = [
+  { id: 'under500', label: 'Under ₹500', test: (p: number) => p < 500 },
+  { id: '500to1000', label: '₹500 to ₹1,000', test: (p: number) => p >= 500 && p <= 1000 },
+  { id: 'above1000', label: 'Above ₹1,000', test: (p: number) => p > 1000 },
+];
+
 // Items available in Build Your Own Combo. Images and prices come from the master catalog.
 const COMBO_PICKS = [
   { productId: 'w180', name: 'W180 Jumbo King', tag: 'Jumbo King' },
@@ -353,7 +367,37 @@ export default function ProductsPageClient() {
     setSelectedGrade('all');
   };
 
+  // Filters are built from the live catalog: only categories, grades, sizes and price bands that
+  // actually have products are offered (never a hard-coded list of things we may not sell).
+  const hasCategory = (c: string) => listingProducts.some((p) => p.category === c);
+  const availableCategories = TOP_CATEGORIES.filter((c) =>
+    c.id === 'all' ? true : c.id === 'combos' ? comboBuilderItems.length >= 2 : hasCategory(c.id),
+  );
+  const cashewGradeKeys = new Set(listingProducts.filter((p) => p.category === 'cashews').map((p) => p.gradeKey));
+  const availableGrades = CASHEW_GRADES.filter((g) => g.id === 'all' || cashewGradeKeys.has(g.id));
+  const allOptions = listingProducts.flatMap((p) => [...p.options, ...Object.values(p.gradeOptions ?? {}).flat()]);
+  const availableSizes = SIZE_FILTERS.filter((sz) => allOptions.some((o) => o.size.toLowerCase().includes(sz.id)));
+  const availablePriceBands = PRICE_BANDS.filter((b) => listingProducts.some((p) => p.options[0] && b.test(p.options[0].price)));
+
   if (catalogLoading) return <PageLoader label="Loading the harvest…" />;
+
+  if (listingProducts.length === 0) {
+    return (
+      <main className="shop-page">
+        <Nav />
+        <section className="shop-hero">
+          <div className="shop-hero-inner">
+            <span className="section-tag">Palasa harvest catalog</span>
+            <h1 className="shop-hero-title">Fresh stock is on its way</h1>
+            <p className="shop-hero-lead">
+              Our cashews are being graded and packed in Palasa. Products will appear here very soon.
+            </p>
+          </div>
+        </section>
+        <Footer />
+      </main>
+    );
+  }
 
   return (
     <main className="shop-page">
@@ -372,7 +416,7 @@ export default function ProductsPageClient() {
         {/* Streamlined Category Navigation */}
         <div className="shop-category-nav-wrapper">
           <nav className="shop-category-nav" aria-label="Product Categories">
-            {TOP_CATEGORIES.map((cat) => (
+            {availableCategories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
@@ -392,10 +436,10 @@ export default function ProductsPageClient() {
         </div>
 
         {/* Secondary Grade Selector for Cashews */}
-        {selectedCategory === 'cashews' && (
+        {selectedCategory === 'cashews' && availableGrades.length > 2 && (
           <div className="shop-secondary-grades-wrap">
             <div className="shop-secondary-grades" aria-label="Cashew Grades">
-              {CASHEW_GRADES.map((grade) => (
+              {availableGrades.map((grade) => (
                 <button
                   key={grade.id}
                   type="button"
@@ -464,6 +508,7 @@ export default function ProductsPageClient() {
               </div>
 
               {/* Packaging Size Filter: Clicking a pill filters AND selects that size on all cards */}
+              {availableSizes.length > 1 && (
               <div className="filter-group">
                 <div className="filter-label-row">
                   <h4 className="filter-group-label">Packaging Size</h4>
@@ -478,12 +523,7 @@ export default function ProductsPageClient() {
                   )}
                 </div>
                 <div className="filter-pills-row">
-                  {[
-                    { id: '100', label: '100g' },
-                    { id: '200', label: '200g' },
-                    { id: '250', label: '250g' },
-                    { id: '500', label: '500g' },
-                  ].map((size) => (
+                  {availableSizes.map((size) => (
                     <button
                       key={size.id}
                       type="button"
@@ -498,7 +538,10 @@ export default function ProductsPageClient() {
                 </div>
               </div>
 
+              )}
+
               {/* Price Filter */}
+              {availablePriceBands.length > 1 && (
               <div className="filter-group">
                 <div className="filter-label-row">
                   <h4 className="filter-group-label">Price Range</h4>
@@ -513,11 +556,7 @@ export default function ProductsPageClient() {
                   )}
                 </div>
                 <div className="filter-options-list">
-                  {[
-                    { id: 'under500', label: 'Under ₹500' },
-                    { id: '500to1000', label: '₹500 to ₹1,000' },
-                    { id: 'above1000', label: 'Above ₹1,000' },
-                  ].map((pr) => (
+                  {availablePriceBands.map((pr) => (
                     <button
                       key={pr.id}
                       type="button"
@@ -536,6 +575,7 @@ export default function ProductsPageClient() {
                   ))}
                 </div>
               </div>
+              )}
 
               {/* Reset Filters */}
               {isFilterActive && (
