@@ -249,8 +249,8 @@ export default function PrivacyPolicyPage() {
               <div className="shipping-fssai-item">
                 <span className="shipping-fssai-item-label">Privacy &amp; WhatsApp Desk</span>
                 <span className="shipping-fssai-item-val">
-                  <a href="https://wa.me/919100267404" target="_blank" rel="noopener noreferrer">
-                    +91 9100267404
+                  <a href="https://wa.me/916302009886" target="_blank" rel="noopener noreferrer">
+                    +91 63020 09886
                   </a>
                   <div style={{ fontSize: '12px', color: 'rgba(250,247,241,0.6)', marginTop: '4px', fontWeight: 400 }}>
                     Mon – Sat · 9:00 AM to 7:00 PM IST
@@ -261,8 +261,8 @@ export default function PrivacyPolicyPage() {
               <div className="shipping-fssai-item">
                 <span className="shipping-fssai-item-label">Grievance Officer Email</span>
                 <span className="shipping-fssai-item-val">
-                  <a href="mailto:theoriginalcashews@gmail.com">
-                    theoriginalcashews@gmail.com
+                  <a href="mailto:contact@theoriginal.in">
+                    contact@theoriginal.in
                   </a>
                   <div style={{ fontSize: '12px', color: 'rgba(250,247,241,0.6)', marginTop: '4px', fontWeight: 400 }}>
                     Acknowledgment within 24 hours

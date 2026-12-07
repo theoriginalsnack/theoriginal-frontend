@@ -126,7 +126,7 @@ export default function GiftingPageClient() {
     text += `*Quantity Needed:* ${form.quantity} boxes\n`;
     if (form.message) text += `*Requirements:*\n${form.message}\n`;
 
-    const url = `https://wa.me/919100267404?text=${encodeURIComponent(text)}`;
+    const url = `https://wa.me/916302009886?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
   };
 
@@ -149,7 +149,7 @@ export default function GiftingPageClient() {
               Request Gifting Proposal
             </a>
             <a
-              href="https://wa.me/919100267404?text=Hi%20The%20Original,%20I%20would%20like%20to%20request%20your%20corporate%20and%20wedding%20gifting%20catalog."
+              href="https://wa.me/916302009886?text=Hi%20The%20Original,%20I%20would%20like%20to%20request%20your%20corporate%20and%20wedding%20gifting%20catalog."
               target="_blank"
               rel="noopener noreferrer"
               className="btn-quick-wa"
@@ -264,7 +264,7 @@ export default function GiftingPageClient() {
 
                 <div className="edition-action">
                   <a
-                    href={`https://wa.me/919100267404?text=${encodeURIComponent(
+                    href={`https://wa.me/916302009886?text=${encodeURIComponent(
                       `Hi The Original, I would like to inquire about pricing and customization for ${edition.name}.`
                     )}`}
                     target="_blank"
@@ -367,7 +367,7 @@ export default function GiftingPageClient() {
                     <label>Phone / WhatsApp Number *</label>
                     <input
                       type="tel"
-                      placeholder="e.g. 9100267404"
+                      placeholder="e.g. 6302009886"
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
                       required
@@ -429,7 +429,7 @@ export default function GiftingPageClient() {
                     Submit Gifting Request via WhatsApp
                   </button>
                   <span className="contact-hint">
-                    Direct communication with founder CH Dhana Vardhan (+91 9100267404)
+                    Direct communication with founder CH Dhana Vardhan (+91 63020 09886)
                   </span>
                 </div>
               </form>

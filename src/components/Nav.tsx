@@ -3,16 +3,11 @@ import { Link, useLocation } from 'react-router';
 import { useShop } from '../context/ShopContext';
 import { useAuth } from '../context/AuthContext';
 import { ORDERS_OPEN, ORDERS_PAUSED_MESSAGE } from '../lib/env';
+import { ANNOUNCEMENT, MENU } from '../content/site';
 
-const LEFT_LINKS = [
-  { href: '/products', label: 'Products' },
-  { href: '/gifting', label: 'Gifting' },
-  { href: '/about', label: 'About' },
-];
-
-const RIGHT_LINKS = [
-  { href: '/contact', label: 'Contact' },
-];
+// Doc menu: Shop · TO Box · Pack Calculator | logo | Cashew School · Our Story · FAQ
+const LEFT_LINKS = MENU.slice(0, 3).map((m) => ({ href: m.to, label: m.label }));
+const RIGHT_LINKS = MENU.slice(3).map((m) => ({ href: m.to, label: m.label }));
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -24,7 +19,8 @@ export default function Nav() {
 
   // Only home page gets the full-transparent treatment
   const isHomePage = pathname === '/';
-  const showAnnouncement = isHomePage && !ORDERS_OPEN;
+  const showAnnouncement = true;
+  const announcement = ORDERS_OPEN ? ANNOUNCEMENT : ORDERS_PAUSED_MESSAGE;
 
   // Lets the hero and mobile menu offset themselves below the announcement bar
   useEffect(() => {
@@ -59,14 +55,14 @@ export default function Nav() {
         onMouseLeave={() => setHovered(false)}
       >
         {showAnnouncement && (
-          <div className="announce-bar" role="status" aria-label={ORDERS_PAUSED_MESSAGE}>
+          <div className="announce-bar" role="status" aria-label={announcement}>
             <div className="announce-track">
               {/* Two identical halves make the -50% scroll loop seamless; screen readers get the aria-label once */}
               {[0, 1].map((half) => (
                 <div key={half} className="announce-item" aria-hidden="true">
                   {Array.from({ length: 4 }, (_, i) => (
                     <span key={i} className="announce-item">
-                      <span>{ORDERS_PAUSED_MESSAGE}</span>
+                      <span>{announcement}</span>
                       <span className="announce-dot" />
                     </span>
                   ))}

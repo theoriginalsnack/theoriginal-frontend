@@ -87,6 +87,20 @@ export interface Product {
   specs: Record<string, string>;
   nutritionPer100g?: Record<string, string>;
   aPlusContent: { title: string; subtitle: string; body: string }[];
+  // Website content (doc section 4), from product metadata; every field has a safe fallback.
+  /** One-line hook under the title, e.g. "The big bite." */
+  hook: string;
+  /** Short line for cards / grade tiles. */
+  cardLine: string;
+  seoTitle: string;
+  seoDescription: string;
+  whyHeading: string;
+  whyBody: string;
+  bestFor: string[];
+  slothLine: string;
+  bestForSlide: string;
+  imageAlt: string;
+  faqs: { q: string; a: string }[];
 }
 
 const PLACEHOLDER_IMAGE = '/assets/pouch.webp';
@@ -97,6 +111,12 @@ const strRecord = (v: unknown): Record<string, string> =>
   v && typeof v === 'object' && !Array.isArray(v)
     ? Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === 'string')) as Record<string, string>
     : {};
+
+const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : []);
+const faqList = (v: unknown): { q: string; a: string }[] =>
+  Array.isArray(v)
+    ? v.flatMap((f) => (f && typeof f === 'object' && typeof f.q === 'string' && typeof f.a === 'string' ? [{ q: f.q, a: f.a }] : []))
+    : [];
 
 const toOption = (v: ApiVariant): ProductOption => ({
   variantId: v.id,
@@ -148,6 +168,17 @@ export function toProduct(p: ApiProduct): Product {
     specs: strRecord(meta.specs),
     nutritionPer100g: meta.nutritionPer100g ? strRecord(meta.nutritionPer100g) : undefined,
     aPlusContent: p.sections.map((s) => ({ title: s.title, subtitle: s.subtitle ?? '', body: s.body })),
+    hook: str(meta.hook, str(meta.tagline)),
+    cardLine: str(meta.cardLine, p.description ?? ''),
+    seoTitle: str(meta.seoTitle, `${p.name} | The Original`),
+    seoDescription: str(meta.seoDescription, p.description ?? ''),
+    whyHeading: str(meta.whyHeading),
+    whyBody: str(meta.whyBody),
+    bestFor: strList(meta.bestFor),
+    slothLine: str(meta.slothLine),
+    bestForSlide: str(meta.bestForSlide),
+    imageAlt: str(meta.imageAlt, p.name),
+    faqs: faqList(meta.faqs),
   };
 }
 
@@ -180,3 +211,7 @@ export function useCatalog() {
 /** Every option (all grades) of a product. */
 export const allOptions = (p: Product): ProductOption[] =>
   p.hasGradeCustomization ? Object.values(p.gradeOptions ?? {}).flat() : p.options;
+
+/** Cheapest in-catalog pack, for "From ₹410 (350 gm)" card lines. */
+export const fromOption = (p: Product): ProductOption | undefined =>
+  allOptions(p).reduce<ProductOption | undefined>((min, o) => (!min || o.price < min.price ? o : min), undefined);

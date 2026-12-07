@@ -1,3 +1,4 @@
+import { BoxTaxRows, BoxNudge } from './BoxTaxRows';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -109,10 +110,9 @@ export default function CheckoutPageClient() {
         <main className="checkout-page">
           <div className="checkout-success" role="status">
             <div className="checkout-success-icon" aria-hidden="true">✓</div>
-            <h1 className="checkout-success-title">Order placed</h1>
+            <h1 className="checkout-success-title">Order placed. Thank you.</h1>
             <p className="checkout-success-sub">
-              Order #{confirmed.orderId.slice(-8).toUpperCase()} · {inr(confirmed.total)} · Cash on delivery. We'll pack it fresh in Palasa and
-              email you when it ships.
+              Order #{confirmed.orderId.slice(-8).toUpperCase()} · {inr(confirmed.total)} · Cash on delivery. We are packing it.
             </p>
             <div className="cart-empty-actions">
               <Link to="/profile?tab=orders" className="btn-primary">View my orders</Link>
@@ -150,9 +150,9 @@ export default function CheckoutPageClient() {
         <Nav />
         <main className="checkout-page">
           <div className="checkout-success">
-            <h1 className="checkout-success-title">Your bag is empty</h1>
-            <p className="checkout-success-sub">Add a pack of Palasa cashews to get started.</p>
-            <div className="cart-empty-actions"><Link to="/products" className="btn-primary">Browse products</Link></div>
+            <h1 className="checkout-success-title">Nothing here yet.</h1>
+            <p className="checkout-success-sub">Pick a grade.</p>
+            <div className="cart-empty-actions"><Link to="/products" className="btn-primary">Shop cashews</Link></div>
           </div>
         </main>
         <Footer />
@@ -374,6 +374,7 @@ export default function CheckoutPageClient() {
               <div className="cart-summary-rows">
                 <div className="cart-summary-row"><span>Subtotal</span><span>{inr(cartTotal)}</span></div>
                 {discount > 0 && <div className="cart-summary-row savings"><span>Coupon discount</span><span>−{inr(discount)}</span></div>}
+                <BoxTaxRows rowClass="cart-summary-row" />
                 <div className="cart-summary-row">
                   <span>
                     Delivery
@@ -384,6 +385,7 @@ export default function CheckoutPageClient() {
                 {notServiceable && <p className="form-error" role="alert">We don't deliver to this PIN code yet. Please choose another address.</p>}
                 <div className="cart-summary-divider" />
                 <div className="cart-summary-row total"><span>Total</span><span>{inr(grandTotal)}</span></div>
+                <BoxNudge />
               </div>
 
               {error && <p className="form-error" role="alert">{error}</p>}

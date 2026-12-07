@@ -228,7 +228,7 @@ function VariantsSection({ product, reference }: { product: ProductDetail; refer
     const newPrice = Number(values.price);
     if (!size || !(newMrp > 0) || !(newPrice > 0) || newPrice > newMrp) throw new Error('Size, MRP and a selling price not above the MRP are required.');
     if (!(values.photo instanceof File)) throw new Error('Add a photo of this pack.');
-    const grams = /^(\d+(?:\.\d+)?)\s*(g|kg)\b/i.exec(size);
+    const grams = /^(\d+(?:\.\d+)?)\s*(kg|gms?|g)\b/i.exec(size);
     const gram = reference.units.find((u) => u.symbol === 'g') ?? reference.units[0];
     const mrpType = reference.priceTypes.find((p) => p.name === 'MRP') ?? reference.priceTypes[0];
     const currencies = await api<{ id: string; code: string }[]>('/masterdata/currencies');

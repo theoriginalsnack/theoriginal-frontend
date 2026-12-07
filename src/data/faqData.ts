@@ -1,4 +1,5 @@
 import type { Product } from './catalog';
+import { BRAND } from '../content/site';
 
 export interface Faq {
   id: string;
@@ -7,153 +8,43 @@ export interface Faq {
   category?: string;
 }
 
-// Comprehensive FAQ Database for The Original (Palasa Cashews)
-// Single source of truth for Homepage and Product Detail Page (PDP) FAQs
-// Uses even numbers of questions (8 for Homepage, 6 for Product PDP) for balanced 2-column layout
+const faq = (prefix: string) => (question: string, answer: string, i: number): Faq => ({ id: `${prefix}-${i + 1}`, question, answer });
 
-export const HOMEPAGE_FAQS: Faq[] = [
-  {
-    id: 'faq-home-1',
-    question: 'What makes Palasa cashews different from regular supermarket cashews?',
-    answer:
-      'Palasa, situated on the coastal laterite belt of Andhra Pradesh along the Bay of Bengal, possesses a rare terroir rich in mineral density and coastal humidity. This environment infuses the cashew kernels with naturally elevated oleic acid, giving them an authentic, gentle sweetness and a dense, buttery crunch. Unlike supermarket brands that change hands through multiple middlemen, warehouse aging, and sulfur bleaching, The Original processes and vacuum-packs directly at our Kasibugga facility within days of harvest.',
-    category: 'Origin & Quality',
-  },
-  {
-    id: 'faq-home-2',
-    question: 'What do cashew grades like W180, W240, and W320 actually mean?',
-    answer:
-      "Cashew grades designate kernel caliber and size count per imperial pound (approx. 454 grams). 'W' stands for 'White Whole'. For instance, Grade W180 is the revered 'Jumbo King' caliber containing only 170–180 whole kernels per pound—the largest and rarest harvested in Palasa. W210 is premium jumbo, W240 is the crowd-favorite snacking standard, and W320 is the everyday household benchmark. The lower the number, the larger and meatier the cashew.",
-    category: 'Grades & Selection',
-  },
-  {
-    id: 'faq-home-3',
-    question: 'Are your cashews chemically bleached or treated with preservatives?',
-    answer:
-      'Never. Mass-market cashews are frequently washed with chemical sulfur baths or chlorine agents to artificially bleach them stark white. At The Original, we strictly practice zero chemical bleaching. Our kernels retain their natural, rich ivory hue, achieved purely through traditional steam boiling, delicate hand-cracking, and gentle sun drying. What you receive is 100% pure, unadulterated nature.',
-    category: 'Processing & Purity',
-  },
-  {
-    id: 'faq-home-4',
-    question: 'How are the cashews packaged to ensure farm-fresh crispness?',
-    answer:
-      'Every pack is sealed at our Palasa facility in premium multi-layer barrier vacuum pouches with nitrogen flushing. This completely prevents oxygen contact and moisture absorption, locking in natural essential oils and crisp snap for up to 6 months without synthetic preservatives.',
-    category: 'Packaging & Freshness',
-  },
-  {
-    id: 'faq-home-5',
-    question: 'What is your shipping policy and delivery timeline across India?',
-    answer:
-      'We provide reliable Pan-India express delivery directly from Palasa. Orders are freshly batched and dispatched within 1–2 business days. Metro cities (Hyderabad, Bengaluru, Chennai, Mumbai, Delhi NCR) typically receive delivery within 3–5 business days, while other regions take 5–7 business days via premier air express and surface courier partners with real-time SMS and WhatsApp tracking.',
-    category: 'Shipping & Delivery',
-  },
-  {
-    id: 'faq-home-account',
-    question: 'Do I need an account to order?',
-    answer:
-      'You can browse and fill your bag without one. To place an order you sign in with your email or Google, so you can track delivery, manage returns and reorder in a tap. Your bag is saved to your account automatically.',
-    category: 'Orders & Account',
-  },
-  {
-    id: 'faq-home-7',
-    question: 'Do you offer bulk, corporate, and festive wedding gifting orders?',
-    answer:
-      'Yes! We craft bespoke luxury gift boxes (such as our Royal Harvest Duo) in regal navy and gold packaging with personalized greeting notes. For corporate bulk inquiries or customized festive hampers, contact us directly via WhatsApp at +91 91002 67404.',
-    category: 'Gifting & Corporate',
-  },
-  {
-    id: 'faq-home-8',
-    question: 'How do I track my shipment, and what is your quality satisfaction policy?',
-    answer:
-      'The moment your order is dispatched from our Palasa facility, an automated SMS and WhatsApp update with your courier Airway Bill (AWB) and live tracking link is dispatched to you. We stand behind our harvest quality with 100% replacement assurance: if you experience any transit damage or pouch seal compromise, message our support on WhatsApp within 48 hours for an immediate replacement or prompt refund.',
-    category: 'Tracking & Assurance',
-  },
-];
+/** Website content doc, section 12 (FAQ page). */
+export const SITE_FAQS: Faq[] = ([
+  ['Is it really from Palasa?', 'Yes. Palasa is where we are from. Every pack is sourced from the Palasa belt, India’s cashew capital.'],
+  ['What do W180, W240 and W320 mean?', 'W is the grade for a whole cashew. A smaller number means a bigger and pricier nut. W180 is the biggest, W320 the smallest of our whole grades.'],
+  ['What are Splits and Skinny?', 'Splits are cashews split into two halves. Skinny is a cashew with the thin brown skin left on.'],
+  ['Will I get mixed sizes in a pack?', 'No. Every pack is one grade.'],
+  ['Will there be broken pieces?', 'Whole grades are sold unbroken. Splits are sold as splits and labelled that way.'],
+  ['Which pack sizes do you have?', '350 gm and 500 gm.'],
+  ['How do I order?', 'Pick a grade and pack on the website, add to cart and check out.'],
+  ['What is the final price?', 'Prices are per pack. 5% GST is added at billing and delivery is extra. Prices may change with market rates.'],
+  ['Where do you deliver?', 'All over India. Andhra Pradesh orders go from Palasa. Telangana and Bangalore orders go from Hyderabad.'],
+  ['Is it fresh?', 'Every pack has its packed on and use by dates printed on it.'],
+  ['Do you add colours or preservatives?', 'No. Just cashews. They contain tree nuts.'],
+  ['How should I store them?', 'In a cool, dry place away from sunlight. Zip the pouch after every use. Refrigeration is recommended.'],
+  ['Do you take bulk or gifting orders?', 'Yes. Fill the form on our Bulk Orders page and we will call you.'],
+  ['Is someone there if I need help?', `Yes. Support is available 24/7. WhatsApp or call ${BRAND.phoneDisplay}.`],
+  ['What are TO Coins?', 'Every order earns you TO Coins. 1 coin is worth ₹1 on your next order. Final rules will be shown at launch.'],
+  ['What is a TO Box?', 'A pack of 4. Pick any 4 packs, any grade and size, and get 10% additional off.'],
+  ['How do I know how much to buy?', 'Use our Pack Calculator. Tell us how many people are eating and how much, and we plan the packs.'],
+  ['Will you sell other dry fruits?', 'Yes, they are coming. Chocolate cashews come first.'],
+] as const).map(([q, a], i) => faq('faq')(q, a, i));
 
-/**
- * Returns tailored FAQ items for any individual product detail page
- * Always returns an even number (6 items: 3 in left col, 3 in right col) for a balanced 2-column grid
- */
+/** Home page "Quick answers" (doc section 2). */
+export const HOMEPAGE_FAQS: Faq[] = ([
+  ['Is it really Palasa?', 'Yes. Palasa is where we are from.'],
+  ['Will my pack have mixed sizes?', 'No. One grade per pack.'],
+  ['How do I order?', 'Pick a grade and pack, add to cart and check out.'],
+] as const).map(([q, a], i) => faq('faq-home')(q, a, i));
+
+/** Fallback product-page questions (product-specific ones come from the product's metadata). */
 export function getProductFaqs(product: Product | null): Faq[] {
-  if (!product) return HOMEPAGE_FAQS.slice(0, 6);
-
-  const isFlavored = product.category === 'flavored' || product.category === 'roasted';
-  const isGifting = product.category === 'gifting';
-  const isSplits = product.gradeKey === 'jh' || product.id.includes('split');
-
-  const faqs: Faq[] = [];
-
-  // Q1: Caliber / Product Specific
-  if (isGifting) {
-    faqs.push({
-      id: `pdp-${product.id}-1`,
-      question: `What is included inside the ${product.name}?`,
-      answer:
-        product.specs?.boxContents ||
-        `Each ${product.name} includes carefully curated, vacuum-sealed tins of our finest Palasa harvests, packaged in an opulent rigid gift box with embossed gold foil details, ready for premium festive or corporate presentation.`,
-    });
-  } else if (isFlavored) {
-    faqs.push({
-      id: `pdp-${product.id}-1`,
-      question: `How is ${product.name} seasoned and roasted?`,
-      answer:
-        `Our ${product.name} is slow-roasted in small batches using gentle indirect heat. We use authentic stone-ground spices and natural seasoning without refined palm oils, MSG, or artificial food dyes, ensuring a clean, savory crunch that complements the cashew's natural creaminess.`,
-    });
-  } else if (isSplits) {
-    faqs.push({
-      id: `pdp-${product.id}-1`,
-      question: `What are JH Split Cashews best used for?`,
-      answer:
-        `JH (Jumbo Halves) are natural whole splits produced during careful hand-cracking. They boast the exact same rich coastal terroir, buttery crunch, and nutritional profile as whole king kernels, making them the ultimate cost-effective choice for daily breakfast oatmeal, homemade cashew butter, payasam, rich biryanis, and curries.`,
-    });
-  } else {
-    faqs.push({
-      id: `pdp-${product.id}-1`,
-      question: `What makes ${product.name} (${product.grade || ''}) distinct?`,
-      answer:
-        `${product.name} is selected from the ${product.specs?.caliber || 'finest kernel caliber'} harvest of Palasa. ${product.desc} Only a small fraction of raw cashew kernels harvested in coastal Andhra Pradesh qualify for this exacting caliber.`,
-    });
-  }
-
-  // Q2: Direct Sourcing & FSSAI
-  faqs.push({
-    id: `pdp-${product.id}-2`,
-    question: `Is this product guaranteed 100% genuine Palasa origin?`,
-    answer:
-      `Yes. Every single batch is sourced directly from heritage family orchards in Palasa, Srikakulam District, Andhra Pradesh. We process and pack at our Kasibugga facility under Central FSSAI License #${product.fssai || '10126001000104'}, ensuring complete origin traceability with zero mixed African or imported warehouse lots.`,
-  });
-
-  // Q3: Storage and Shelf Life
-  faqs.push({
-    id: `pdp-${product.id}-3`,
-    question: `How should I store ${product.name} once the vacuum seal is opened?`,
-    answer:
-      `Before opening, the nitrogen-flushed barrier pack keeps the cashews crisp for 6 months at room temperature. Once opened, transfer the cashews into a clean, airtight glass or metal container and store in a cool, dry place away from direct sunlight. In hot or humid climates, refrigerating in an airtight jar preserves that signature fresh-cracked crunch even longer.`,
-  });
-
-  // Q4: Health & Nutritional Value
-  faqs.push({
-    id: `pdp-${product.id}-4`,
-    question: `What are the health benefits of eating ${product.name} daily?`,
-    answer:
-      `Palasa cashews are a natural powerhouse of heart-healthy monounsaturated fats (oleic acid), plant-based protein (~18g per 100g), magnesium, zinc, and dietary fiber with zero dietary cholesterol. Enjoying 5–8 kernels daily supports sustained cognitive energy, heart wellness, and satiety without blood sugar spikes.`,
-  });
-
-  // Q5: Available Pack Sizes & Batch Freshness
-  faqs.push({
-    id: `pdp-${product.id}-5`,
-    question: `What pack sizes are available and how fresh is each batch?`,
-    answer:
-      `We offer convenient 250g trial pouches, 500g value packs, and custom multi-pack gift boxes. Rather than warehousing bulk stock, we pack in small daily batches immediately prior to courier pickup, ensuring you always receive peak fresh-cracked crunch.`,
-  });
-
-  // Q6: Shipping & Delivery
-  faqs.push({
-    id: `pdp-${product.id}-6`,
-    question: `When will my order of ${product.name} be delivered?`,
-    answer:
-      `Orders are freshly sealed and dispatched from Palasa within 24 to 48 business hours. Delivery to major metro hubs (Hyderabad, Bengaluru, Chennai, Mumbai, Delhi) takes approximately 3–5 business days with real-time SMS and WhatsApp tracking.`,
-  });
-
-  return faqs;
+  if (!product) return [];
+  return ([
+    ['Which packs can I get?', '350 gm and 500 gm.'],
+    ['How should I store it?', 'Store in a cool, dry and hygienic place, away from direct sunlight. Zip the pouch after every use. Refrigeration is recommended.'],
+    ['Where do you deliver?', 'All over India. Andhra Pradesh orders go from Palasa. Telangana and Bangalore orders go from Hyderabad.'],
+  ] as const).map(([q, a], i) => faq(`pdp-${product.id}`)(q, a, i));
 }

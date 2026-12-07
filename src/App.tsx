@@ -1,5 +1,5 @@
 import { useEffect, type ComponentType } from 'react';
-import { createBrowserRouter, isRouteErrorResponse, Outlet, RouterProvider, ScrollRestoration, useRouteError } from 'react-router';
+import { createBrowserRouter, isRouteErrorResponse, Navigate, Outlet, RouterProvider, ScrollRestoration, useRouteError } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/query';
 import ScrollRevealProvider from './components/ScrollRevealProvider';
@@ -139,7 +139,14 @@ const router = createBrowserRouter([
       { path: '/cart', lazy: page(() => import('./pages/Cart')) },
       { path: '/checkout', lazy: page(() => import('./pages/Checkout')) },
       { path: '/contact', lazy: page(() => import('./pages/Contact')) },
-      { path: '/gifting', lazy: page(() => import('./pages/Gifting')) },
+      { path: '/gifting', element: <Navigate to="/bulk-orders" replace /> },
+      { path: '/bulk-orders', lazy: page(() => import('./pages/BulkOrders')) },
+      { path: '/cashew-school', lazy: page(() => import('./pages/CashewSchool')) },
+      { path: '/pack-calculator', lazy: page(() => import('./pages/PackCalculator')) },
+      { path: '/to-box', lazy: page(() => import('./pages/ToBox')) },
+      { path: '/to-coins', lazy: page(() => import('./pages/ToCoins')) },
+      { path: '/delivery', lazy: page(() => import('./pages/Delivery')) },
+      { path: '/faq', lazy: page(() => import('./pages/Faq')) },
       { path: '/privacy-policy', lazy: page(() => import('./pages/PrivacyPolicy')) },
       { path: '/products', lazy: page(() => import('./pages/Products')) },
       { path: '/products/:id', lazy: page(() => import('./pages/ProductDetail')) },

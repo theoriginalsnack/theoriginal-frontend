@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Faq } from '../data/faqData';
+import { BRAND } from '../content/site';
 
 interface FaqSectionProps {
   title?: string;
@@ -11,9 +12,9 @@ interface FaqSectionProps {
 }
 
 export default function FaqSection({
-  title = 'Frequently Asked Questions',
-  subtitle = 'Everything you need to know about our authentic Palasa harvest, grading, and direct-from-origin dispatch.',
-  badge = 'GOT QUESTIONS?',
+  title = 'Questions, answered.',
+  subtitle = '',
+  badge = 'FAQ',
   faqs = [],
   id = 'faq',
   showContactCta = true,
@@ -167,11 +168,11 @@ export default function FaqSection({
                 </svg>
               </div>
               <div className="faq-cta-texts">
-                <p className="faq-cta-title">Have a specific question about your order or cashew caliber?</p>
-                <p className="faq-cta-desc">Our Palasa harvest team is available on WhatsApp to assist with bespoke orders, inquiries &amp; tracking.</p>
+                <p className="faq-cta-title">Still have a question?</p>
+                <p className="faq-cta-desc">Support is available 24/7. WhatsApp or call {BRAND.phoneDisplay}.</p>
               </div>
               <a
-                href="https://wa.me/919100267404?text=Hi%2C%20I%20have%20a%20question%20about%20The%20Original%20Palasa%20Cashews"
+                href={BRAND.whatsapp('Hi The Original, I have a question.')}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-faq-whatsapp"

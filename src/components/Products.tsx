@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useShop } from '../context/ShopContext';
 import { useCatalog, type Product } from '../data/catalog';
+import { BRAND } from '../content/site';
 
 // Homepage showcases the three whole-cashew grades.
-const FEATURED_SLUGS = ['w320', 'w240', 'w180'];
+const FEATURED_SLUGS = ['w180-jumbo-cashews', 'w240-medium-cashews', 'w320-regular-cashews'];
 
 export default function Products() {
   const [selectedSizes, setSelectedSizes] = useState<Record<number, number>>({ 0: 0, 1: 0, 2: 0 });
@@ -21,7 +22,7 @@ export default function Products() {
   const handleAddToCart = async (product: Product, cardIdx: number) => {
     const opt = product.options[selectedSizes[cardIdx] ?? 0];
     if (!(await addToCart(opt.variantId, 1))) return;
-    setToast(`Added ${product.name} (${opt.size}) to your bag`);
+    setToast(`Added. Nice pick. ${product.name} (${opt.size})`);
     setTimeout(() => setToast(''), 3000);
   };
 
@@ -48,17 +49,17 @@ export default function Products() {
         />
       </div>
 
-      <div className="section-inner section-reveal">
+      {/* ponytail: no section-reveal here: this renders after the catalog loads, after the reveal scan ran. */}
+      <div className="section-inner">
         {/* Section Header */}
         <div className="products-showcase-header">
           <div className="products-header-content">
-            <span className="products-eyebrow">PREMIUM PALASA CASHEWS</span>
+            <span className="products-eyebrow">ONE GRADE PER PACK</span>
             <h2 className="section-title products-main-title">
-              Pure. Natural. Exceptional.
+              Shop the original.
             </h2>
             <p className="products-header-sub">
-              Carefully sourced from the rich soils of Palasa, our cashews bring you
-              unmatched taste, quality and purity in every bite.
+              Pick a grade. Pick a pack. Done.
             </p>
           </div>
 
@@ -83,9 +84,11 @@ export default function Products() {
                   aria-label={`View details for ${p.name}`}
                 >
                   <div className="product-image-wrap">
-                    <span className="product-grade-badge">
-                      {p.grade.split(/[·•|]/)[0].trim().toUpperCase()}
-                    </span>
+                    {(p.gradeKey || p.grade) && (
+                      <span className="product-grade-badge">
+                        {(p.gradeKey || p.grade).split(/[·•|]/)[0].trim().toUpperCase()}
+                      </span>
+                    )}
                     <img
                       src={p.image}
                       alt={`${p.name} pouch`}
@@ -108,9 +111,9 @@ export default function Products() {
                   <div className="product-price-row">
                     <div className="price-stack">
                       <span className="current-price">₹{activeOpt.price}</span>
-                      <span className="mrp-price">₹{activeOpt.mrp}</span>
+                      {activeOpt.mrp > activeOpt.price && <span className="mrp-price">₹{activeOpt.mrp}</span>}
                     </div>
-                    <span className="tax-inclusive-tag">Taxes included</span>
+                    <span className="tax-inclusive-tag">+ 5% GST</span>
                   </div>
 
                   <div className="product-size-selector">
@@ -166,11 +169,10 @@ export default function Products() {
 
         <div className="products-footer-cta">
           <p className="products-footer-note">
-            Also harvesting Pottu Pappu, JH, SJH, Chocolate Cashew &amp; Badam,
-            Mix Dry Fruit, and seasonal batches.
+            {BRAND.priceNote}
           </p>
           <Link to="/products" className="btn-primary products-view-all">
-            View all products
+            See all 5 grades
           </Link>
         </div>
       </div>

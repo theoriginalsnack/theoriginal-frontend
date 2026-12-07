@@ -1,3 +1,5 @@
+import { inr } from '../lib/format';
+import { BoxTaxRows, BoxNudge } from './BoxTaxRows';
 import { useState, useRef, useEffect, type MouseEvent, type WheelEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useShop, type CartLine } from '../context/ShopContext';
@@ -139,7 +141,7 @@ export default function CartPageClient() {
                 </span>
               </div>
               <div className="luxury-status-right">
-                <span className="luxury-boxed-total">₹ {finalTotal.toLocaleString('en-IN')}.00</span>
+                <span className="luxury-boxed-total">{inr(finalTotal)}</span>
               </div>
             </div>
           </div>
@@ -392,20 +394,22 @@ export default function CartPageClient() {
                       <span>−₹{discount.toLocaleString('en-IN')}</span>
                     </div>
                   )}
+                  <BoxTaxRows rowClass="cart-summary-row" />
                   <div className="cart-summary-row">
                     <span>Delivery</span>
-                    <span>Free</span>
+                    <span>At checkout</span>
                   </div>
 
                   <div className="cart-summary-divider"></div>
                   <div className="cart-summary-row total">
                     <span>Total</span>
-                    <span>₹{finalTotal.toLocaleString('en-IN')}</span>
+                    <span>{inr(finalTotal)}</span>
                   </div>
                 </div>
+                <BoxNudge />
 
                 <Link to="/checkout" className="btn-luxury-checkout-desktop">
-                  CHECKOUT · ₹{finalTotal.toLocaleString('en-IN')}
+                  CHECKOUT · {inr(finalTotal)}
                 </Link>
 
                 <div className="cart-trust-row">
@@ -433,7 +437,7 @@ export default function CartPageClient() {
         {/* Sticky Mobile Checkout Actions Bar (With Checkout and Continue Shopping) */}
         <div className="luxury-sticky-bottom-bar">
           <Link to="/checkout" className="btn-luxury-sticky-checkout">
-            CHECKOUT · ₹{finalTotal.toLocaleString('en-IN')}
+            CHECKOUT · {inr(finalTotal)}
           </Link>
           <Link to="/products" className="btn-luxury-sticky-secondary">
             CONTINUE SHOPPING

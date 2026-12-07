@@ -1,3 +1,5 @@
+import { inr } from '../lib/format';
+import { BoxTaxRows, BoxNudge } from './BoxTaxRows';
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useShop } from '../context/ShopContext';
@@ -90,12 +92,10 @@ export default function GlobalCartDrawer() {
         {cart.length === 0 ? (
           <div className="global-drawer-empty">
             <div className="global-drawer-empty-icon">🛒</div>
-            <h3 className="global-empty-heading">Your Bag is Empty</h3>
-            <p className="global-empty-sub">
-              Explore our freshly cracked Palasa harvests and artisanal dry fruits.
-            </p>
+            <h3 className="global-empty-heading">Nothing here yet.</h3>
+            <p className="global-empty-sub">Pick a grade.</p>
             <Link to="/products" onClick={closeCartDrawer} className="btn-drawer-browse">
-              Explore Products
+              Shop cashews
             </Link>
           </div>
         ) : (
@@ -254,15 +254,17 @@ export default function GlobalCartDrawer() {
                     <span>−₹{discount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
+                <BoxTaxRows rowClass="drawer-summary-row" />
                 <div className="drawer-summary-row">
                   <span>Delivery</span>
-                  <span>Free</span>
+                  <span>At checkout</span>
                 </div>
                 <div className="drawer-summary-divider"></div>
                 <div className="drawer-summary-row total">
                   <span>Total</span>
-                  <span>₹{grandTotal.toLocaleString('en-IN')}</span>
+                  <span>{inr(grandTotal)}</span>
                 </div>
+                <BoxNudge />
               </div>
 
               {/* Fast Action Buttons */}
@@ -272,7 +274,7 @@ export default function GlobalCartDrawer() {
                   onClick={closeCartDrawer}
                   className="btn-global-drawer-checkout"
                 >
-                  PROCEED TO CHECKOUT · ₹{grandTotal.toLocaleString('en-IN')}
+                  PROCEED TO CHECKOUT · {inr(grandTotal)}
                 </Link>
 
                 <button

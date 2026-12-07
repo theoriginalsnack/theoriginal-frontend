@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import './styles/app.css';
 import './styles/motion.css';
+import './styles/content.css';
 import App from './App';
 import { initMotion } from './motion';
 import { CF_ANALYTICS_TOKEN } from './lib/env';

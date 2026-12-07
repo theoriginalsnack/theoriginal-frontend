@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { applyToBox, TO_BOX_SIZE } from '../lib/toBox';
+const GST_RATE = 0.05;
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORDERS_OPEN, ORDERS_PAUSED_MESSAGE, mediaUrl } from '../lib/env';
 import { api, errorMessage } from '../lib/api';
@@ -39,7 +41,7 @@ interface ServerCart {
     finalPrice: number;
     variant: { id: string; name: string | null; image: string | null; isCodAllowed?: boolean; inventory: { available: number }[] };
   }[];
-  summary: { itemCount: number; subtotal: number; discount: number; total: number; appliedCoupon: { id: string; code: string } | null };
+  summary: { itemCount: number; subtotal: number; boxDiscount?: number; gst?: number; discount: number; total: number; appliedCoupon: { id: string; code: string } | null };
 }
 
 interface ShopContextValue {
@@ -49,6 +51,13 @@ interface ShopContextValue {
   cartTotal: number;
   /** Coupon discount (server cart only). */
   discount: number;
+  /** TO Box saving: 10% off packs in full sets of 4. */
+  boxDiscount: number;
+  /** 5% GST on the discounted goods value, added on top. */
+  gst: number;
+  /** Packs in the bag and complete TO Boxes. */
+  packs: number;
+  boxes: number;
   /** What the customer pays. */
   payable: number;
   appliedCoupon: { id: string; code: string } | null;
@@ -291,13 +300,22 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const cartCount = cart.reduce((n, l) => n + l.quantity, 0);
   const cartTotal = isLoggedIn ? summary?.subtotal ?? 0 : cart.reduce((n, l) => n + l.price * l.quantity, 0);
   const discount = isLoggedIn ? summary?.discount ?? 0 : 0;
+  // Server cart says what will be charged; the guest bag previews it with the same rule.
+  const guestBox = applyToBox(cart.map((l) => ({ quantity: l.quantity, price: l.price })));
+  const boxDiscount = isLoggedIn ? summary?.boxDiscount ?? 0 : guestBox.boxDiscount;
+  const goods = cartTotal - boxDiscount - discount;
+  const gst = isLoggedIn && summary?.gst != null ? summary.gst : Math.round(Math.max(0, goods) * GST_RATE * 100) / 100;
 
   const value: ShopContextValue = {
     cart,
     cartCount,
     cartTotal,
     discount,
-    payable: cartTotal - discount,
+    boxDiscount,
+    gst,
+    packs: cartCount,
+    boxes: Math.floor(cartCount / TO_BOX_SIZE),
+    payable: Math.round((goods + gst) * 100) / 100,
     appliedCoupon: summary?.appliedCoupon ?? null,
     cartId: serverCart.data?.id ?? null,
     isCartLoading: catalog.isLoading || (isLoggedIn && serverCart.isPending),

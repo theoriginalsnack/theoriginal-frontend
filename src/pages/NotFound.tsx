@@ -5,8 +5,8 @@ import Footer from '../components/Footer';
 
 export default function NotFound() {
   usePageMeta(
-    'Page Not Found',
-    'The page you are looking for does not exist or has been moved.',
+    'Page not found | The Original',
+    'This page took a nap. Go back to the shop.',
   );
   return (
     <>
@@ -26,17 +26,11 @@ export default function NotFound() {
               <source src="/assets/empty_cart_animation.webm" type="video/webm" />
             </video>
           </div>
-          <span className="not-found-tag">404 &bull; Page Not Found</span>
-          <h1 className="cart-empty-title">Nothing Found Here</h1>
-          <p className="cart-empty-sub">
-            The page you are looking for does not exist, was removed, or is temporarily unavailable.
-          </p>
+          <span className="not-found-tag">404</span>
+          <h1 className="cart-empty-title">This page took a nap. 🦥</h1>
           <div className="cart-empty-actions">
             <Link to="/products" className="btn-primary cart-shop-btn">
-              Browse Products
-            </Link>
-            <Link to="/" className="btn-secondary cart-home-btn">
-              Return Home
+              Go back to the shop.
             </Link>
           </div>
         </div>
