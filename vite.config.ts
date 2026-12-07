@@ -38,6 +38,10 @@ function securityHeaders(site: { apiUrl: string; mediaUrl: string }): Plugin {
     name: 'security-headers',
     apply: 'build',
     generateBundle() {
+      // /static/*: short cache + ETag revalidation, NOT immutable. A missing file gets the SPA fallback
+      // (index.html, 200) with these same headers; a browser that asks for a new file mid-deploy would
+      // otherwise keep that HTML for a year. 10 min + 304s self-heals and costs nothing (asset requests
+      // are free; a Worker to return 404s would count against the Free-plan Worker request limit).
       this.emitFile({
         type: 'asset',
         fileName: '_headers',
@@ -50,7 +54,7 @@ function securityHeaders(site: { apiUrl: string; mediaUrl: string }): Plugin {
   Cross-Origin-Opener-Policy: same-origin-allow-popups
 
 /static/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=600, must-revalidate
 
 /assets/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
