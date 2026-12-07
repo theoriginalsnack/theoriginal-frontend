@@ -227,6 +227,7 @@ function VariantsSection({ product, reference }: { product: ProductDetail; refer
     const newMrp = Number(values.mrp);
     const newPrice = Number(values.price);
     if (!size || !(newMrp > 0) || !(newPrice > 0) || newPrice > newMrp) throw new Error('Size, MRP and a selling price not above the MRP are required.');
+    if (!(values.photo instanceof File)) throw new Error('Add a photo of this pack.');
     const grams = /^(\d+(?:\.\d+)?)\s*(g|kg)\b/i.exec(size);
     const gram = reference.units.find((u) => u.symbol === 'g') ?? reference.units[0];
     const mrpType = reference.priceTypes.find((p) => p.name === 'MRP') ?? reference.priceTypes[0];
@@ -240,7 +241,7 @@ function VariantsSection({ product, reference }: { product: ProductDetail; refer
       'payload',
       JSON.stringify({
         productId: product.id,
-        sku: [product.slug, grade, size.split(' ')[0]].filter(Boolean).join('-').toUpperCase(),
+        sku: [product.slug, product.slug.includes(grade.toLowerCase()) ? '' : grade, size.split(' ')[0]].filter(Boolean).join('-').toUpperCase(),
         name: [grade, size].filter(Boolean).join(' · '),
         unitId: gram.id,
         quantityValue: grams ? Number(grams[1]) * (grams[2].toLowerCase() === 'kg' ? 1000 : 1) : 1,
@@ -254,6 +255,7 @@ function VariantsSection({ product, reference }: { product: ProductDetail; refer
         inventory: { quantity: Number(values.stock ?? 0) },
       }),
     );
+    form.append('files', values.photo);
     await api('/variants', { method: 'POST', body: form });
     await refresh();
   };
@@ -321,6 +323,7 @@ function VariantsSection({ product, reference }: { product: ProductDetail; refer
             { name: 'mrp', label: 'MRP (₹)', type: 'number', required: true, step: '0.01' },
             { name: 'price', label: 'Selling price (₹)', type: 'number', required: true, step: '0.01' },
             { name: 'stock', label: 'Opening stock', type: 'number', required: true },
+            { name: 'photo', label: 'Pack photo *', type: 'file', accept: 'image/png,image/jpeg,image/webp', hint: 'PNG, JPG or WEBP up to 5 MB' },
           ]}
           initial={{ stock: 100 }}
           submitLabel="Add"

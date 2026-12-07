@@ -220,6 +220,8 @@ export default function CheckoutPageClient() {
         navigate(`/payment/status?merchantOrderId=${encodeURIComponent(result.merchantOrderId)}`);
         return;
       }
+      // Never show "Order placed" for an order that still needs paying.
+      if (result.status !== 'CONFIRMED') throw new Error('We couldn’t start the payment. Your bag is unchanged, so please try again.');
       setConfirmed({ orderId: result.orderId, total: Number(result.totalAmount ?? grandTotal) });
       idempotencyKey.current = crypto.randomUUID();
       await refreshCart();
