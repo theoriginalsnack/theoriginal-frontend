@@ -2,18 +2,20 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useShop } from '../context/ShopContext';
 import { useCatalog, type Product } from '../data/catalog';
-import { BRAND } from '../content/site';
+import { useStoreSettings, taxNote, deliveryNote } from '../data/storeSettings';
+import CardMedia from './CardMedia';
 
-// Homepage showcases the three whole-cashew grades.
-const FEATURED_SLUGS = ['w180-jumbo-cashews', 'w240-medium-cashews', 'w320-regular-cashews'];
+// Homepage shows the first few published products (order and content come from Admin → Products).
+const FEATURED_COUNT = 3;
 
 export default function Products() {
   const [selectedSizes, setSelectedSizes] = useState<Record<number, number>>({ 0: 0, 1: 0, 2: 0 });
   const [toast, setToast] = useState('');
   const { addToCart, guardOrder } = useShop();
   const navigate = useNavigate();
-  const { getById } = useCatalog();
-  const featuredProducts = FEATURED_SLUGS.map((slug) => getById(slug)).filter((p): p is Product => p !== null);
+  const { products } = useCatalog();
+  const settings = useStoreSettings();
+  const featuredProducts = products.filter((p) => p.options.length > 0).slice(0, FEATURED_COUNT);
 
   const handleSizeSelect = (cardIdx: number, optIdx: number) => {
     setSelectedSizes((prev) => ({ ...prev, [cardIdx]: optIdx }));
@@ -63,11 +65,6 @@ export default function Products() {
             </p>
           </div>
 
-          <div className="products-header-callout">
-            <span className="callout-script">From the Cashew Capital</span>
-            <span className="callout-sub">Palasa</span>
-            <div className="callout-line"></div>
-          </div>
         </div>
 
         {/* Products Grid */}
@@ -89,14 +86,7 @@ export default function Products() {
                         {(p.gradeKey || p.grade).split(/[·•|]/)[0].trim().toUpperCase()}
                       </span>
                     )}
-                    <img
-                      src={p.image}
-                      alt={`${p.name} pouch`}
-                      width={1178}
-                      height={1280}
-                      loading="lazy"
-                      className="product-image"
-                    />
+                    <CardMedia product={p} />
                   </div>
                 </Link>
 
@@ -113,7 +103,7 @@ export default function Products() {
                       <span className="current-price">₹{activeOpt.price}</span>
                       {activeOpt.mrp > activeOpt.price && <span className="mrp-price">₹{activeOpt.mrp}</span>}
                     </div>
-                    <span className="tax-inclusive-tag">+ 5% GST</span>
+                    <span className="tax-inclusive-tag">{taxNote(settings)}</span>
                   </div>
 
                   <div className="product-size-selector">
@@ -132,7 +122,7 @@ export default function Products() {
                     </div>
                   </div>
                   <p className={`product-stock-note ${activeOpt.inStock ? '' : 'is-out'}`}>
-                    {activeOpt.inStock ? 'In stock · Ships from Palasa in 24–48h' : 'Out of stock'}
+                    {activeOpt.inStock ? 'In stock' : 'Back soon'}
                   </p>
 
                   <div className="product-actions-grid">
@@ -168,11 +158,9 @@ export default function Products() {
         </div>
 
         <div className="products-footer-cta">
-          <p className="products-footer-note">
-            {BRAND.priceNote}
-          </p>
+          {deliveryNote(settings) && <p className="products-footer-note">{deliveryNote(settings)}</p>}
           <Link to="/products" className="btn-primary products-view-all">
-            See all 5 grades
+            See all products
           </Link>
         </div>
       </div>

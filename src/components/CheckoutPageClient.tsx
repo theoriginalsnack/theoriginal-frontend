@@ -1,4 +1,4 @@
-import { BoxTaxRows, BoxNudge } from './BoxTaxRows';
+import { BoxTaxRows, BoxNudge, GstIncludedNote, FreeDeliveryNudge } from './BoxTaxRows';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -92,7 +92,7 @@ export default function CheckoutPageClient() {
   // Delivery estimate + shipping fee for the chosen address (the server recomputes it when the order is placed).
   const pincode = selectedAddress?.zipCode?.replace(/\D/g, '') ?? '';
   const quote = useQuery({
-    queryKey: ['shipping-quote', pincode, paymentMethod === 'COD', cartTotal, cart.length],
+    queryKey: ['shipping-quote', pincode, paymentMethod === 'COD', payable, cart.length],
     queryFn: () => api<ShippingQuote>('/shipping/quote', { query: { pincode, cod: paymentMethod === 'COD' ? 1 : 0 } }),
     enabled: pincode.length === 6 && cart.length > 0,
     staleTime: 5 * 60_000,
@@ -385,7 +385,9 @@ export default function CheckoutPageClient() {
                 {notServiceable && <p className="form-error" role="alert">We don't deliver to this PIN code yet. Please choose another address.</p>}
                 <div className="cart-summary-divider" />
                 <div className="cart-summary-row total"><span>Total</span><span>{inr(grandTotal)}</span></div>
+                <GstIncludedNote />
                 <BoxNudge />
+                <FreeDeliveryNudge />
               </div>
 
               {error && <p className="form-error" role="alert">{error}</p>}

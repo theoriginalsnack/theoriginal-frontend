@@ -1,20 +1,23 @@
 import { useState } from 'react';
-import { PageShell, Hero, Section, Steps, Table, Bullets, Faq, Small, Sloth } from '../components/content/Blocks';
+import { PageShell, Hero, Section, Steps, Bullets, Faq, Small, Sloth } from '../components/content/Blocks';
 import { useCatalog } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { applyToBox, TO_BOX_SIZE } from '../lib/toBox';
 import { inr } from '../lib/format';
+import { useStoreSettings, taxNote, deliveryNote } from '../data/storeSettings';
 
 type Slot = { slug: string; size: string };
-const EMPTY: Slot = { slug: '', size: '500 gm' };
+const EMPTY: Slot = { slug: '', size: '' };
 
 export default function ToBox() {
   const { products } = useCatalog();
   const { addToCart } = useShop();
+  const settings = useStoreSettings();
   const [slots, setSlots] = useState<Slot[]>(Array(TO_BOX_SIZE).fill(EMPTY));
   const [adding, setAdding] = useState(false);
 
-  const cashews = products.filter((p) => p.category === 'cashews' && p.options.length > 0);
+  // Every published product with packs can go in a box (products come from Admin → Products).
+  const cashews = products.filter((p) => p.options.length > 0);
   const optionFor = (s: Slot) => cashews.find((p) => p.id === s.slug)?.options.find((o) => o.size === s.size) ?? null;
   const picked = slots.map(optionFor).filter((o): o is NonNullable<typeof o> => Boolean(o));
   const full = picked.length === TO_BOX_SIZE;
@@ -60,12 +63,12 @@ export default function ToBox() {
             return (
               <div key={i} className={`cp-slot${opt ? ' is-filled' : ''}`}>
                 <p className="cp-slot-title">Pack {i + 1}</p>
-                <select aria-label={`Pack ${i + 1} grade`} value={s.slug} onChange={(e) => setSlot(i, { slug: e.target.value })}>
+                <select aria-label={`Pack ${i + 1} product`} value={s.slug} onChange={(e) => setSlot(i, { slug: e.target.value, size: cashews.find((p) => p.id === e.target.value)?.options[0]?.size ?? '' })}>
                   <option value="">Pick a pack</option>
                   {cashews.map((p) => <option key={p.id} value={p.id}>{p.shortName}</option>)}
                 </select>
                 <select aria-label={`Pack ${i + 1} size`} value={s.size} onChange={(e) => setSlot(i, { size: e.target.value })} disabled={!s.slug}>
-                  {(cashews.find((p) => p.id === s.slug)?.options ?? [{ size: '500 gm' }, { size: '350 gm' }]).map((o) => (
+                  {(cashews.find((p) => p.id === s.slug)?.options ?? []).map((o) => (
                     <option key={o.size} value={o.size}>{o.size}</option>
                   ))}
                 </select>
@@ -90,19 +93,7 @@ export default function ToBox() {
             {adding ? 'Adding…' : 'Add TO Box to cart'}
           </button>
         </div>
-        <Small>10% is taken off the total of your 4 packs. 5% GST is added at billing. Delivery extra.</Small>
-      </Section>
-
-      <Section title="What you save">
-        <Table
-          head={['Your 4 packs', 'At pack price', 'After 10%', 'You save']}
-          rows={[
-            ['4 × W240, 500 gm', '₹2,400', '₹2,160', '₹240'],
-            ['W180, W240, W320, 2 Splits, all 500 gm', '₹2,500', '₹2,250', '₹250'],
-            ['2 × W320 + 2 × 2 Splits, all 350 gm', '₹1,640', '₹1,476', '₹164'],
-            ['W180 500 gm, W240 350 gm, W320 350 gm, 2 Splits 500 gm', '₹2,150', '₹1,935', '₹215'],
-          ]}
-        />
+        <Small>{['10% is taken off the total of your 4 packs.', taxNote(settings), deliveryNote(settings)].filter(Boolean).join(' ')}</Small>
       </Section>
 
       <Section title="Good for" tone="paper">
@@ -115,7 +106,7 @@ export default function ToBox() {
           items={[
             { q: 'What is a TO Box?', a: 'A pack of 4. You pick any 4 packs and get 10% additional off.' },
             { q: 'Can I mix grades and sizes?', a: 'Yes. Any grade, 350 gm or 500 gm, in any mix. The same pack can repeat.' },
-            { q: 'Where does the 10% come off?', a: 'On the total of your 4 packs, automatically at checkout, before GST.' },
+            { q: 'Where does the 10% come off?', a: 'On the total of your 4 packs, automatically at checkout.' },
             { q: 'Can I order more than one TO Box?', a: 'Yes. Each box needs 4 packs. 8 packs in your cart make 2 boxes.' },
           ]}
         />

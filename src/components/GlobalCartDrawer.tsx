@@ -1,5 +1,5 @@
 import { inr } from '../lib/format';
-import { BoxTaxRows, BoxNudge } from './BoxTaxRows';
+import { BoxTaxRows, BoxNudge, GstIncludedNote, FreeDeliveryNudge, deliveryLabel } from './BoxTaxRows';
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useShop } from '../context/ShopContext';
@@ -12,6 +12,7 @@ export default function GlobalCartDrawer() {
     cartTotal,
     discount,
     payable,
+    freeDelivery,
     removeFromCart,
     updateCartQty,
     addToCart,
@@ -257,14 +258,16 @@ export default function GlobalCartDrawer() {
                 <BoxTaxRows rowClass="drawer-summary-row" />
                 <div className="drawer-summary-row">
                   <span>Delivery</span>
-                  <span>At checkout</span>
+                  <span>{deliveryLabel(freeDelivery)}</span>
                 </div>
                 <div className="drawer-summary-divider"></div>
                 <div className="drawer-summary-row total">
                   <span>Total</span>
                   <span>{inr(grandTotal)}</span>
                 </div>
+                <GstIncludedNote />
                 <BoxNudge />
+                <FreeDeliveryNudge />
               </div>
 
               {/* Fast Action Buttons */}

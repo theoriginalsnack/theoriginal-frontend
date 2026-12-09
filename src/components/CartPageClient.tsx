@@ -1,5 +1,5 @@
 import { inr } from '../lib/format';
-import { BoxTaxRows, BoxNudge } from './BoxTaxRows';
+import { BoxTaxRows, BoxNudge, GstIncludedNote, FreeDeliveryNudge, deliveryLabel } from './BoxTaxRows';
 import { useState, useRef, useEffect, type MouseEvent, type WheelEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useShop, type CartLine } from '../context/ShopContext';
@@ -9,7 +9,7 @@ import PageLoader from './PageLoader';
 import { useCatalog, allOptions, type Product, type ProductOption } from '../data/catalog';
 
 export default function CartPageClient() {
-  const { cart, removeFromCart, updateCartQty, addToCart, guardOrder, cartTotal, cartCount, discount, payable, openCartDrawer, isCartLoading } = useShop();
+  const { cart, removeFromCart, updateCartQty, addToCart, guardOrder, cartTotal, cartCount, discount, payable, freeDelivery, openCartDrawer, isCartLoading } = useShop();
   const { products, getById: getProductById } = useCatalog();
   const navigate = useNavigate();
   const [toastMsg, setToastMsg] = useState('');
@@ -397,7 +397,7 @@ export default function CartPageClient() {
                   <BoxTaxRows rowClass="cart-summary-row" />
                   <div className="cart-summary-row">
                     <span>Delivery</span>
-                    <span>At checkout</span>
+                    <span>{deliveryLabel(freeDelivery)}</span>
                   </div>
 
                   <div className="cart-summary-divider"></div>
@@ -406,7 +406,9 @@ export default function CartPageClient() {
                     <span>{inr(finalTotal)}</span>
                   </div>
                 </div>
+                <GstIncludedNote />
                 <BoxNudge />
+                <FreeDeliveryNudge />
 
                 <Link to="/checkout" className="btn-luxury-checkout-desktop">
                   CHECKOUT · {inr(finalTotal)}

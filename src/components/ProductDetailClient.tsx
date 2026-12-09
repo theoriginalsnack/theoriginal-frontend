@@ -6,6 +6,7 @@ import ProductReviews from './ProductReviews';
 import { Faq } from './content/Blocks';
 import { usePageMeta } from '../usePageMeta';
 import { useShop } from '../context/ShopContext';
+import { useStoreSettings, taxNote, deliveryNote } from '../data/storeSettings';
 import { BRAND } from '../content/site';
 import '../styles/product.css';
 
@@ -40,22 +41,16 @@ function FssaiOfficialBadge({ licNo }: { licNo: string }) {
   );
 }
 
-/** Details block shared by every product page (website content doc 4.6). */
-const DETAILS: [string, string][] = [
-  ['Ingredients', 'Cashew kernels.'],
-  ['Allergen', 'Contains tree nuts.'],
-  ['Origin', 'Palasa, Andhra Pradesh.'],
-  ['No added', 'Colours or preservatives.'],
-  ['Storage', 'Store in a cool, dry and hygienic place, away from direct sunlight. Zip the pouch after every use. Refrigeration is recommended.'],
-  ['Packed by', `${BRAND.address}. FSSAI Lic. No. ${BRAND.fssai}.`],
-  ['Dates', 'Packed on and use by dates are printed on every pack.'],
-  ['Delivery', 'Across India. Orders in Andhra Pradesh go from Palasa. Telangana and Bangalore go from Hyderabad.'],
-  ['TO Box', 'Pick any 4 packs and get 10% additional off.'],
-  ['TO Coins', 'Coming soon. Earn coins on every order and use them on the next one.'],
-  ['Price note', BRAND.priceNote],
-];
 
 export default function ProductDetailClient({ product }: { product: Product }) {
+  const settings = useStoreSettings();
+  // Product rows from Admin → Products, then the store-wide rows (same on every product).
+  const details: [string, string][] = [
+    ...product.details.map((d): [string, string] => [d.label, d.value]),
+    ['Packed by', `${BRAND.address}. FSSAI Lic. No. ${product.fssai || BRAND.fssai}.`],
+    ['TO Box', 'Pick any 4 packs and get 10% additional off.'],
+    ['Price', [taxNote(settings), deliveryNote(settings)].filter(Boolean).join('. ')],
+  ];
   const gallery = product.gallery.length > 0 ? product.gallery : [product.image];
   const [activeIdx, setActiveIdx] = useState(0);
   // Gallery slide 4 is the "best for" slide; its caption doubles as alt text.
@@ -155,13 +150,12 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               <div className="guarantee-item fssai-guarantee">
                 <FssaiOfficialBadge licNo={product.fssai || BRAND.fssai} />
               </div>
-              <div className="guarantee-item">
-                <span className="guarantee-vector-icon location-color"><RealLocationPinIcon size={16} /></span>
-                <span className="guarantee-text">Palasa origin</span>
-              </div>
-              <div className="guarantee-item">
-                <span className="guarantee-text">One grade per pack</span>
-              </div>
+              {product.origin && (
+                <div className="guarantee-item">
+                  <span className="guarantee-vector-icon location-color"><RealLocationPinIcon size={16} /></span>
+                  <span className="guarantee-text">{product.origin}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -187,7 +181,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 {currentOpt.mrp > currentOpt.price && <span className="pdp-mrp-price">₹{currentOpt.mrp}</span>}
                 {currentOpt.save && <span className="pdp-save-badge">{currentOpt.save}</span>}
               </div>
-              <span className="pdp-tax-note">+ 5% GST, delivery extra</span>
+              <span className="pdp-tax-note">{[taxNote(settings), deliveryNote(settings)].filter(Boolean).join(' · ')}</span>
             </div>
 
             {product.hasGradeCustomization && product.customGrades && (
@@ -286,7 +280,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
           <details className="pdp-details-box">
             <summary>Details</summary>
             <dl className="pdp-details-list">
-              {DETAILS.map(([k, v]) => (
+              {details.map(([k, v]) => (
                 <div key={k} className="pdp-details-row">
                   <dt>{k}</dt>
                   <dd>{v}</dd>

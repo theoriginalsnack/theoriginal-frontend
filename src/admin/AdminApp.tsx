@@ -115,7 +115,7 @@ export default function AdminApp() {
             <div key={g} className="adm-nav-group">
               <span className="adm-nav-heading">{g}</span>
               {visible.filter((n) => n.group === g).map((n) => (
-                <NavLink key={n.to} to={n.to} end={n.to === ''} className="adm-nav-link" onClick={() => setMenuOpen(false)}>
+                <NavLink key={n.to} to={n.to ? `/admin/${n.to}` : '/admin'} end={n.to === ''} className="adm-nav-link" onClick={() => setMenuOpen(false)}>
                   {n.label}
                   {n.to === 'notifications' && (unread.data?.count ?? 0) > 0 && <span className="adm-nav-count" aria-label={`${unread.data!.count} unread`}>{unread.data!.count}</span>}
                 </NavLink>

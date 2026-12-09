@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 
 const VIDEO_SRC = '/assets/hero-cashew.mp4?v=4';
 
-/** Skip the 1.3 MB backdrop video for data savers, slow links and reduced motion: the poster stays. */
+/** Skip the 1.3 MB backdrop video for data savers, slow links and reduced motion: the navy backdrop stays. */
 function videoWanted() {
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? '')) return false;

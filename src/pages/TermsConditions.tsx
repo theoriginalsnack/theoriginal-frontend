@@ -2,8 +2,10 @@ import { Link } from 'react-router';
 import { usePageMeta } from '../usePageMeta';
 import Nav from '../components/Nav';
 import Footer from '../components/Footer';
+import { useStoreSettings } from '../data/storeSettings';
 
 export default function TermsConditionsPage() {
+  const settings = useStoreSettings();
   usePageMeta(
     'Terms & Conditions',
     'Official Terms and Conditions for The Original Cashews. Covers order acceptance, pricing, secure payment processing via Razorpay/Cashfree, shipping and refund references, intellectual property, user conduct, and FSSAI compliance.',
@@ -12,12 +14,12 @@ export default function TermsConditionsPage() {
     {
       num: '01',
       title: 'Premium Dry Fruit Catalog & Batch Variances',
-      desc: 'The Original retails premium agricultural food products, including whole and split cashew calibers (W180, W240, W320, JH), roasted skin cashews (Pottu Pappu), artisanal chocolate-coated nuts, and royal dry fruit mixes. All photographs, mockups, and descriptions are representative of our rigorous quality grades. Natural variances in kernel dimensions, color shades, or seasonal crunch may occur across harvest lots due to native soil terroir and climate characteristics.',
+      desc: 'The Original retails premium agricultural food products, including cashews and other dry fruits in the grades and pack sizes listed on each product page. All photographs, mockups, and descriptions are representative of our rigorous quality grades. Natural variances in kernel dimensions, color shades, or seasonal crunch may occur across harvest lots due to native soil terroir and climate characteristics.',
     },
     {
       num: '02',
-      title: 'Pricing & All-Inclusive Taxes',
-      desc: 'All prices published across our catalog are denominated in Indian Rupees (INR / ₹) and exclude Goods and Services Tax (GST); 5% GST is added at checkout and shown on your invoice. Product rates, promotions, and bundle combinations are subject to modification without prior notice; however, the confirmed price displayed at the exact time of order placement applies to your transaction.',
+      title: 'Pricing & Taxes',
+      desc: `All prices published across our catalog are denominated in Indian Rupees (INR / ₹) and ${settings.pricesIncludeGst ? `include ${settings.gstRate}% Goods and Services Tax (GST)` : `exclude Goods and Services Tax (GST); ${settings.gstRate}% GST is added at checkout`}, shown on your invoice. Product rates, promotions, and bundle combinations are subject to modification without prior notice; however, the confirmed price displayed at the exact time of order placement applies to your transaction.`,
     },
     {
       num: '03',

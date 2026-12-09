@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { PageShell, Hero, Section, Tiles, Steps, Table, Faq, Btn } from '../components/content/Blocks';
 import { BRAND } from '../content/site';
+import { useCatalog } from '../data/catalog';
+import { useStoreSettings } from '../data/storeSettings';
 
 const ROLES = ['Retailer', 'Distributor', 'Corporate gifting', 'Event planner', 'Food business', 'Reseller'];
 
@@ -23,7 +25,7 @@ function EnquiryForm() {
       f.email && `Email: ${f.email}`,
       `City: ${f.city}`,
       `I am a: ${f.role}`,
-      f.grades && `Grades and quantity: ${f.grades}`,
+      f.grades && `Products and quantity: ${f.grades}`,
       f.message && `Message: ${f.message}`,
     ].filter(Boolean).join('\n');
     window.open(BRAND.whatsapp(text), '_blank', 'noopener');
@@ -44,7 +46,7 @@ function EnquiryForm() {
           {ROLES.map((r) => <option key={r}>{r}</option>)}
         </select>
       </label>
-      <label className="cp-field cp-full">Grades and quantity needed<input name="grades" placeholder="e.g. W240 – 20 kg, 2 Splits – 10 kg" /></label>
+      <label className="cp-field cp-full">Products and quantity needed<input name="grades" placeholder="e.g. 20 kg of one product, 10 kg of another" /></label>
       <label className="cp-field cp-full">Message<textarea name="message" /></label>
       {msg && <p className={`cp-form-msg ${msg.ok ? 'is-ok' : 'is-error'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
       <div className="cp-full"><button type="submit" className="cp-btn cp-btn-primary">Ask for a sample</button></div>
@@ -53,6 +55,8 @@ function EnquiryForm() {
 }
 
 export default function BulkOrders() {
+  const { products } = useCatalog();
+  const settings = useStoreSettings();
   return (
     <PageShell
       title="Bulk Orders | Wholesale Palasa Cashews, Corporate Gifting | The Original"
@@ -69,7 +73,7 @@ export default function BulkOrders() {
             { title: 'Retailers and distributors', body: 'A grade that sells, in a pack that looks premium on the shelf.' },
             { title: 'Corporate gifting', body: 'Cashews in packaging people are happy to receive.' },
             { title: 'Event planners', body: 'Large quantities, on time.' },
-            { title: 'Sweet shops, caterers, bakeries', body: 'W320 and 2 Splits are made for sweets and gravies.' },
+            { title: 'Sweet shops, caterers, bakeries', body: 'Grades made for sweets, gravies and bakes.' },
             { title: 'Resellers', body: 'Build your dry fruit shelf with one brand.' },
           ]}
         />
@@ -88,17 +92,10 @@ export default function BulkOrders() {
         />
       </Section>
 
-      <Section title="Grades for bulk">
-        <Tiles
-          cols={5}
-          items={[
-            { title: 'W180 Jumbo', body: 'Our biggest whole cashew. Gifting and premium shelves.' },
-            { title: 'W240 Medium', body: 'The all-rounder. Snacking and cooking.' },
-            { title: 'W320 Regular', body: 'Daily use, sweets and gravies.' },
-            { title: '2 Splits', body: 'Halves. Pastes, sweets and bakes.' },
-            { title: 'Skinny', body: 'Skin-on cashew.' },
-          ]}
-        />
+      <Section title="What you can order in bulk">
+        {products.length > 0 && (
+          <Tiles cols={products.length >= 5 ? 5 : products.length >= 4 ? 4 : 3} items={products.map((p) => ({ title: p.shortName, body: p.hook || p.cardLine, to: `/products/${p.id}` }))} />
+        )}
         <p className="cp-callout">Bulk rates on request.</p>
       </Section>
 
@@ -122,7 +119,7 @@ export default function BulkOrders() {
             ['Payment', '50% advance before dispatch.'],
             ['Delivery time', 'Within 7 days of order. Depends on location.'],
             ['Delivery area', 'Pan India. Charges and time as per actual location.'],
-            ['GST', '5% GST added at billing. GST invoice on every order.'],
+            ['GST', `${settings.pricesIncludeGst ? `Prices include ${settings.gstRate}% GST.` : `${settings.gstRate}% GST added at billing.`} GST invoice on every order.`],
             ['Minimum order', 'Ask us. It depends on the grade and city.'],
           ]}
         />

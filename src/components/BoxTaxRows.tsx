@@ -1,18 +1,38 @@
+import '../styles/settings.css';
 import { useShop } from '../context/ShopContext';
 import { TO_BOX_SIZE } from '../lib/toBox';
 import { inr } from '../lib/format';
 
-/** TO Box saving + GST rows, shared by the bag drawer, cart page and checkout. */
+/** TO Box saving + GST (added on top only when prices exclude GST), shared by the bag drawer, cart page and checkout. */
 export function BoxTaxRows({ rowClass }: { rowClass: string }) {
-  const { boxDiscount, gst } = useShop();
+  const { boxDiscount, gst, gstIncluded, gstRate } = useShop();
   return (
     <>
       {boxDiscount > 0 && (
         <div className={`${rowClass} savings`}><span>TO Box (10% off)</span><span>−{inr(boxDiscount)}</span></div>
       )}
-      <div className={rowClass}><span>GST (5%)</span><span>{inr(gst)}</span></div>
+      {!gstIncluded && gst > 0 && <div className={rowClass}><span>GST ({gstRate}%)</span><span>{inr(gst)}</span></div>}
     </>
   );
+}
+
+/** Under the total when prices include GST: "Includes ₹102 GST". */
+export function GstIncludedNote() {
+  const { gst, gstIncluded } = useShop();
+  if (!gstIncluded || gst <= 0) return null;
+  return <p className="cart-gst-note">Includes {inr(gst)} GST</p>;
+}
+
+/** Delivery row value for the bag and cart (checkout shows the live quote instead). */
+export function deliveryLabel(freeDelivery: boolean) {
+  return freeDelivery ? 'Free' : 'At checkout';
+}
+
+/** "Add ₹X more for free delivery." when the bag is below the admin threshold. */
+export function FreeDeliveryNudge() {
+  const { toFreeDelivery, cartCount } = useShop();
+  if (!cartCount || toFreeDelivery <= 0) return null;
+  return <p className="cp-box-nudge">Add {inr(toFreeDelivery)} more for free delivery.</p>;
 }
 
 export function BoxNudge() {

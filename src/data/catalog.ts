@@ -101,7 +101,14 @@ export interface Product {
   bestForSlide: string;
   imageAlt: string;
   faqs: { q: string; a: string }[];
+  /** Pack Calculator purposes this product is suggested for (set in Admin → Products). */
+  calculatorFor: Purpose[];
+  /** Product-page Details rows (ingredients, allergen, storage…), edited in Admin → Products. */
+  details: { label: string; value: string }[];
 }
+
+export type Purpose = 'snacking' | 'cooking' | 'gifting' | 'mix';
+export const PURPOSES: Purpose[] = ['snacking', 'cooking', 'gifting', 'mix'];
 
 const PLACEHOLDER_IMAGE = '/assets/pouch.webp';
 
@@ -116,6 +123,11 @@ const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 const faqList = (v: unknown): { q: string; a: string }[] =>
   Array.isArray(v)
     ? v.flatMap((f) => (f && typeof f === 'object' && typeof f.q === 'string' && typeof f.a === 'string' ? [{ q: f.q, a: f.a }] : []))
+    : [];
+
+const detailList = (v: unknown): { label: string; value: string }[] =>
+  Array.isArray(v)
+    ? v.flatMap((d) => (d && typeof d === 'object' && typeof d.label === 'string' && typeof d.value === 'string' && d.label.trim() ? [{ label: d.label, value: d.value }] : []))
     : [];
 
 const toOption = (v: ApiVariant): ProductOption => ({
@@ -159,7 +171,7 @@ export function toProduct(p: ApiProduct): Product {
     badge: str(meta.badge),
     rating: p.rating,
     reviewCount: p.reviewCount,
-    origin: str(meta.origin, 'Palasa, Andhra Pradesh'),
+    origin: str(meta.origin),
     fssai: str(meta.fssai),
     options: hasGradeCustomization ? gradeOptions![grades[0]] : p.variants.map(toOption),
     hasGradeCustomization,
@@ -179,6 +191,8 @@ export function toProduct(p: ApiProduct): Product {
     bestForSlide: str(meta.bestForSlide),
     imageAlt: str(meta.imageAlt, p.name),
     faqs: faqList(meta.faqs),
+    calculatorFor: strList(meta.calculatorFor).filter((x): x is Purpose => (PURPOSES as string[]).includes(x)),
+    details: detailList(meta.details),
   };
 }
 

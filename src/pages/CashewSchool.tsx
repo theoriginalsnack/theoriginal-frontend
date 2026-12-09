@@ -1,6 +1,9 @@
+import { Link } from 'react-router';
+import { useCatalog } from '../data/catalog';
 import { PageShell, Hero, Section, Prose, Steps, Table, Bullets, Btn, Actions } from '../components/content/Blocks';
 
 export default function CashewSchool() {
+  const { products } = useCatalog();
   return (
     <PageShell
       title="Cashew School | Cashew Grades W180, W240, W320 Explained | The Original"
@@ -13,17 +16,16 @@ export default function CashewSchool() {
       </Section>
 
       <Section eyebrow="Lesson 2" title="Which one should I buy?" tone="paper">
-        <Table
-          head={['Grade', 'What it is', 'Good for']}
-          rows={[
-            ['W180', 'Largest whole kernel', 'Gifting, special days, eating whole'],
-            ['W240', 'Medium whole kernel', 'Snacking and cooking, the all-rounder'],
-            ['W320', 'Smallest whole kernel', 'Daily cooking, sweets, kheer'],
-            ['Skinny', 'Thin brown skin left on', 'Snacking and cooking, skin-on lovers'],
-            ['2 Splits', 'Kernel split in halves', 'Pastes, gravies, cakes, cashew milk'],
-          ]}
-        />
-        <p className="cp-callout">Eat it: W180 or W240. Cook with it: W320. Blend it: Splits.</p>
+        {products.length > 0 && (
+          <Table
+            head={['Product', 'What it is', 'Good for']}
+            rows={products.map((p) => [
+              <Link key={p.id} to={`/products/${p.id}`}>{p.shortName}</Link>,
+              p.hook || p.cardLine,
+              p.bestFor.join(', ') || p.cardLine,
+            ])}
+          />
+        )}
       </Section>
 
       <Section eyebrow="Lesson 3" title="Tree to doorstep in 6 steps">

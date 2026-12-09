@@ -11,9 +11,8 @@
 }
 
 /* ═══════════════════════════════════════════════════════════
-   Hero: poster paints first, video fades in over it once loaded
+   Hero: navy backdrop paints first, video fades in once it plays (no poster image)
    ═══════════════════════════════════════════════════════════ */
-.hero-poster,
 .hero-bg-video {
   position: absolute;
   inset: 0;
@@ -43,34 +42,13 @@
   to { transform: none; }
 }
 
-/* Scroll cue */
-.hero-scroll-cue {
-  position: absolute;
-  left: 50%;
-  bottom: 26px;
-  z-index: 10;
-  width: 24px;
-  height: 40px;
-  margin-left: -12px;
-  border: 1.5px solid rgba(250, 247, 241, 0.45);
-  border-radius: 999px;
-}
-.hero-scroll-cue span {
-  position: absolute;
-  left: 50%;
-  top: 8px;
-  width: 3px;
-  height: 8px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--gold);
-  animation: cue 1.8s var(--ease-in-out-quint) infinite;
-}
-@keyframes cue {
-  0% { transform: translateY(0); opacity: 0; }
-  30% { opacity: 1; }
-  100% { transform: translateY(14px); opacity: 0; }
-}
+/* Hero depth (desktop pointer, motion.ts sets --hx/--hy): the backdrop drifts against the pointer and the
+   headline follows it, so the title floats in front of the video. `translate` composes with the scroll
+   animations' `transform`, so the two never fight. */
+.hero-video-backdrop { translate: calc(var(--hx, 0) * -22px) calc(var(--hy, 0) * -14px); transition: translate 0.6s var(--ease-out-expo); }
+.hero-main-title { translate: calc(var(--hx, 0) * 14px) calc(var(--hy, 0) * 9px); transition: translate 0.6s var(--ease-out-expo); }
+.hero-actions-row { translate: calc(var(--hx, 0) * 7px) calc(var(--hy, 0) * 5px); transition: translate 0.6s var(--ease-out-expo); }
+[data-parallax] { will-change: translate; }
 
 /* Scroll-driven hero exit + backdrop push-in (native CSS, no JS; ignored by older browsers) */
 @supports (animation-timeline: scroll()) {
@@ -198,8 +176,9 @@ body::after {
 @keyframes vt-in { from { opacity: 0; transform: translateY(18px); clip-path: inset(6% 0 0 0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .title-mask, .hero-lead-text, .hero-actions-row, .hero-scroll-cue span, .vm-track,
+  .title-mask, .hero-lead-text, .hero-actions-row, .vm-track,
   .hero-content-stage, .hero-top-meta, .hero-video-backdrop, .product-image-wrap, .gifting-video-card { animation: none !important; }
+  .hero-video-backdrop, .hero-main-title, .hero-actions-row, [data-parallax] { translate: none !important; }
   .vm-row { transform: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }

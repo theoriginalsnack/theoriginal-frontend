@@ -39,25 +39,15 @@ export default function LazyDroneVideo() {
 
   return (
     <div className="about-drone-video-container">
-      {/* Instant Cinematic Poster Image */}
-      <img
-        src="/assets/about-drone-poster.webp"
-        alt="Aerial terroir of Palasa cashew orchards"
-        className={`about-drone-poster-img ${isPlaying ? 'fade-out' : ''}`}
-        loading="eager"
-        fetchPriority="high"
-      />
-
       {/* Background Drone Video */}
       <video
         ref={videoRef}
-        poster="/assets/about-drone-poster.webp"
         autoPlay
         muted
         loop
         playsInline
         preload="metadata"
-        className="about-drone-video"
+        className={`about-drone-video ${isPlaying ? 'is-ready' : ''}`}
       />
     </div>
   );

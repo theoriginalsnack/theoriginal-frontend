@@ -5,7 +5,9 @@ import Footer from './Footer';
 import PageLoader from './PageLoader';
 import { useShop } from '../context/ShopContext';
 import { useCatalog, fromOption } from '../data/catalog';
-import { BRAND, LAUNCH_OFFER } from '../content/site';
+import { LAUNCH_OFFER } from '../content/site';
+import { useStoreSettings, taxNote, deliveryNote } from '../data/storeSettings';
+import CardMedia from './CardMedia';
 import { inr } from '../lib/format';
 import '../styles/product.css';
 
@@ -13,6 +15,7 @@ import '../styles/product.css';
 export default function ProductsPageClient() {
   const { products, isLoading } = useCatalog();
   const { cartCount, openCartDrawer } = useShop();
+  const settings = useStoreSettings();
   // Gift boxes live on their own page; everything else is listed.
   const listing = useMemo(() => products.filter((p) => p.category !== 'gifting'), [products]);
   // Category tabs only appear once there is more than one category (e.g. when Chocolate cashews launch).
@@ -67,9 +70,9 @@ export default function ProductsPageClient() {
                 const from = fromOption(p);
                 const soldOut = p.options.length > 0 && p.options.every((o) => !o.inStock);
                 return (
-                  <article key={p.id} className="shop-grade-card">
+                  <article key={p.id} className="shop-grade-card" data-tilt>
                     <Link to={`/products/${p.id}`} className="shop-grade-media" tabIndex={-1} aria-hidden="true">
-                      <img src={p.image} alt={p.imageAlt} width={1178} height={1280} loading="lazy" decoding="async" />
+                      <CardMedia product={p} />
                     </Link>
                     <div className="shop-grade-body">
                       <h2 className="shop-grade-name">
@@ -102,7 +105,7 @@ export default function ProductsPageClient() {
           <p className="shop-calc-link">
             Not sure how much to buy? <Link to="/pack-calculator">Try the Pack Calculator.</Link>
           </p>
-          <p className="shop-price-note">{BRAND.priceNote}</p>
+          <p className="shop-price-note">{[taxNote(settings), deliveryNote(settings)].filter(Boolean).join(' · ')}</p>
         </div>
       </section>
 

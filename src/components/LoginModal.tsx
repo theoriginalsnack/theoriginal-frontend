@@ -233,7 +233,6 @@ function LoginModalContent() {
               <div className="login-brand-mark">TO</div>
               <div className="login-brand-info">
                 <span className="login-brand-name">The Original</span>
-                <span className="login-brand-tagline">From the Cashew Capital, Palasa</span>
               </div>
             </div>
             <div className="login-hero-text">

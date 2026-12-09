@@ -24,23 +24,42 @@ interface ProductDetail {
 interface Option { id: string; name: string }
 interface Reference { categories: (Option & { children?: Option[] })[]; brands: Option[]; units: (Option & { symbol: string })[]; priceTypes: Option[]; attributes: (Option & { id: string })[] }
 
-const META_FIELDS: [string, string][] = [
-  ['shortName', 'Short name (page titles)'],
-  ['tagline', 'Tagline'],
-  ['grade', 'Grade line (e.g. "Grade W180 · Jumbo King")'],
-  ['badge', 'Badge (e.g. "Popular")'],
-  ['origin', 'Origin'],
-  ['fssai', 'FSSAI licence no.'],
+// Product-page copy, stored in product metadata and rendered by the storefront (catalog.ts → Product).
+const TEXT_FIELDS: { key: string; label: string; hint?: string; long?: boolean }[] = [
+  { key: 'shortName', label: 'Short name', hint: 'Used on cards, menus and the cart, e.g. "W240 Medium".' },
+  { key: 'hook', label: 'Hook line', hint: 'One line under the title, e.g. "The everyday one."' },
+  { key: 'cardLine', label: 'Card line', hint: 'Short line on shop cards.' },
+  { key: 'origin', label: 'Origin', hint: 'Shown next to the FSSAI badge, e.g. "Palasa origin". Leave empty to hide.' },
+  { key: 'whyHeading', label: '“Why” heading', hint: 'e.g. "Perfectly sized."' },
+  { key: 'whyBody', label: '“Why” text', long: true },
+  { key: 'slothLine', label: 'Sloth line', hint: 'Fun one-liner shown after “Best for”.' },
+  { key: 'seoTitle', label: 'SEO title', hint: 'Browser tab / Google title.' },
+  { key: 'seoDescription', label: 'SEO description', long: true },
+  { key: 'imageAlt', label: 'Photo description (alt text)', hint: 'Describes photo 1 for screen readers and Google.' },
+  { key: 'bestForSlide', label: 'Photo 4 description (alt text)' },
 ];
 
-const toLines = (o: unknown) => (o && typeof o === 'object' ? Object.entries(o as Record<string, string>).map(([k, v]) => `${k}: ${v}`).join('\n') : '');
-const fromLines = (s: string) =>
-  Object.fromEntries(
-    s.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
-      const i = l.indexOf(':');
-      return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : [l, ''];
-    }),
-  );
+const PURPOSES = [
+  ['snacking', 'Snacking'],
+  ['cooking', 'Cooking'],
+  ['gifting', 'Gifting'],
+  ['mix', 'A bit of everything'],
+] as const;
+
+const MAX_PHOTOS = 8;
+// ponytail: inline so this page doesn't need admin.css changes.
+const FIELDSET = { border: '1px solid rgba(20, 33, 44, 0.12)', borderRadius: 12, padding: 16, margin: '16px 0', display: 'grid', gap: 12 } as const;
+
+type Faq = { q: string; a: string };
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+const detailsToLines = (v: unknown) =>
+  Array.isArray(v) ? v.filter((d) => d && typeof d.label === 'string').map((d) => `${d.label}: ${d.value ?? ''}`).join('\n') : '';
+const linesToDetails = (s: string) =>
+  s.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf(':');
+    return i > 0 ? { label: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : { label: l, value: '' };
+  });
 
 function useReference() {
   return useQuery({
@@ -85,7 +104,6 @@ export default function ProductEditor() {
         <>
           <VariantsSection product={product.data} reference={ref.data} />
           <MediaSection product={product.data} />
-          <SectionsEditor key={JSON.stringify(product.data.sections)} product={product.data} />
         </>
       )}
     </>
@@ -100,12 +118,13 @@ function DetailsForm({ product, reference }: { product?: ProductDetail; referenc
   const [description, setDescription] = useState(product?.description ?? '');
   const [categoryId, setCategoryId] = useState(product?.categories[0]?.id ?? '');
   const [brandId, setBrandId] = useState(product?.brandId ?? reference.brands[0]?.id ?? '');
-  const [metaValues, setMetaValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(META_FIELDS.map(([k]) => [k, typeof meta[k] === 'string' ? (meta[k] as string) : ''])),
+  const [text, setText] = useState<Record<string, string>>(() => Object.fromEntries(TEXT_FIELDS.map((f) => [f.key, str(meta[f.key])])));
+  const [bestFor, setBestFor] = useState(strList(meta.bestFor).join('\n'));
+  const [details, setDetails] = useState(detailsToLines(meta.details));
+  const [faqs, setFaqs] = useState<Faq[]>(() =>
+    Array.isArray(meta.faqs) ? (meta.faqs as Faq[]).filter((f) => f && typeof f.q === 'string').map((f) => ({ q: f.q, a: str(f.a) })) : [],
   );
-  const [fullStory, setFullStory] = useState(typeof meta.fullStory === 'string' ? meta.fullStory : '');
-  const [specs, setSpecs] = useState(toLines(meta.specs));
-  const [nutrition, setNutrition] = useState(toLines(meta.nutritionPer100g));
+  const [calculatorFor, setCalculatorFor] = useState<string[]>(strList(meta.calculatorFor));
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -115,13 +134,17 @@ function DetailsForm({ product, reference }: { product?: ProductDetail; referenc
     e.preventDefault();
     setStatus(null);
     if (!name.trim() || !description.trim() || !categoryId || !brandId) return setStatus({ ok: false, text: 'Name, description, category and brand are required.' });
-    const metadata = {
-      ...meta,
-      ...Object.fromEntries(Object.entries(metaValues).filter(([, v]) => v.trim())),
-      fullStory: fullStory.trim() || undefined,
-      specs: fromLines(specs),
-      nutritionPer100g: nutrition.trim() ? fromLines(nutrition) : undefined,
-    };
+    // Keep any other metadata keys as they are; empty fields are removed so the storefront falls back cleanly.
+    const metadata: Record<string, unknown> = { ...meta };
+    for (const f of TEXT_FIELDS) {
+      const v = text[f.key]?.trim();
+      if (v) metadata[f.key] = v;
+      else delete metadata[f.key];
+    }
+    metadata.bestFor = bestFor.split('\n').map((l) => l.trim()).filter(Boolean);
+    metadata.details = linesToDetails(details);
+    metadata.faqs = faqs.map((f) => ({ q: f.q.trim(), a: f.a.trim() })).filter((f) => f.q && f.a);
+    metadata.calculatorFor = calculatorFor;
     const body = { name: name.trim(), description: description.trim(), categoryIds: [categoryId], brandId, metadata };
     setBusy(true);
     try {
@@ -162,16 +185,56 @@ function DetailsForm({ product, reference }: { product?: ProductDetail; referenc
             {reference.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </Field>
-        {META_FIELDS.map(([k, label]) => (
-          <Field key={k} label={label}><input value={metaValues[k]} onChange={(e) => setMetaValues((m) => ({ ...m, [k]: e.target.value }))} /></Field>
+      </div>
+      <Field label="Short description *" hint="Shown under the title on the product page."><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000} /></Field>
+      <div className="adm-form-grid">
+        {TEXT_FIELDS.map((f) => (
+          <Field key={f.key} label={f.label} hint={f.hint}>
+            {f.long ? (
+              <textarea value={text[f.key]} onChange={(e) => setText((t) => ({ ...t, [f.key]: e.target.value }))} rows={3} />
+            ) : (
+              <input value={text[f.key]} onChange={(e) => setText((t) => ({ ...t, [f.key]: e.target.value }))} />
+            )}
+          </Field>
         ))}
       </div>
-      <Field label="Short description *"><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000} /></Field>
-      <Field label="Full story"><textarea value={fullStory} onChange={(e) => setFullStory(e.target.value)} rows={4} /></Field>
       <div className="adm-form-grid">
-        <Field label="Specifications" hint="One per line, as  label: value"><textarea value={specs} onChange={(e) => setSpecs(e.target.value)} rows={5} /></Field>
-        <Field label="Nutrition per 100 g" hint="One per line, as  nutrient: value. Leave empty if not lab-verified."><textarea value={nutrition} onChange={(e) => setNutrition(e.target.value)} rows={5} /></Field>
+        <Field label="Best for" hint="One per line (3 works best)."><textarea value={bestFor} onChange={(e) => setBestFor(e.target.value)} rows={4} /></Field>
+        <Field label="Details" hint="One per line, as  Label: value. Shown in the Details box on the product page.">
+          <textarea
+            value={details}
+            onChange={(e) => setDetails(e.target.value)}
+            rows={6}
+            placeholder={'Ingredients: …\nAllergen: …\nStorage: …\nDates: …'}
+          />
+        </Field>
       </div>
+      <fieldset style={FIELDSET}>
+        <legend>Pack Calculator: suggest this product for</legend>
+        <div className="adm-actions adm-actions-left">
+          {PURPOSES.map(([k, label]) => (
+            <label key={k} className="adm-check">
+              <input
+                type="checkbox"
+                checked={calculatorFor.includes(k)}
+                onChange={(e) => setCalculatorFor((c) => (e.target.checked ? [...c, k] : c.filter((x) => x !== k)))}
+              />{' '}
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset style={FIELDSET}>
+        <legend>Questions (shown on the product page)</legend>
+        {faqs.map((f, i) => (
+          <div key={i} className="adm-section-draft">
+            <Field label={`Question ${i + 1}`}><input value={f.q} onChange={(e) => setFaqs((all) => all.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)))} /></Field>
+            <Field label="Answer"><textarea value={f.a} rows={2} onChange={(e) => setFaqs((all) => all.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} /></Field>
+            <button type="button" className="adm-btn adm-btn-danger" onClick={() => setFaqs((all) => all.filter((_, j) => j !== i))}>Remove question</button>
+          </div>
+        ))}
+        <button type="button" className="adm-btn" onClick={() => setFaqs((all) => [...all, { q: '', a: '' }])}>Add question</button>
+      </fieldset>
       {status && <p className={status.ok ? 'adm-success' : 'adm-error'} role="status">{status.text}</p>}
       <div className="adm-actions"><button type="submit" className="adm-btn adm-btn-primary" disabled={busy}>{busy ? 'Saving…' : product ? 'Save details' : 'Create product'}</button></div>
     </form>
@@ -340,95 +403,78 @@ function MediaSection({ product }: { product: ProductDetail }) {
   const [error, setError] = useState('');
   const qc = useQueryClient();
   const remove = useAdminAction((id: string) => [`/productmedia/${id}`, { method: 'DELETE' }]);
+  const photos = product.media.filter((m) => m.type === 'IMAGE');
+  const room = MAX_PHOTOS - photos.length;
+  const refresh = async () => {
+    await qc.invalidateQueries({ queryKey: ['admin'] });
+    await qc.invalidateQueries({ queryKey: ['catalog'] });
+  };
+
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
     setError('');
+    if (files.length > room) return setError(room > 0 ? `You can add ${room} more photo${room === 1 ? '' : 's'} (${MAX_PHOTOS} max).` : `${MAX_PHOTOS} photos is the limit. Remove one first.`);
     setBusy(true);
     try {
       const form = new FormData();
-      Array.from(files).slice(0, 10).forEach((f) => form.append('files', f));
+      Array.from(files).forEach((f) => form.append('files', f));
       form.append('type', 'IMAGE');
       await api(`/productmedia/product/${product.id}`, { method: 'POST', body: form });
-      await qc.invalidateQueries({ queryKey: ['admin'] });
-      await qc.invalidateQueries({ queryKey: ['catalog'] });
+      await refresh();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
   };
-  return (
-    <section className="adm-card">
-      <div className="adm-row-between">
-        <h2>Photos</h2>
-        <label className="adm-btn adm-btn-primary">
-          {busy ? 'Uploading…' : 'Upload photos'}
-          <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => void upload(e.target.files)} disabled={busy} />
-        </label>
-      </div>
-      <p className="adm-muted">PNG, JPG or WEBP up to 5 MB. The first photo is the main product image.</p>
-      {error && <p className="adm-error" role="alert">{error}</p>}
-      <ul className="adm-media-grid">
-        {product.media.filter((m) => m.type === 'IMAGE').map((m) => (
-          <li key={m.id}>
-            <img loading="lazy" decoding="async" src={mediaUrl(m.url)} alt="" />
-            <ActionButton label="Remove" tone="danger" confirm="Remove this photo?" run={() => remove.mutateAsync(m.id)} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
-type SectionDraft = { title: string; subtitle: string; body: string };
-
-function SectionsEditor({ product }: { product: ProductDetail }) {
-  const qc = useQueryClient();
-  // Starts from the saved blocks; the parent remounts this editor when they change.
-  const [sections, setSections] = useState<SectionDraft[]>(() =>
-    [...product.sections].sort((a, b) => a.position - b.position).map((s) => ({ title: s.title, subtitle: s.content?.subtitle ?? '', body: s.content?.body ?? '' })),
-  );
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
-  const update = (i: number, k: keyof SectionDraft, v: string) => setSections((s) => s.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
-
-  const save = async () => {
-    setStatus(null);
+  // New order = the photo ids in display order; positions are rewritten 0..n-1.
+  const reorder = async (ids: string[]) => {
+    setError('');
+    setBusy(true);
     try {
-      await api(`/products/${product.id}`, {
-        method: 'PUT',
-        body: {
-          sections: sections
-            .filter((s) => s.title.trim())
-            .map((s, position) => ({ title: s.title.trim(), content: { subtitle: s.subtitle.trim(), body: s.body.trim() }, position, isVisible: true })),
-        },
-      });
-      await qc.invalidateQueries({ queryKey: ['admin'] });
-      await qc.invalidateQueries({ queryKey: ['catalog'] });
-      setStatus({ ok: true, text: 'Story blocks saved.' });
+      await api('/productmedia/reorder', { method: 'PUT', body: { items: ids.map((id, position) => ({ id, position })) } });
+      await refresh();
     } catch (err) {
-      setStatus({ ok: false, text: errorMessage(err) });
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
     }
+  };
+  const move = (from: number, to: number) => {
+    const ids = photos.map((m) => m.id);
+    const [id] = ids.splice(from, 1);
+    ids.splice(to, 0, id);
+    void reorder(ids);
   };
 
   return (
-    <section className="adm-card adm-form">
+    <section className="adm-card">
       <div className="adm-row-between">
-        <h2>Story blocks</h2>
-        <button type="button" className="adm-btn" onClick={() => setSections((s) => [...s, { title: '', subtitle: '', body: '' }])}>Add block</button>
+        <h2>Photos <span className="adm-muted">({photos.length}/{MAX_PHOTOS})</span></h2>
+        <label className="adm-btn adm-btn-primary" aria-disabled={room <= 0} style={room <= 0 ? { opacity: 0.5, pointerEvents: 'none' } : undefined}>
+          {busy ? 'Working…' : 'Upload photos'}
+          <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = ''; }} disabled={busy || room <= 0} />
+        </label>
       </div>
-      <p className="adm-muted">Shown on the product page under “From Palasa red soils to your table”.</p>
-      {sections.map((s, i) => (
-        <div key={i} className="adm-section-draft">
-          <div className="adm-form-grid">
-            <Field label="Title"><input value={s.title} onChange={(e) => update(i, 'title', e.target.value)} /></Field>
-            <Field label="Subtitle"><input value={s.subtitle} onChange={(e) => update(i, 'subtitle', e.target.value)} /></Field>
-          </div>
-          <Field label="Text"><textarea value={s.body} onChange={(e) => update(i, 'body', e.target.value)} rows={3} /></Field>
-          <button type="button" className="adm-btn adm-btn-danger" onClick={() => setSections((all) => all.filter((_, j) => j !== i))}>Remove block</button>
-        </div>
-      ))}
-      {status && <p className={status.ok ? 'adm-success' : 'adm-error'} role="status">{status.text}</p>}
-      <div className="adm-actions"><button type="button" className="adm-btn adm-btn-primary" onClick={save}>Save story blocks</button></div>
+      <p className="adm-muted">
+        Up to {MAX_PHOTOS} photos, PNG, JPG or WEBP up to 5 MB each. Photo 1 shows on the product card; photo 2 shows when a shopper hovers.
+      </p>
+      {error && <p className="adm-error" role="alert">{error}</p>}
+      <ul className="adm-media-grid">
+        {photos.map((m, i) => (
+          <li key={m.id}>
+            <img loading="lazy" decoding="async" src={mediaUrl(m.url)} alt="" />
+            <span className="adm-muted">Photo {i + 1}{i === 0 ? ' · card' : i === 1 ? ' · hover' : ''}</span>
+            <div className="adm-actions adm-actions-left">
+              {i > 0 && <button type="button" className="adm-btn" disabled={busy} onClick={() => move(i, 0)}>Make first</button>}
+              {i > 0 && <button type="button" className="adm-btn" disabled={busy} onClick={() => move(i, i - 1)} aria-label={`Move photo ${i + 1} left`}>←</button>}
+              {i < photos.length - 1 && <button type="button" className="adm-btn" disabled={busy} onClick={() => move(i, i + 1)} aria-label={`Move photo ${i + 1} right`}>→</button>}
+              <ActionButton label="Remove" tone="danger" confirm="Remove this photo?" run={() => remove.mutateAsync(m.id)} />
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -42,12 +42,18 @@
   padding: 0 26px; border-radius: 999px; font-size: 15px; font-weight: 600; text-decoration: none;
   transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, border-color 0.2s ease; cursor: pointer;
 }
-.cp-btn-primary { background: var(--navy-deep); color: var(--cream); border: 1px solid var(--navy-deep); }
-.cp-btn-primary:hover { background: var(--gold-soft); border-color: var(--gold-soft); transform: translateY(-1px); }
-.cp-btn-ghost { background: transparent; color: var(--navy-deep); border: 1px solid rgba(20, 33, 44, 0.3); }
-.cp-btn-ghost:hover { border-color: var(--navy-deep); }
-.cp-navy .cp-btn-primary { background: var(--gold); border-color: var(--gold); color: var(--navy-deep); }
-.cp-navy .cp-btn-ghost { color: var(--cream); border-color: rgba(250, 247, 241, 0.4); }
+/* Buttons (client brief): every call-to-action is filled brand blue with white text and turns gold on hover.
+   Hover gold is a deep bronze (#946C1E) so white text keeps AA contrast (4.7:1); the brand gold #C9A455 with
+   white text is only 2.35:1. On navy sections the fill flips to gold with navy text (6.9:1). */
+.cp-btn-primary,
+.cp-btn-ghost { background: var(--navy-deep); color: #fff; border: 1px solid var(--navy-deep); }
+.cp-btn-primary:hover,
+.cp-btn-ghost:hover { background: var(--btn-hover, #946C1E); border-color: var(--btn-hover, #946C1E); color: #fff; transform: translateY(-1px); }
+.cp-navy .cp-btn-primary,
+.cp-navy .cp-btn-ghost,
+.cp-navy .cp-btn-primary:hover,
+.cp-navy .cp-btn-ghost:hover,
+.cp-banner .cp-btn-primary:hover { background: #DDBD74; border-color: #DDBD74; color: var(--navy-deep); }
 .cp-btn:focus-visible, .cp-faq-item summary:focus-visible, .cp-tile-link:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .cp-btn[disabled] { opacity: 0.5; cursor: not-allowed; transform: none; }
 
@@ -165,3 +171,41 @@
 .cp-box-nudge { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--navy-deep); font-size: 0.85rem; line-height: 1.4; }
 
 .footer-socials { margin-top: 20px; }
+
+/* Site-wide CTA buttons outside the content pages: same filled blue / gold-hover / white-text treatment.
+   (Icon, quantity, filter and close buttons are controls, not CTAs, and keep their own look.) */
+.btn-hero-primary, .btn-hero-ghost,
+.btn-primary, .btn-ghost,
+.btn-add-to-cart, .btn-buy-now, .btn-pdp-cart, .btn-pdp-buy,
+.cart-checkout-btn, .cart-shop-btn, .cart-home-btn, .checkout-place-btn,
+.btn-luxury-checkout-desktop, .btn-luxury-card-action, .btn-checkout-wa,
+.contact-submit-btn, .btn-faq-whatsapp, .btn-quick-outline, .btn-quick-wa,
+.btn-open-review-modal, .btn-wallet-shop {
+  background: var(--navy-deep);
+  color: #fff;
+  border: 1px solid var(--navy-deep);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.btn-hero-primary:hover, .btn-hero-ghost:hover,
+.btn-primary:hover, .btn-ghost:hover,
+.btn-add-to-cart:hover, .btn-buy-now:hover, .btn-pdp-cart:hover, .btn-pdp-buy:hover,
+.cart-checkout-btn:hover, .cart-shop-btn:hover, .cart-home-btn:hover, .checkout-place-btn:hover,
+.btn-luxury-checkout-desktop:hover, .btn-luxury-card-action:hover, .btn-checkout-wa:hover,
+.contact-submit-btn:hover, .btn-faq-whatsapp:hover, .btn-quick-outline:hover, .btn-quick-wa:hover,
+.btn-open-review-modal:hover, .btn-wallet-shop:hover {
+  background: #946C1E;
+  border-color: #946C1E;
+  color: #fff;
+}
+/* The hero sits on a dark video: keep the navy fill, add a light edge so the button reads against it. */
+.btn-hero-primary, .btn-hero-ghost { border-color: rgba(250, 247, 241, 0.55); }
+
+/* Scroll reveal for content sections: each block rises in as it enters the viewport. Native scroll-driven
+   animation (no JS, transform/opacity only); browsers without support simply show the content. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cp-section .cp-wrap > * { animation: cp-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  }
+}
+@keyframes cp-rise { from { opacity: 0; transform: translateY(28px); } }

@@ -674,21 +674,7 @@ button:focus-visible {
   padding: 20px 0;
 }
 
-.hero-tag-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 18px;
-  border-radius: 999px;
-  background: rgba(201, 164, 85, 0.2);
-  border: 1px solid rgba(201, 164, 85, 0.45);
-  color: var(--gold);
-  font-family: var(--display);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  backdrop-filter: blur(8px);
-}
+
 
 .hero-main-title {
   font-family: var(--display);
@@ -788,9 +774,7 @@ button:focus-visible {
   }
 }
 
-.hero-tag-pill {
-  animation: heroTextGlide 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.08s backwards;
-}
+
 
 .hero-main-title {
   animation: heroTextGlide 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.20s backwards;
@@ -2726,21 +2710,7 @@ button:focus-visible {
   overflow: hidden;
 }
 
-.about-drone-poster-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  z-index: 1;
-  transition: opacity 0.8s ease;
-  pointer-events: none;
-}
-
-.about-drone-poster-img.fade-out {
-  opacity: 0;
-}
+.about-drone-video.is-ready { opacity: 1; }
 
 .about-drone-video {
   position: absolute;
@@ -2750,6 +2720,8 @@ button:focus-visible {
   object-fit: cover;
   display: block;
   z-index: 0;
+  opacity: 0;
+  transition: opacity 0.8s ease;
 }
 
 .about-drone-overlay {
@@ -13941,7 +13913,7 @@ button:focus-visible {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   ANNOUNCEMENT MARQUEE (home page, while orders are paused)
+   ORDERS-PAUSED NOTICE (static; shown only while orders are paused)
    ═══════════════════════════════════════════════════════════ */
 .has-announce {
   --announce-h: 36px;
@@ -13954,52 +13926,23 @@ button:focus-visible {
   color: var(--navy-deep);
   display: flex;
   align-items: center;
+  justify-content: center;
+  padding: 0 16px;
   font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
 }
 
-.announce-track {
-  display: flex;
-  flex-shrink: 0;
+.announce-static {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  animation: announce-scroll 28s linear infinite;
-}
-
-.announce-bar:hover .announce-track {
-  animation-play-state: paused;
-}
-
-.announce-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 18px;
-  padding-right: 18px;
-}
-
-.announce-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.6;
-}
-
-@keyframes announce-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .announce-bar { justify-content: center; }
-  .announce-track { animation: none; }
-  .announce-track > [aria-hidden="true"] { display: none; }
 }
 
 @media (max-width: 768px) {
   .has-announce { --announce-h: 32px; }
-  .announce-bar { font-size: 11px; letter-spacing: 0.06em; }
+  .announce-bar { font-size: 11px; }
 }
 
 /* Global toast (orders paused etc.) sits above drawers and modals */

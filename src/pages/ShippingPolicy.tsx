@@ -1,11 +1,13 @@
 import { PageShell, Hero, Section, Prose, Tiles, Bullets, Btn, Actions } from '../components/content/Blocks';
 import { BRAND } from '../content/site';
+import { priceTerms, useStoreSettings } from '../data/storeSettings';
 
 export default function ShippingPolicyPage() {
+  const settings = useStoreSettings();
   return (
     <PageShell
       title="Shipping Policy | The Original"
-      description="We deliver Palasa cashews across India. Orders ship from Palasa and Hyderabad. Delivery charges are shown before you pay."
+      description="We deliver Palasa cashews across India. Orders ship from Palasa and Hyderabad. Any delivery charge is shown before you pay."
     >
       <Hero eyebrow="Help" title="Shipping." sub="From Palasa to your door, across India." />
 
@@ -21,15 +23,13 @@ export default function ShippingPolicyPage() {
       </Section>
 
       <Section tone="paper" title="Charges and time">
-        <Prose text={`Delivery charges are extra and shown before you pay. Time depends on your location.
+        <Prose text={`Any delivery charge is shown before you pay. Time depends on your location.
 
 Once your order ships, you get the courier name and a tracking link.`} />
         <Bullets
           items={[
             'Prices are per pack.',
-            '5% GST is added at billing.',
-            'Delivery charges are extra.',
-            'Prices may change with market rates.',
+            ...priceTerms(settings),
           ]}
         />
       </Section>

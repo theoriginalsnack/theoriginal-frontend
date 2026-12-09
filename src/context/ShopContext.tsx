@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { applyToBox, TO_BOX_SIZE } from '../lib/toBox';
-const GST_RATE = 0.05;
+import { useStoreSettings } from '../data/storeSettings';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORDERS_OPEN, ORDERS_PAUSED_MESSAGE, mediaUrl } from '../lib/env';
 import { api, errorMessage } from '../lib/api';
@@ -41,7 +41,7 @@ interface ServerCart {
     finalPrice: number;
     variant: { id: string; name: string | null; image: string | null; isCodAllowed?: boolean; inventory: { available: number }[] };
   }[];
-  summary: { itemCount: number; subtotal: number; boxDiscount?: number; gst?: number; discount: number; total: number; appliedCoupon: { id: string; code: string } | null };
+  summary: { itemCount: number; subtotal: number; boxDiscount?: number; gst?: number; gstIncluded?: boolean; gstRate?: number; discount: number; total: number; appliedCoupon: { id: string; code: string } | null };
 }
 
 interface ShopContextValue {
@@ -53,8 +53,15 @@ interface ShopContextValue {
   discount: number;
   /** TO Box saving: 10% off packs in full sets of 4. */
   boxDiscount: number;
-  /** 5% GST on the discounted goods value, added on top. */
+  /** GST on the discounted goods value: contained in the prices (gstIncluded) or added on top. */
   gst: number;
+  gstIncluded: boolean;
+  /** GST percentage, e.g. 5. */
+  gstRate: number;
+  /** Free-delivery threshold from Admin → Settings (0 = none), whether this bag qualifies, and how much is missing. */
+  freeShippingAbove: number;
+  freeDelivery: boolean;
+  toFreeDelivery: number;
   /** Packs in the bag and complete TO Boxes. */
   packs: number;
   boxes: number;
@@ -296,6 +303,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     if (isLoggedIn) await refetchServerCart();
   }, [isLoggedIn, refetchServerCart]);
 
+  const settings = useStoreSettings();
   const summary = serverCart.data?.summary;
   const cartCount = cart.reduce((n, l) => n + l.quantity, 0);
   const cartTotal = isLoggedIn ? summary?.subtotal ?? 0 : cart.reduce((n, l) => n + l.price * l.quantity, 0);
@@ -303,8 +311,17 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   // Server cart says what will be charged; the guest bag previews it with the same rule.
   const guestBox = applyToBox(cart.map((l) => ({ quantity: l.quantity, price: l.price })));
   const boxDiscount = isLoggedIn ? summary?.boxDiscount ?? 0 : guestBox.boxDiscount;
-  const goods = cartTotal - boxDiscount - discount;
-  const gst = isLoggedIn && summary?.gst != null ? summary.gst : Math.round(Math.max(0, goods) * GST_RATE * 100) / 100;
+  const goods = Math.max(0, cartTotal - boxDiscount - discount);
+  const useServer = isLoggedIn && summary?.gst != null;
+  const gstIncluded = useServer && summary?.gstIncluded != null ? summary.gstIncluded : settings.pricesIncludeGst;
+  const gstRate = useServer && summary?.gstRate != null ? summary.gstRate : settings.gstRate;
+  const r = gstRate / 100;
+  const gst = useServer ? summary!.gst! : Math.round((gstIncluded ? goods - goods / (1 + r) : goods * r) * 100) / 100;
+  const payable = Math.round((gstIncluded ? goods : goods + gst) * 100) / 100;
+  // Same rule as the backend shipping quote: goods total (incl. GST) at or above the threshold ships free.
+  const freeShippingAbove = settings.freeShippingAbove;
+  const freeDelivery = settings.shippingFeeMode === 'FREE' || (freeShippingAbove > 0 && payable >= freeShippingAbove);
+  const toFreeDelivery = freeDelivery || freeShippingAbove <= 0 ? 0 : Math.round((freeShippingAbove - payable) * 100) / 100;
 
   const value: ShopContextValue = {
     cart,
@@ -313,9 +330,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     discount,
     boxDiscount,
     gst,
+    gstIncluded,
+    gstRate,
+    freeShippingAbove,
+    freeDelivery,
+    toFreeDelivery,
     packs: cartCount,
     boxes: Math.floor(cartCount / TO_BOX_SIZE),
-    payable: Math.round((goods + gst) * 100) / 100,
+    payable,
     appliedCoupon: summary?.appliedCoupon ?? null,
     cartId: serverCart.data?.id ?? null,
     isCartLoading: catalog.isLoading || (isLoggedIn && serverCart.isPending),

@@ -1,11 +1,17 @@
-import { useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
-import { ActionButton, Badge, PageHeader } from '../kit';
+import { ActionButton, Badge, Field, PageHeader } from '../kit';
+import { mediaUrl } from '../../lib/env';
+import { STORE_SETTINGS_KEY } from '../../data/storeSettings';
+import '../../styles/settings.css';
 import { useAdminAction } from '../data';
 
-interface ShippingSettings { shippingFeeMode: 'FREE' | 'COURIER_RATE'; provider: string | null; pickupLocation: string; autoShip: boolean }
+interface ShippingSettings {
+  shippingFeeMode: 'FREE' | 'COURIER_RATE'; provider: string | null; pickupLocation: string; autoShip: boolean;
+  gstRate: number; pricesIncludeGst: boolean; freeShippingAbove: number; images: Record<string, string | null>;
+}
 interface ShippingHealth { configured: boolean; pickup?: { name: string; pincode: string; city: string }; needsAttention?: number; waiting?: number }
 interface SystemConfig { status: 'ACTIVE' | 'LOCKED' | string; reason: string | null; updatedAt: string; orderWhatsappEnabled: boolean; orderEmailEnabled: boolean }
 
@@ -86,6 +92,9 @@ export default function Settings() {
         )}
       </section>
 
+      {shipping.data && <PricingSettings key={JSON.stringify([shipping.data.gstRate, shipping.data.pricesIncludeGst, shipping.data.freeShippingAbove])} s={shipping.data} />}
+      {shipping.data && <SiteImages images={shipping.data.images} />}
+
       <section className="adm-card">
         <h2>Order notifications to customers</h2>
         {c && (
@@ -102,5 +111,107 @@ export default function Settings() {
         )}
       </section>
     </>
+  );
+}
+
+/** GST rate + whether listed prices include it, and the free-delivery threshold. */
+function PricingSettings({ s }: { s: ShippingSettings }) {
+  const qc = useQueryClient();
+  const [rate, setRate] = useState(String(s.gstRate));
+  const [inclusive, setInclusive] = useState(s.pricesIncludeGst);
+  const [freeAbove, setFreeAbove] = useState(String(s.freeShippingAbove));
+  const save = useAdminAction((body: Partial<ShippingSettings>) => ['/shipping/settings', { method: 'PUT', body }]);
+  const r = Number(rate), f = Number(freeAbove);
+  const valid = rate.trim() !== '' && r >= 0 && r <= 28 && freeAbove.trim() !== '' && f >= 0;
+  const example = 730;
+  return (
+    <section className="adm-card">
+      <h2>Prices, GST and delivery</h2>
+      <div className="adm-form">
+        <div className="adm-form-grid">
+          <Field label="GST rate (%)" hint="Applied to the goods value after TO Box and coupon discounts.">
+            <input type="number" min={0} max={28} step="0.01" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
+          </Field>
+          <Field label="Free delivery on orders from (₹)" hint="0 = no free-delivery threshold. Below it, the shipping setting above applies.">
+            <input type="number" min={0} step="1" inputMode="numeric" value={freeAbove} onChange={(e) => setFreeAbove(e.target.value)} />
+          </Field>
+        </div>
+        <fieldset className="adm-radio-group">
+          <span className="adm-field-label">Product prices are</span>
+          <label><input type="radio" name="gst-mode" checked={inclusive} onChange={() => setInclusive(true)} /> Inclusive of GST — the price shown is what the customer pays (a ₹{example} pack costs ₹{example})</label>
+          <label><input type="radio" name="gst-mode" checked={!inclusive} onChange={() => setInclusive(false)} /> Before GST — GST is added at checkout (a ₹{example} pack costs ₹{(example * (1 + (r || 0) / 100)).toFixed(2)})</label>
+        </fieldset>
+        <div className="adm-actions adm-actions-left">
+          <ActionButton
+            label="Save"
+            tone="primary"
+            disabled={!valid}
+            confirm="Apply these prices, GST and delivery settings to all new orders?"
+            run={async () => {
+              await save.mutateAsync({ gstRate: r, pricesIncludeGst: inclusive, freeShippingAbove: f });
+              await qc.invalidateQueries({ queryKey: STORE_SETTINGS_KEY });
+            }}
+          />
+        </div>
+        <p className="adm-muted adm-footnote">Orders already placed keep the GST rule they were placed under.</p>
+      </div>
+    </section>
+  );
+}
+
+const SLOTS: { key: string; label: string; hint: string }[] = [
+  { key: 'homeWhy', label: 'Home page — “Why we made this”', hint: 'Shown beside the story text. JPG, PNG or WEBP, up to 5 MB.' },
+];
+
+/** Images for fixed places on the storefront. */
+function SiteImages({ images }: { images: Record<string, string | null> }) {
+  const qc = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const upload = useAdminAction(({ slot, file }: { slot: string; file: File }) => {
+    const form = new FormData();
+    form.append('file', file);
+    return [`/shipping/site-images/${slot}`, { method: 'PUT', body: form }];
+  });
+  const remove = useAdminAction((slot: string) => [`/shipping/site-images/${slot}`, { method: 'DELETE' }]);
+  useEffect(() => setError(null), [images]);
+  const refresh = () => qc.invalidateQueries({ queryKey: STORE_SETTINGS_KEY });
+  return (
+    <section className="adm-card">
+      <h2>Website images</h2>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <ul className="adm-media-grid">
+        {SLOTS.map((slot) => {
+          const src = images[slot.key] ? mediaUrl(images[slot.key]) : null;
+          return (
+            <li key={slot.key}>
+              <strong>{slot.label}</strong>
+              {src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span className="adm-muted">No image yet</span>}
+              <span className="adm-field-hint">{slot.hint}</span>
+              <label className="adm-btn adm-btn-primary">
+                {upload.isPending ? 'Uploading…' : src ? 'Replace' : 'Upload'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setError(null);
+                    try {
+                      await upload.mutateAsync({ slot: slot.key, file });
+                      await refresh();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Upload failed');
+                    }
+                  }}
+                />
+              </label>
+              {src && <ActionButton label="Remove" tone="danger" confirm="Remove this image from the website?" run={async () => { await remove.mutateAsync(slot.key); await refresh(); }} />}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

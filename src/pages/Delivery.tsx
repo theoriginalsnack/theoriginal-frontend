@@ -1,7 +1,9 @@
 import { PageShell, Hero, Section, Tiles, Bullets } from '../components/content/Blocks';
 import { BRAND } from '../content/site';
+import { priceTerms, useStoreSettings } from '../data/storeSettings';
 
 export default function Delivery() {
+  const settings = useStoreSettings();
   return (
     <PageShell
       title="Delivery | Palasa Cashews Delivered Across India | The Original"
@@ -29,10 +31,8 @@ export default function Delivery() {
         <Bullets
           items={[
             'Prices are per pack.',
-            '5% GST is added at billing.',
-            'Delivery charges are extra and shown at checkout before you pay.',
+            ...priceTerms(settings),
             'Delivery time depends on your location.',
-            'Prices may change with market rates.',
           ]}
         />
       </Section>

@@ -19,7 +19,7 @@ export const SITE_FAQS: Faq[] = ([
   ['Will there be broken pieces?', 'Whole grades are sold unbroken. Splits are sold as splits and labelled that way.'],
   ['Which pack sizes do you have?', '350 gm and 500 gm.'],
   ['How do I order?', 'Pick a grade and pack on the website, add to cart and check out.'],
-  ['What is the final price?', 'Prices are per pack. 5% GST is added at billing and delivery is extra. Prices may change with market rates.'],
+  ['What is the final price?', 'Prices are per pack. Your cart shows any GST and delivery before you pay, and the total at checkout is what you pay.'],
   ['Where do you deliver?', 'All over India. Andhra Pradesh orders go from Palasa. Telangana and Bangalore orders go from Hyderabad.'],
   ['Is it fresh?', 'Every pack has its packed on and use by dates printed on it.'],
   ['Do you add colours or preservatives?', 'No. Just cashews. They contain tree nuts.'],

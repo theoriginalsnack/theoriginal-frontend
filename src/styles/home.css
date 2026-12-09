@@ -1,13 +1,128 @@
 /* Home page additions on top of the content blocks (content.css). */
-.home-trust { background: var(--navy-deep); padding: 28px 0; }
-.home-trust .cp-tile { background: rgba(250, 247, 241, 0.06); border-color: rgba(250, 247, 241, 0.12); }
-.home-trust .cp-tile-title { color: var(--gold); }
-.home-trust .cp-tile-body { color: rgba(250, 247, 241, 0.78); }
-
-/* TO Box + Pack Calculator side by side on wide screens, stacked on phones. */
-.home-duo { display: grid; grid-template-columns: 1fr; }
-@media (min-width: 900px) {
-  .home-duo { grid-template-columns: 1fr 1fr; }
-  .home-duo .cp-section { height: 100%; }
-}
 .cp-page.home-page { padding-top: 0; }
+
+/* ── Why we made this: text + admin-uploaded photo side by side ── */
+.home-why { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(24px, 4vw, 56px); align-items: center; }
+.home-why-figure { margin: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(20, 33, 44, 0.45); }
+.home-why-figure img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+@media (max-width: 860px) { .home-why { grid-template-columns: 1fr; } }
+
+/* ── Pick your size: one picture tile per product ── */
+.home-sizes {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 16px;
+}
+.home-sizes-loading { min-height: 260px; }
+.home-size {
+  display: grid;
+  gap: 6px;
+  padding: 14px 14px 18px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid rgba(20, 33, 44, 0.08);
+  color: var(--navy-deep);
+  text-decoration: none;
+  transform-style: preserve-3d;
+  transition: transform 0.45s var(--ease-out-expo), box-shadow 0.35s ease, border-color 0.3s ease;
+}
+.home-size:hover { border-color: rgba(201, 164, 85, 0.6); box-shadow: 0 24px 40px -24px rgba(20, 33, 44, 0.35); }
+.home-size:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.home-size-img {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #fff 0%, var(--paper, #F3EEE4) 100%);
+}
+.home-size-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* 3D depth: the pack floats forward of the card and lifts on hover */
+  transform: translateZ(30px);
+  transition: transform 0.6s var(--ease-out-expo);
+}
+.home-size:hover .home-size-img img { transform: translateZ(30px) translateY(-6px) scale(1.06); }
+.home-size-name { font-family: var(--display); font-weight: 700; font-size: 1.05rem; margin-top: 6px; }
+.home-size-hook { font-size: 0.9rem; color: rgba(20, 33, 44, 0.65); }
+
+/* ── How to order: flow chart. Nodes joined by connectors with an arrow head. ── */
+.home-flow {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 44px;
+}
+.home-flow-node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  gap: 6px;
+  padding: 26px 18px 22px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid rgba(20, 33, 44, 0.1);
+  box-shadow: 0 18px 34px -26px rgba(20, 33, 44, 0.4);
+}
+.home-flow-num {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--navy-deep);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  box-shadow: 0 0 0 6px rgba(201, 164, 85, 0.22);
+}
+.home-flow-title { font-family: var(--display); font-weight: 700; font-size: 1.08rem; color: var(--navy-deep); }
+.home-flow-body { font-size: 0.92rem; color: rgba(20, 33, 44, 0.68); }
+/* connector line + arrow head to the next node */
+.home-flow-node:not(:last-child)::after,
+.home-flow-node:not(:last-child)::before { content: ''; position: absolute; pointer-events: none; }
+.home-flow-node:not(:last-child)::after {
+  top: 50%;
+  left: 100%;
+  width: 44px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+  transform-origin: left center;
+}
+.home-flow-node:not(:last-child)::before {
+  top: calc(50% - 5px);
+  left: calc(100% + 34px);
+  width: 0;
+  height: 0;
+  border-left: 10px solid var(--gold-soft);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+@media (max-width: 860px) {
+  .home-flow { grid-template-columns: 1fr; gap: 36px; max-width: 420px; margin-inline: auto; }
+  .home-flow-node:not(:last-child)::after { top: 100%; left: 50%; width: 2px; height: 36px; background: linear-gradient(180deg, var(--gold), var(--gold-soft)); transform-origin: center top; }
+  .home-flow-node:not(:last-child)::before {
+    top: calc(100% + 26px);
+    left: calc(50% - 6px);
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 10px solid var(--gold-soft);
+    border-bottom: 0;
+  }
+}
+/* Draw the connectors in as the chart scrolls into view (native scroll-driven animation; static elsewhere). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home-flow-node:not(:last-child)::after { animation: flow-draw linear both; animation-timeline: view(); animation-range: entry 30% cover 45%; }
+  }
+}
+@keyframes flow-draw { from { transform: scaleX(0); } }
+@media (max-width: 860px) { @keyframes flow-draw { from { transform: scaleY(0); } } }

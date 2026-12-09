@@ -9,7 +9,6 @@ export const BRAND = {
   address: 'The Original, Palasa, Srikakulam, Andhra Pradesh 532222',
   fssai: '10126001000104',
   gstin: '37CXQPC1090K1Z6',
-  priceNote: 'Prices are per pack. 5% GST is added at billing. Delivery charges extra. Prices may change with market rates.',
   signOff: 'The Original is our name, not our claim.',
 } as const;
 
@@ -19,14 +18,12 @@ export const BRAND = {
  */
 export const LAUNCH_OFFER = { live: false, text: 'Launch offer: 15% off for our first 50 customers.' } as const;
 
-export const ANNOUNCEMENT = LAUNCH_OFFER.live ? LAUNCH_OFFER.text : 'Real Palasa cashews, delivered across India. 💙';
 
-/** Main menu (doc: Shop · TO Box · Pack Calculator · Cashew School · Our Story · FAQ). */
+/** Main menu: Shop · TO Box · Pack Calculator · Cashew School · About (account + cart are icons). */
 export const MENU = [
   { label: 'Shop', to: '/products' },
   { label: 'TO Box', to: '/to-box' },
   { label: 'Pack Calculator', to: '/pack-calculator' },
   { label: 'Cashew School', to: '/cashew-school' },
-  { label: 'Our Story', to: '/about' },
-  { label: 'FAQ', to: '/faq' },
+  { label: 'About', to: '/about' },
 ] as const;
