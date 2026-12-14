@@ -1,0 +1,863 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   <KnowYourSizes /> — Strict 2-color (#253746 + #F2D88A), Poppins-only
+   - Max 2 UI text sizes (--kys-size-lg & --kys-size-body); stage uses cqw.
+   - No gradients except the soft radial gold glow behind the 450 gm display.
+   - Black shadows (20-30% opacity) used ONLY under cashews.
+   - Slow, soft motion: cubic-bezier(0.22, 1, 0.36, 1), transform & opacity only.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.kys-section {
+  --kys-bg: #253746;
+  --kys-gold: #f2d88a;
+  --kys-gold-88: rgba(242, 216, 138, 0.88);
+  --kys-gold-72: rgba(242, 216, 138, 0.72);
+  --kys-gold-50: rgba(242, 216, 138, 0.5);
+  --kys-gold-32: rgba(242, 216, 138, 0.32);
+  --kys-gold-14: rgba(242, 216, 138, 0.14);
+  --kys-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --kys-font: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Strictly 2 UI text sizes across the section (stage internals use cqw) */
+  --kys-size-lg: clamp(1.5rem, 2.4vw, 2rem);
+  --kys-size-body: 1rem; /* 16px minimum on mobile */
+
+  position: relative;
+  background: var(--kys-bg);
+  color: var(--kys-gold);
+  font-family: var(--kys-font);
+  overflow-x: clip;
+  scroll-margin-top: var(--nav-h, 68px);
+  padding-top: calc(56px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-font-smoothing: antialiased;
+}
+
+.kys-section *,
+.kys-section *::before,
+.kys-section *::after {
+  box-sizing: border-box;
+}
+
+.kys-section button:focus-visible,
+.kys-section a:focus-visible,
+.kys-section input:focus-visible {
+  outline: 2px solid var(--kys-gold);
+  outline-offset: 3px;
+}
+
+/* ── Mobile-first layout (< 1024px): single column in exact spec order ── */
+.kys-layout {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.kys-right-col {
+  display: contents;
+}
+
+.kys-head-group {
+  order: 1;
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+}
+
+.kys-stage-col {
+  order: 2;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.kys-detail-group {
+  order: 3;
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+}
+
+/* ── Header copy ── */
+.kys-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kys-tagline {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--kys-gold-72);
+}
+
+.kys-heading {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--kys-gold);
+}
+
+.kys-subline {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--kys-gold-88);
+}
+
+/* ── Two labeled toggle groups (both fully visible without scrolling on mobile) ── */
+.kys-toggles {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 28px;
+}
+
+.kys-toggle-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.kys-group-label {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kys-gold-72);
+}
+
+.kys-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.kys-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid var(--kys-gold-50);
+  background: transparent;
+  color: var(--kys-gold);
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 400ms var(--kys-ease),
+    border-color 400ms var(--kys-ease),
+    color 400ms var(--kys-ease);
+}
+
+.kys-pill:hover {
+  border-color: var(--kys-gold);
+  background: var(--kys-gold-14);
+}
+
+.kys-pill[aria-pressed='true'] {
+  background: var(--kys-gold);
+  border-color: var(--kys-gold);
+  color: var(--kys-bg);
+  font-weight: 600;
+}
+
+.kys-pill[aria-pressed='true']:hover {
+  background: var(--kys-gold);
+  color: var(--kys-bg);
+}
+
+/* ── The 4:5 Stage (100% percentage internal layout, cqw text) ── */
+.kys-stage {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  aspect-ratio: 4 / 5;
+  container-type: inline-size;
+  background: var(--kys-bg);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.kys-stage-mode {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 400ms var(--kys-ease),
+    visibility 0s linear 400ms;
+}
+
+.kys-stage-mode.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 400ms var(--kys-ease),
+    visibility 0s linear 0s;
+}
+
+/* ── MODE 1: WHOLE SIZES (450 gm display + double-corner-tick tray + canvas) ── */
+.kys-weight-wrap {
+  position: absolute;
+  top: 2.5%;
+  left: 10%;
+  width: 80%;
+  height: 13.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 300ms var(--kys-ease);
+}
+
+.kys-weight-wrap.is-fading-out {
+  opacity: 0.15;
+}
+
+/* Only gradient permitted in the section: soft gold radial glow behind the 450 gm readout */
+.kys-weight-glow {
+  position: absolute;
+  width: 68%;
+  height: 135%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(242, 216, 138, 0.22) 0%,
+    rgba(242, 216, 138, 0.08) 42%,
+    rgba(242, 216, 138, 0) 72%
+  );
+  opacity: 1;
+  transition: opacity 700ms var(--kys-ease);
+  pointer-events: none;
+}
+
+.kys-weight-wrap.is-counting .kys-weight-glow {
+  opacity: 0.45;
+}
+
+.kys-weight-digits {
+  position: relative;
+  font-family: var(--kys-font);
+  font-size: 9cqw;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--kys-gold);
+  white-space: nowrap;
+}
+
+/* Gold hairline tray with double-square corner ticks */
+.kys-tray-frame {
+  position: absolute;
+  top: 17%;
+  left: 5%;
+  width: 90%;
+  height: 76.5%;
+  border-radius: 2.8cqw;
+  border: 1px solid var(--kys-gold-50);
+  background: var(--kys-bg);
+}
+
+/* Corner ticks echoing THE ORIGINAL double-square monogram */
+.kys-tick {
+  position: absolute;
+  width: 3.4cqw;
+  height: 3.4cqw;
+  pointer-events: none;
+}
+
+.kys-tick-tl {
+  top: -1.4cqw;
+  left: -1.4cqw;
+  border-top: 1px solid var(--kys-gold);
+  border-left: 1px solid var(--kys-gold);
+}
+
+.kys-tick-tr {
+  top: -1.4cqw;
+  right: -1.4cqw;
+  border-top: 1px solid var(--kys-gold);
+  border-right: 1px solid var(--kys-gold);
+}
+
+.kys-tick-bl {
+  bottom: -1.4cqw;
+  left: -1.4cqw;
+  border-bottom: 1px solid var(--kys-gold);
+  border-left: 1px solid var(--kys-gold);
+}
+
+.kys-tick-br {
+  bottom: -1.4cqw;
+  right: -1.4cqw;
+  border-bottom: 1px solid var(--kys-gold);
+  border-right: 1px solid var(--kys-gold);
+}
+
+.kys-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 1;
+  transition: opacity 300ms var(--kys-ease);
+}
+
+.kys-canvas.is-fading-out {
+  opacity: 0;
+}
+
+.kys-canvas.is-lowend-fade {
+  animation: kys-soft-fade 400ms var(--kys-ease) forwards;
+}
+
+/* ── MODE 2: SKINNY REVEAL SLIDER (no W number, no 450 gm, no tray) ── */
+.kys-slider-stage {
+  position: absolute;
+  top: 6%;
+  left: 5%;
+  width: 90%;
+  height: 78%;
+  border-radius: 2.8cqw;
+  border: 1px solid var(--kys-gold-32);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.kys-slider-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.kys-slider-cashew {
+  height: 72%;
+  width: auto;
+  max-width: 78%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.28));
+}
+
+.kys-slider-divider {
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  width: 1px;
+  background: var(--kys-gold);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.kys-slider-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9.5cqw;
+  height: 9.5cqw;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 50%;
+  background: var(--kys-gold);
+  border: 1px solid var(--kys-gold);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5cqw;
+}
+
+/* Minimal twin vertical grip bars in navy inside the round gold handle (no SVG) */
+.kys-slider-grip {
+  width: 1.5px;
+  height: 36%;
+  background: var(--kys-bg);
+}
+
+/* Accessible range input overlaid across the slider area (mouse, touch, and keyboard) */
+.kys-slider-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 6;
+}
+
+.kys-slider-input:focus-visible + .kys-slider-divider .kys-slider-handle {
+  outline: 2px solid var(--kys-gold);
+  outline-offset: 4px;
+}
+
+.kys-slider-captions {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 4.5%;
+  height: 8%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.kys-stage-caption {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: 3.6cqw;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kys-gold-88);
+}
+
+/* ── MODE 3: SPLITS EQUATION (1 whole = 2 halves drifting apart 8% over 900ms) ── */
+.kys-splits-stage {
+  position: absolute;
+  top: 6%;
+  left: 5%;
+  width: 90%;
+  height: 78%;
+  border-radius: 2.8cqw;
+  border: 1px solid var(--kys-gold-32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  padding: 0 5%;
+}
+
+.kys-splits-whole {
+  width: 34%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kys-splits-eq {
+  font-family: var(--kys-font);
+  font-size: 10cqw;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--kys-gold);
+  user-select: none;
+}
+
+.kys-splits-pair {
+  position: relative;
+  width: 48%;
+  aspect-ratio: 1 / 1.05;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kys-split-half {
+  position: absolute;
+  width: 46%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transition: transform 900ms var(--kys-ease);
+}
+
+.kys-split-half-left {
+  transform: translate3d(-42%, 0, 0);
+}
+
+.kys-split-half-right {
+  transform: translate3d(42%, 0, 0);
+}
+
+/* Drifts apart cleanly by ~8% of stage pair width on select, then settles */
+.kys-splits-pair.is-parted .kys-split-half-left {
+  transform: translate3d(-62%, 0, 0);
+}
+
+.kys-splits-pair.is-parted .kys-split-half-right {
+  transform: translate3d(62%, 0, 0);
+}
+
+.kys-splits-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.26));
+}
+
+.kys-splits-img-mirror {
+  transform: scaleX(-1);
+}
+
+.kys-splits-caption-wrap {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 4.5%;
+  height: 8%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* ── Count Block (fixed reserved min-height so switching Whole <-> Type has 0px layout jump) ── */
+.kys-count-slot {
+  width: 100%;
+  min-height: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  opacity: 1;
+  transition: opacity 300ms var(--kys-ease);
+}
+
+.kys-count-slot.is-fading-out {
+  opacity: 0.15;
+}
+
+.kys-count-figure-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+}
+
+.kys-count-number {
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-lg);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--kys-gold);
+}
+
+.kys-count-tol {
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  color: var(--kys-gold-72);
+  font-variant-numeric: tabular-nums;
+}
+
+.kys-count-label {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: var(--kys-gold-88);
+}
+
+.kys-type-note {
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--kys-gold-32);
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: var(--kys-gold-88);
+  animation: kys-soft-fade 300ms var(--kys-ease) forwards;
+}
+
+/* ── Sloth quip line (Poppins Light, gold, fixed min-height for 0px jump) ── */
+.kys-sloth-line {
+  margin: 0;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  color: var(--kys-gold-88);
+  animation: kys-soft-fade 350ms var(--kys-ease) forwards;
+}
+
+/* ── Text Card (reserved min-height, 300ms crossfade, aria-live="polite") ── */
+.kys-card {
+  width: 100%;
+  min-height: 220px;
+  padding: 22px 0;
+  border-top: 1px solid var(--kys-gold-32);
+  border-bottom: 1px solid var(--kys-gold-32);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.kys-card-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: kys-soft-fade 300ms var(--kys-ease) forwards;
+}
+
+.kys-card-line {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--kys-gold);
+}
+
+.kys-card-detail {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  line-height: 1.65;
+  color: var(--kys-gold-88);
+}
+
+.kys-card-best {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--kys-gold-14);
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--kys-gold-72);
+}
+
+/* ── WhatsApp Button & Footnote ── */
+.kys-footer-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.kys-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 30px;
+  border-radius: 999px;
+  border: 1px solid var(--kys-gold);
+  background: var(--kys-gold);
+  color: var(--kys-bg);
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 400ms var(--kys-ease),
+    color 400ms var(--kys-ease),
+    transform 400ms var(--kys-ease);
+}
+
+.kys-cta:hover {
+  background: transparent;
+  color: var(--kys-gold);
+}
+
+.kys-cta:active {
+  transform: scale(0.99);
+}
+
+.kys-footnote {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  line-height: 1.55;
+  color: var(--kys-gold-72);
+  text-align: center;
+}
+
+/* ── Tablet (768px..1023px): comfortable centered single column ── */
+@media (min-width: 768px) {
+  .kys-section {
+    padding-top: calc(64px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(32px, env(safe-area-inset-left, 0px));
+    padding-right: max(32px, env(safe-area-inset-right, 0px));
+  }
+
+  .kys-card {
+    min-height: 204px;
+  }
+
+  .kys-cta {
+    width: auto;
+    min-width: 260px;
+  }
+}
+
+/* ── Desktop (1024px+): Two columns — Stage left (max 520px), info right vertically centered, 64px gap, max 1200px ── */
+@media (min-width: 1024px) {
+  .kys-section {
+    padding-top: calc(72px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(40px, env(safe-area-inset-left, 0px));
+    padding-right: max(40px, env(safe-area-inset-right, 0px));
+  }
+
+  .kys-layout {
+    display: grid;
+    grid-template-columns: minmax(380px, 520px) minmax(0, 1fr);
+    align-items: center;
+    gap: 64px;
+  }
+
+  .kys-stage-col {
+    grid-column: 1;
+    grid-row: 1;
+    order: 0;
+    justify-content: flex-start;
+  }
+
+  .kys-right-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+    grid-column: 2;
+    grid-row: 1;
+    order: 0;
+    width: 100%;
+  }
+
+  .kys-head-group,
+  .kys-detail-group {
+    order: 0;
+    max-width: none;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .kys-toggles {
+    justify-content: flex-start;
+  }
+
+  .kys-toggle-group {
+    align-items: flex-start;
+  }
+
+  .kys-pill-row {
+    justify-content: flex-start;
+  }
+
+  .kys-count-slot {
+    align-items: flex-start;
+  }
+
+  .kys-count-figure-row {
+    justify-content: flex-start;
+  }
+
+  .kys-sloth-line {
+    justify-content: flex-start;
+    min-height: 52px;
+  }
+
+  .kys-card {
+    min-height: 196px;
+  }
+
+  .kys-footer-actions {
+    align-items: flex-start;
+  }
+
+  .kys-footnote {
+    text-align: left;
+  }
+}
+
+/* ── Keyframes (transform + opacity only) ── */
+@keyframes kys-soft-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Reduced motion: no counting, drifting, auto-nudge or stagger; clean 200ms fades ── */
+@media (prefers-reduced-motion: reduce) {
+  .kys-stage-mode,
+  .kys-stage-mode.is-active,
+  .kys-weight-wrap,
+  .kys-weight-glow,
+  .kys-count-slot,
+  .kys-canvas,
+  .kys-pill,
+  .kys-cta {
+    transition-duration: 200ms;
+  }
+
+  .kys-split-half {
+    transition: none;
+  }
+
+  .kys-card-inner,
+  .kys-sloth-line,
+  .kys-type-note {
+    animation-duration: 200ms;
+  }
+}

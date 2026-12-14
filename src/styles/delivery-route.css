@@ -1,0 +1,173 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   <DeliveryRoute /> — Reusable stylized route (mode="scroll" & mode="confirmation")
+   Uses existing site CSS variables from index.css & app.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.dr-card {
+  --dr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  width: 100%;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--cream);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.dr-mode-confirmation {
+  margin-top: 8px;
+  max-width: 460px;
+  padding: 20px 22px;
+  border-color: rgba(201, 164, 85, 0.4);
+  background: var(--paper);
+}
+
+.dr-mode-scroll {
+  pointer-events: none;
+  user-select: none;
+}
+
+.dr-eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+
+.dr-svg {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.dr-track-base {
+  stroke: var(--gold);
+  opacity: 0.28;
+}
+
+.dr-track-gold {
+  stroke: var(--gold-soft);
+}
+
+.dr-node-dot {
+  fill: var(--cream);
+  stroke: var(--gold-soft);
+  stroke-width: 1.8;
+  transition: fill 400ms var(--dr-ease), stroke 400ms var(--dr-ease);
+}
+
+.dr-node.is-reached .dr-node-dot {
+  fill: var(--gold);
+  stroke: var(--navy-deep);
+}
+
+.dr-node-label {
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--navy-deep);
+}
+
+.dr-node-sublabel {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  fill: var(--ink-muted);
+}
+
+.dr-marker {
+  opacity: 0;
+  transition: opacity 320ms var(--dr-ease);
+}
+
+.dr-marker.is-visible {
+  opacity: 1;
+}
+
+.dr-pouch-dot {
+  fill: var(--gold);
+  stroke: var(--navy-deep);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.dr-pouch-seal {
+  stroke: var(--navy-deep);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.dr-pouch-window {
+  fill: var(--navy-deep);
+  opacity: 0.75;
+}
+
+.dr-copy {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.dr-line {
+  margin: 0;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition: opacity 500ms var(--dr-ease), transform 500ms var(--dr-ease);
+}
+
+.dr-line.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.dr-line-primary {
+  font-family: var(--display);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--navy-deep);
+}
+
+.dr-line-secondary {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.dr-line-eta {
+  margin-top: 2px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--gold-ink);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-line,
+  .dr-marker,
+  .dr-node-dot {
+    transition: none;
+  }
+
+  .dr-line {
+    opacity: 1;
+    transform: none;
+  }
+}
