@@ -58,7 +58,7 @@ export function Steps({ items }: { items: { title: string; body?: string }[] }) 
   return (
     <ol className="cp-steps">
       {items.map((s, i) => (
-        <li key={s.title} className="cp-step">
+        <li key={s.title} className="cp-step" style={{ ['--i' as string]: i }}>
           <span className="cp-step-num" aria-hidden="true">{i + 1}</span>
           <div>
             <p className="cp-step-title">{s.title}</p>
@@ -73,7 +73,8 @@ export function Steps({ items }: { items: { title: string; body?: string }[] }) 
 export function Tiles({ items, cols = 3 }: { items: { title: string; body: string; to?: string }[]; cols?: 2 | 3 | 4 | 5 }) {
   return (
     <div className={`cp-tiles cp-cols-${cols}`}>
-      {items.map((t) => {
+      {items.map((t, i) => {
+        const style = { ['--i' as string]: i };
         const inner = (
           <>
             <p className="cp-tile-title">{t.title}</p>
@@ -81,9 +82,9 @@ export function Tiles({ items, cols = 3 }: { items: { title: string; body: strin
           </>
         );
         return t.to ? (
-          <Link key={t.title} to={t.to} className="cp-tile cp-tile-link">{inner}</Link>
+          <Link key={t.title} to={t.to} className="cp-tile cp-tile-link" style={style}>{inner}</Link>
         ) : (
-          <div key={t.title} className="cp-tile">{inner}</div>
+          <div key={t.title} className="cp-tile" style={style}>{inner}</div>
         );
       })}
     </div>
@@ -121,8 +122,8 @@ export function Bullets({ items }: { items: string[] }) {
 /** Button: internal route (to) or external link (href). */
 export function Btn({ to, href, children, ghost }: { to?: string; href?: string; children: ReactNode; ghost?: boolean }) {
   const cls = `cp-btn ${ghost ? 'cp-btn-ghost' : 'cp-btn-primary'}`;
-  if (href) return <a href={href} className={cls} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">{children}</a>;
-  return <Link to={to ?? '/'} className={cls}>{children}</Link>;
+  if (href) return <a href={href} className={cls} data-magnetic target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">{children}</a>;
+  return <Link to={to ?? '/'} className={cls} data-magnetic>{children}</Link>;
 }
 
 export function Actions({ children }: { children: ReactNode }) {

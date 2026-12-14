@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import AuthCard from '../components/AuthCard';
+import DeliveryRoute from '../components/DeliveryRoute';
+import { LAST_ORDER_DEST_KEY, originFor } from '../config/order.config';
 import { api, errorMessage } from '../lib/api';
 import { inr } from '../lib/format';
 import { useShop } from '../context/ShopContext';
@@ -74,11 +76,31 @@ export default function PaymentStatusPage() {
   }
 
   if (status === 'SUCCESS') {
+    let destCity = 'your city';
+    let destState = '';
+    try {
+      const raw = sessionStorage.getItem(LAST_ORDER_DEST_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { city?: string; state?: string };
+        if (parsed.city) destCity = parsed.city;
+        if (parsed.state) destState = parsed.state;
+      }
+    } catch {
+      /* storage unavailable */
+    }
+    const dispatchOrigin = originFor(destState, destCity);
+
     return (
       <AuthCard
         title="Payment successful"
-        subtitle={`Order #${result.data!.orderId.slice(-8).toUpperCase()} is confirmed${result.data!.totalAmount ? ` · ${inr(result.data!.totalAmount)}` : ''}. We'll pack it fresh in Palasa and email you when it ships.`}
+        subtitle={`Order #${result.data!.orderId.slice(-8).toUpperCase()} is confirmed${result.data!.totalAmount ? ` · ${inr(result.data!.totalAmount)}` : ''}.`}
       >
+        <DeliveryRoute
+          mode="confirmation"
+          origin={dispatchOrigin}
+          destinationState={destState}
+          destinationCity={destCity}
+        />
         <Link to="/profile?tab=orders" className="btn-primary auth-submit">View my order</Link>
         <Link to="/products" className="auth-link-btn">Keep shopping</Link>
       </AuthCard>

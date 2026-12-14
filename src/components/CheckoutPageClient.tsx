@@ -9,9 +9,11 @@ import { api, errorMessage } from '../lib/api';
 import { inr } from '../lib/format';
 import { pay, type CheckoutSession, type GatewayId, type PaymentOptions } from '../lib/payments';
 import AddressForm from './account/AddressForm';
+import DeliveryRoute from './DeliveryRoute';
 import PageLoader from './PageLoader';
 import Nav from './Nav';
 import Footer from './Footer';
+import { LAST_ORDER_DEST_KEY, originFor } from '../config/order.config';
 
 type PaymentMethod = 'UPI' | 'COD';
 
@@ -61,7 +63,7 @@ export default function CheckoutPageClient() {
   const [couponBusy, setCouponBusy] = useState(false);
   const [error, setError] = useState('');
   const [placing, setPlacing] = useState(false);
-  const [confirmed, setConfirmed] = useState<{ orderId: string; total: number } | null>(null);
+  const [confirmed, setConfirmed] = useState<{ orderId: string; total: number; city: string; state: string } | null>(null);
   // One key per checkout attempt: a double-click or retry can't create two orders.
   const idempotencyKey = useRef(crypto.randomUUID());
   // Coupons this cart qualifies for, so nobody has to hunt for a code.
@@ -112,8 +114,14 @@ export default function CheckoutPageClient() {
             <div className="checkout-success-icon" aria-hidden="true">✓</div>
             <h1 className="checkout-success-title">Order placed. Thank you.</h1>
             <p className="checkout-success-sub">
-              Order #{confirmed.orderId.slice(-8).toUpperCase()} · {inr(confirmed.total)} · Cash on delivery. We are packing it.
+              Order #{confirmed.orderId.slice(-8).toUpperCase()} · {inr(confirmed.total)} · Cash on delivery.
             </p>
+            <DeliveryRoute
+              mode="confirmation"
+              origin={originFor(confirmed.state, confirmed.city)}
+              destinationState={confirmed.state}
+              destinationCity={confirmed.city}
+            />
             <div className="cart-empty-actions">
               <Link to="/profile?tab=orders" className="btn-primary">View my orders</Link>
               <Link to="/products" className="btn-secondary">Keep shopping</Link>
@@ -209,6 +217,17 @@ export default function CheckoutPageClient() {
         },
       });
       if (result.status === 'PAYMENT_PENDING' && result.checkout && result.merchantOrderId) {
+        try {
+          sessionStorage.setItem(
+            LAST_ORDER_DEST_KEY,
+            JSON.stringify({
+              city: selectedAddress?.city ?? '',
+              state: selectedAddress?.state ?? '',
+            }),
+          );
+        } catch {
+          /* storage unavailable */
+        }
         idempotencyKey.current = crypto.randomUUID();
         const outcome = await pay(result.checkout).catch(() => 'cancelled' as const);
         if (outcome === 'navigated') return;
@@ -222,7 +241,12 @@ export default function CheckoutPageClient() {
       }
       // Never show "Order placed" for an order that still needs paying.
       if (result.status !== 'CONFIRMED') throw new Error('We couldn’t start the payment. Your bag is unchanged, so please try again.');
-      setConfirmed({ orderId: result.orderId, total: Number(result.totalAmount ?? grandTotal) });
+      setConfirmed({
+        orderId: result.orderId,
+        total: Number(result.totalAmount ?? grandTotal),
+        city: selectedAddress?.city ?? 'your city',
+        state: selectedAddress?.state ?? '',
+      });
       idempotencyKey.current = crypto.randomUUID();
       await refreshCart();
       void qc.invalidateQueries({ queryKey: ['orders'] });

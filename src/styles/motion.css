@@ -158,6 +158,280 @@
 }
 
 /* ═══════════════════════════════════════════════════════════
+   Site-Wide Minimal Luxury Motion System
+   (Brushed-gold scroll progress, editorial reveals, staggered
+    cascades, tactile sheen & Palasa provenance micro-motion)
+   ═══════════════════════════════════════════════════════════ */
+
+/* 1. Razor-thin brushed-gold scroll progress hairline under the active navbar */
+.nav-scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold-soft), #e4c579 55%, var(--gold));
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-p, 0));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.nav-header.nav-active .nav-scroll-progress {
+  opacity: 0.92;
+}
+
+/* Subtle nav link underline glide */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 4px;
+  height: 1.5px;
+  background: var(--gold);
+  border-radius: 999px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease-out-expo);
+}
+
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* 2. Inner page editorial hero entrance (About, Cashew School, TO Box, Bulk, FAQ, Contact...) */
+.cp-hero .cp-eyebrow { animation: cp-hero-in 0.65s var(--ease-out-expo) 0.04s both; }
+.cp-hero .cp-title   { animation: cp-hero-in 0.72s var(--ease-out-expo) 0.1s both; }
+.cp-hero .cp-sub     { animation: cp-hero-in 0.72s var(--ease-out-expo) 0.17s both; }
+.cp-hero .cp-actions { animation: cp-hero-in 0.72s var(--ease-out-expo) 0.23s both; }
+
+@keyframes cp-hero-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 3. Eyebrow gold hairline flourish — draws itself cleanly beside section eyebrows */
+.cp-section .cp-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cp-section .cp-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.65;
+  transform-origin: left center;
+  transition: transform 0.7s var(--ease-out-expo) 0.08s;
+}
+
+/* 4. Cross-browser quiet editorial section reveals (gated on html.has-reveal for zero flash) */
+html.has-reveal .cp-section .cp-eyebrow::before {
+  transform: scaleX(0);
+}
+
+html.has-reveal .cp-section.is-inview .cp-eyebrow::before {
+  transform: scaleX(1);
+}
+
+html.has-reveal .cp-section .cp-eyebrow,
+html.has-reveal .cp-section .cp-h2,
+html.has-reveal .cp-section .cp-lead,
+html.has-reveal .cp-section .cp-prose,
+html.has-reveal .cp-section .cp-actions,
+html.has-reveal .cp-section .cp-sloth,
+html.has-reveal .cp-section .cp-callout {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.68s var(--ease-out-expo), transform 0.72s var(--ease-out-expo);
+}
+
+html.has-reveal .cp-section .cp-h2       { transition-delay: 0.06s; }
+html.has-reveal .cp-section .cp-lead,
+html.has-reveal .cp-section .cp-prose    { transition-delay: 0.12s; }
+html.has-reveal .cp-section .cp-actions,
+html.has-reveal .cp-section .cp-sloth,
+html.has-reveal .cp-section .cp-callout  { transition-delay: 0.18s; }
+
+html.has-reveal .cp-section.is-inview .cp-eyebrow,
+html.has-reveal .cp-section.is-inview .cp-h2,
+html.has-reveal .cp-section.is-inview .cp-lead,
+html.has-reveal .cp-section.is-inview .cp-prose,
+html.has-reveal .cp-section.is-inview .cp-actions,
+html.has-reveal .cp-section.is-inview .cp-sloth,
+html.has-reveal .cp-section.is-inview .cp-callout {
+  opacity: 1;
+  transform: none;
+}
+
+/* 5. Staggered card & step cascades (grades, flow steps, products, tiles, stats, FAQ).
+      Uses individual `translate` so `transform` remains 100% free for hover lifts and [data-tilt]. */
+html.has-reveal .home-sizes > li,
+html.has-reveal .home-flow-node,
+html.has-reveal .products .product-card,
+html.has-reveal .cp-tiles > .cp-tile,
+html.has-reveal .cp-steps > .cp-step,
+html.has-reveal .cp-stats > .cp-stat,
+html.has-reveal .cp-faq > .cp-faq-item {
+  opacity: 0;
+  translate: 0 20px;
+  transition:
+    opacity 0.62s var(--ease-out-expo) calc(min(var(--i, 0), 6) * 65ms),
+    translate 0.68s var(--ease-out-expo) calc(min(var(--i, 0), 6) * 65ms),
+    transform 0.38s var(--ease-out-expo),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+html.has-reveal .home-sizes.is-inview > li,
+html.has-reveal .home-flow.is-inview .home-flow-node,
+html.has-reveal .products.is-inview .product-card,
+html.has-reveal .cp-tiles.is-inview > .cp-tile,
+html.has-reveal .cp-steps.is-inview > .cp-step,
+html.has-reveal .cp-stats.is-inview > .cp-stat,
+html.has-reveal .cp-faq.is-inview > .cp-faq-item {
+  opacity: 1;
+  translate: none;
+}
+
+/* Stagger FAQ items & stats cleanly without needing inline styles */
+html.has-reveal .cp-faq > .cp-faq-item:nth-child(2),
+html.has-reveal .cp-stats > .cp-stat:nth-child(2) { transition-delay: 55ms, 55ms, 0ms, 0ms, 0ms; }
+html.has-reveal .cp-faq > .cp-faq-item:nth-child(3),
+html.has-reveal .cp-stats > .cp-stat:nth-child(3) { transition-delay: 110ms, 110ms, 0ms, 0ms, 0ms; }
+html.has-reveal .cp-faq > .cp-faq-item:nth-child(4),
+html.has-reveal .cp-stats > .cp-stat:nth-child(4) { transition-delay: 165ms, 165ms, 0ms, 0ms, 0ms; }
+html.has-reveal .cp-faq > .cp-faq-item:nth-child(n+5),
+html.has-reveal .cp-stats > .cp-stat:nth-child(n+5) { transition-delay: 220ms, 220ms, 0ms, 0ms, 0ms; }
+
+/* "Order in 30 seconds" flow connectors draw progressively as nodes reveal */
+html.has-reveal .home-flow-node:not(:last-child)::after {
+  transform: scaleX(0);
+  transition: transform 0.55s var(--ease-out-expo) calc(min(var(--i, 0), 3) * 110ms + 220ms);
+}
+
+html.has-reveal .home-flow-node:not(:last-child)::before {
+  opacity: 0;
+  transition: opacity 0.3s ease calc(min(var(--i, 0), 3) * 110ms + 500ms);
+}
+
+html.has-reveal .home-flow.is-inview .home-flow-node:not(:last-child)::after {
+  transform: scaleX(1);
+}
+
+html.has-reveal .home-flow.is-inview .home-flow-node:not(:last-child)::before {
+  opacity: 1;
+}
+
+@media (max-width: 860px) {
+  html.has-reveal .home-flow-node:not(:last-child)::after {
+    transform: scaleY(0);
+  }
+  html.has-reveal .home-flow.is-inview .home-flow-node:not(:last-child)::after {
+    transform: scaleY(1);
+  }
+}
+
+/* 6. Tactile premium micro-interactions (gold foil sheen, step halo bloom, calm lifts) */
+.cp-btn,
+.btn-primary,
+.btn-hero-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.cp-btn::after,
+.btn-primary::after,
+.btn-hero-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 22%, rgba(250, 247, 241, 0.24) 50%, transparent 78%);
+  transform: translateX(-130%);
+  transition: transform 0.72s var(--ease-out-expo);
+  pointer-events: none;
+}
+
+.cp-btn:hover::after,
+.btn-primary:hover::after,
+.btn-hero-primary:hover::after {
+  transform: translateX(130%);
+}
+
+.home-flow-node {
+  transition: transform 0.38s var(--ease-out-expo), box-shadow 0.35s ease, border-color 0.3s ease;
+}
+
+.home-flow-node:hover {
+  transform: translateY(-4px);
+  border-color: rgba(201, 164, 85, 0.65);
+  box-shadow: 0 22px 40px -24px rgba(20, 33, 44, 0.35);
+}
+
+.home-flow-num {
+  transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s ease, background 0.25s ease;
+}
+
+.home-flow-node:hover .home-flow-num {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 10px rgba(201, 164, 85, 0.26);
+}
+
+.cp-step,
+.cp-stat {
+  transition: transform 0.35s var(--ease-out-expo), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.cp-step:hover,
+.cp-stat:hover {
+  transform: translateY(-3px);
+  border-color: rgba(201, 164, 85, 0.55);
+}
+
+.cp-faq-item summary {
+  transition: color 0.22s ease, padding-left 0.25s var(--ease-out-expo);
+}
+
+.cp-faq-item summary:hover {
+  color: var(--gold-ink);
+  padding-left: 4px;
+}
+
+.cp-navy .cp-faq-item summary:hover {
+  color: var(--gold);
+}
+
+.size-pill {
+  transition: transform 0.2s var(--ease-out-expo), background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.size-pill:active {
+  transform: scale(0.95);
+}
+
+/* Gentle living hover/float accent on the Palasa sloth sign-off right above the peeking cashew footer */
+.cp-section.is-inview .cp-sloth {
+  display: inline-block;
+  animation: sloth-drift 5.5s ease-in-out 0.6s infinite;
+}
+
+@keyframes sloth-drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* ═══════════════════════════════════════════════════════════
    Film grain + page transitions
    ═══════════════════════════════════════════════════════════ */
 body::after {
@@ -177,8 +451,36 @@ body::after {
 
 @media (prefers-reduced-motion: reduce) {
   .title-mask, .hero-lead-text, .hero-actions-row, .vm-track,
-  .hero-content-stage, .hero-top-meta, .hero-video-backdrop, .product-image-wrap, .gifting-video-card { animation: none !important; }
+  .hero-content-stage, .hero-top-meta, .hero-video-backdrop, .product-image-wrap, .gifting-video-card,
+  .cp-hero .cp-eyebrow, .cp-hero .cp-title, .cp-hero .cp-sub, .cp-hero .cp-actions,
+  .cp-section.is-inview .cp-sloth { animation: none !important; }
   .hero-video-backdrop, .hero-main-title, .hero-actions-row, [data-parallax] { translate: none !important; }
+  html.has-reveal .cp-section .cp-eyebrow,
+  html.has-reveal .cp-section .cp-h2,
+  html.has-reveal .cp-section .cp-lead,
+  html.has-reveal .cp-section .cp-prose,
+  html.has-reveal .cp-section .cp-actions,
+  html.has-reveal .cp-section .cp-sloth,
+  html.has-reveal .cp-section .cp-callout,
+  html.has-reveal .home-sizes > li,
+  html.has-reveal .home-flow-node,
+  html.has-reveal .products .product-card,
+  html.has-reveal .cp-tiles > .cp-tile,
+  html.has-reveal .cp-steps > .cp-step,
+  html.has-reveal .cp-stats > .cp-stat,
+  html.has-reveal .cp-faq > .cp-faq-item {
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
+    transition: none !important;
+  }
+  html.has-reveal .cp-section .cp-eyebrow::before,
+  html.has-reveal .home-flow-node:not(:last-child)::after,
+  html.has-reveal .home-flow-node:not(:last-child)::before {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
   .vm-row { transform: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }

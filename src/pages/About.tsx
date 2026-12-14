@@ -1,4 +1,4 @@
-import { PageShell, Hero, Section, Prose, Tiles, Sloth, Small, Btn, Actions } from '../components/content/Blocks';
+import { PageShell, Section, Prose, Tiles, Sloth, Small, Btn, Actions } from '../components/content/Blocks';
 import LazyDroneVideo from '../components/LazyDroneVideo';
 import { BRAND } from '../content/site';
 
@@ -8,7 +8,17 @@ export default function AboutPage() {
       title="About The Original | Palasa Cashews, Our Story"
       description="We are from Palasa, India’s cashew capital. Read why we started The Original: one grade per pack, nothing broken, premium packing, delivered to your door."
     >
-      <Hero eyebrow="Our story" title="We are from Palasa." sub="A small town in Andhra. A big deal in cashews." />
+      <Section tone="navy">
+        <div
+          className="about-drone-card"
+          style={{ maxWidth: 780, margin: '0 auto 44px', border: '1px solid rgba(201, 164, 85, 0.35)' }}
+        >
+          <LazyDroneVideo />
+        </div>
+        <p className="cp-eyebrow">Our story</p>
+        <h1 className="cp-title">We are from Palasa.</h1>
+        <p className="cp-sub">A small town in Andhra. A big deal in cashews.</p>
+      </Section>
 
       <Section title="The Palasa story">
         <Prose text={`Palasa, Andhra Pradesh, is known across India as the cashew capital. Cashew here is not a trend. It is a way of life.
@@ -16,9 +26,6 @@ export default function AboutPage() {
 Yet if you live in a city, finding real Palasa cashew is a hunt.
 
 We wanted a simple habit. In the middle of searching for nuts, people should look for the original.`} />
-        <div style={{ marginTop: 24, borderRadius: 16, overflow: 'hidden' }}>
-          <LazyDroneVideo />
-        </div>
       </Section>
 
       <Section tone="paper" title="Why we started">

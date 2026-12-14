@@ -2,12 +2,31 @@ import { useEffect } from 'react';
 
 const SITE_NAME = 'The Original';
 
-/** Sets the tab title ("<page> | The Original", or the full title as given when it already names the brand) and the meta description. */
-export function usePageMeta(page: string, description?: string) {
+function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
+  if (typeof document === 'undefined') return;
+  let tag = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!tag) {
+    tag = document.createElement('meta');
+    tag.setAttribute(attr, key);
+    document.head.appendChild(tag);
+  }
+  tag.setAttribute('content', content);
+}
+
+/**
+ * Sets the tab title ("<page> | The Original", or the full title when it already names the brand),
+ * meta description, and Open Graph title/description.
+ */
+export function usePageMeta(page: string, description?: string, og?: { title?: string; description?: string }) {
   useEffect(() => {
-    document.title = page.includes(SITE_NAME) ? page : `${page} | ${SITE_NAME}`;
+    const fullTitle = page.toLowerCase().includes(SITE_NAME.toLowerCase()) ? page : `${page} | ${SITE_NAME}`;
+    document.title = fullTitle;
     if (description) {
-      document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+      upsertMeta('name', 'description', description);
     }
-  }, [page, description]);
+    upsertMeta('property', 'og:title', og?.title ?? fullTitle);
+    if (og?.description ?? description) {
+      upsertMeta('property', 'og:description', (og?.description ?? description)!);
+    }
+  }, [page, description, og?.title, og?.description]);
 }

@@ -30,7 +30,7 @@ body {
   background: var(--cream);
   color: var(--navy-deep);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 a {

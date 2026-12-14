@@ -1,53 +1,43 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 
 export default function LazyDroneVideo() {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
 
-    const onPlay = () => setIsPlaying(true);
-    el.addEventListener('playing', onPlay);
+    const tryPlay = () => {
+      const p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    };
 
+    tryPlay();
+
+    if (typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          // If video isn't loaded yet, assign src and play
-          if (!el.src || el.src === window.location.href) {
-            el.src = '/assets/about_drone.mp4?v=3';
-            el.load();
-          }
-          const playPromise = el.play();
-          if (playPromise !== undefined) {
-            playPromise.catch(() => {});
-          }
-        } else {
-          el.pause();
-        }
+        if (entry.isIntersecting) tryPlay();
+        else el.pause();
       },
-      { rootMargin: '300px 0px', threshold: 0.05 }
+      { rootMargin: '200px 0px', threshold: 0.05 },
     );
 
     observer.observe(el);
-    return () => {
-      el.removeEventListener('playing', onPlay);
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 
   return (
     <div className="about-drone-video-container">
-      {/* Background Drone Video */}
       <video
         ref={videoRef}
+        src="/assets/about_drone.mp4?v=3"
         autoPlay
         muted
         loop
         playsInline
-        preload="metadata"
-        className={`about-drone-video ${isPlaying ? 'is-ready' : ''}`}
+        preload="auto"
+        className="about-drone-video is-ready"
       />
     </div>
   );

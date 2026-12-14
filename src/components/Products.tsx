@@ -40,7 +40,7 @@ export default function Products() {
   return (
     <section className="section products" id="products">
       {/* Top-right decorative cashew bowl visual */}
-      <div className="products-corner-cashews" aria-hidden="true">
+      <div className="products-corner-cashews" data-parallax="0.06" aria-hidden="true">
         <img
           src="/assets/cashew-bowl-corner.webp"
           alt=""
@@ -74,7 +74,7 @@ export default function Products() {
             const activeOpt = p.options[activeOptIdx];
 
             return (
-              <article key={p.name} className="product-card" data-tilt>
+              <article key={p.name} className="product-card" style={{ ['--i' as string]: cardIdx }} data-tilt>
                 <Link
                   to={`/products/${p.id}`}
                   className="product-image-link"
@@ -159,7 +159,7 @@ export default function Products() {
 
         <div className="products-footer-cta">
           {deliveryNote(settings) && <p className="products-footer-note">{deliveryNote(settings)}</p>}
-          <Link to="/products" className="btn-primary products-view-all">
+          <Link to="/products" className="btn-primary products-view-all" data-magnetic>
             See all products
           </Link>
         </div>

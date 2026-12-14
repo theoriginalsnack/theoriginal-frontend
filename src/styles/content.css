@@ -22,8 +22,8 @@
 .cp-section { padding: 64px 0; }
 .cp-paper { background: var(--paper); }
 .cp-navy { background: var(--navy-deep); color: var(--cream); }
-.cp-navy .cp-h2, .cp-navy .cp-tile-title, .cp-navy .cp-step-title { color: var(--cream); }
-.cp-navy .cp-lead, .cp-navy .cp-prose p, .cp-navy .cp-tile-body, .cp-navy .cp-step-body, .cp-navy .cp-small { color: rgba(250, 247, 241, 0.78); }
+.cp-navy .cp-title, .cp-navy .cp-h2, .cp-navy .cp-tile-title, .cp-navy .cp-step-title { color: var(--cream); }
+.cp-navy .cp-sub, .cp-navy .cp-lead, .cp-navy .cp-prose p, .cp-navy .cp-tile-body, .cp-navy .cp-step-body, .cp-navy .cp-small { color: rgba(250, 247, 241, 0.78); }
 .cp-navy .cp-eyebrow { color: var(--gold); }
 .cp-navy .cp-tile { background: rgba(250, 247, 241, 0.06); border-color: rgba(250, 247, 241, 0.12); }
 
@@ -201,11 +201,4 @@
 /* The hero sits on a dark video: keep the navy fill, add a light edge so the button reads against it. */
 .btn-hero-primary, .btn-hero-ghost { border-color: rgba(250, 247, 241, 0.55); }
 
-/* Scroll reveal for content sections: each block rises in as it enters the viewport. Native scroll-driven
-   animation (no JS, transform/opacity only); browsers without support simply show the content. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .cp-section .cp-wrap > * { animation: cp-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
-  }
-}
-@keyframes cp-rise { from { opacity: 0; transform: translateY(28px); } }
+/* Section scroll reveals are driven cross-browser by ScrollRevealProvider + motion.css (.is-inview). */

@@ -132,6 +132,7 @@ export default function Nav() {
             <button
               type="button"
               className="nav-icon-btn nav-cart-btn"
+              data-cart-target="true"
               aria-label={`Shopping cart${cartCount > 0 ? `, ${cartCount} items` : ''}`}
               onClick={() => {
                 setMenuOpen(false);
@@ -148,6 +149,7 @@ export default function Nav() {
             </button>
           </div>
         </div>
+        <span className="nav-scroll-progress" aria-hidden="true" />
       </header>
 
       {/* Mobile backdrop */}
