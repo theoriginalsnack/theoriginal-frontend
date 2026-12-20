@@ -1,6 +1,6 @@
 # `<KnowYourSizes />` — Editing & Tuning Guide
 
-`<KnowYourSizes />` teaches one clear idea: for the same **450 gm**, a smaller W number means fewer, bigger whole cashews — while **Skinny** and **Splits** are types/cuts with no W number.
+`<KnowYourSizes />` teaches one clear idea: the size number is the count. 180 cashews in one pound (450 gm) is **W180**, 240 is **W240**. **Skinny** and **Splits** are types, with no number.
 
 ## Files
 
@@ -13,12 +13,10 @@
 
 Open `src/config/sizes.config.ts`:
 
-- **`SIZES`**: Edit `count`, `tolerance`, `gramsEach`, `line`, `detail`, `best`, or `file` for any entry.
-  - Entries with `group: 'whole'` (`W180`, `W240`, `W320`) use the `450 gm` canvas tray + count block.
+- **`SIZES`**: Edit `count`, `tolerance`, `gramsEach`, `detail` (`line` for the types), `best`, or `file` for any entry.
+  - Entries with `group: 'whole'` (`W180`, `W240`, `W320`) use the counted canvas tray.
   - Entries with `group: 'type'` (`Skinny`, `Splits`) render their dedicated type visualizers (reveal slider / split halves) with no W number or tray.
-- **`TOTAL_GRAMS`**: Weight displayed above the tray (`450`).
-- **`SLOTH_LINES`**: One-line quip shown per selection.
-- **`KNOW_YOUR_SIZES_COPY`**: Tagline, heading, subline, group labels, captions, alt texts, CTA label (`Shop Now`), `shopUrl` (`/products`), and footnote.
+- **`KNOW_YOUR_SIZES_COPY`**: Heading, subline, group labels, captions, alt texts, CTA label (used until the catalog has the product), `shopUrl` (`/products`), and footnote.
 
 ## 2. Swapping Assets
 
@@ -37,8 +35,7 @@ export const TRAY_CONFIG = {
   scaleMin: 0.94,       // subtle organic size variance
   scaleMax: 1.06,
   staggerBatches: 12,   // number of batched fade-in groups (1 single rAF loop)
-  weightCountMs: 1600,  // 0 -> 450 gm count duration on every scroll entry & Whole Size switch
-  countAnimMs: 1400,    // 0 -> N count block duration synchronized with tray fill & weight
+  countAnimMs: 1400,    // 0 -> N count block duration synchronized with tray fill
   trayEntranceMs: 1400, // total staggered tray fade-in duration
   trayFadeOutMs: 300,   // old tray fade-out duration before swapping
   splitsDriftMs: 900,   // splits halves parting duration

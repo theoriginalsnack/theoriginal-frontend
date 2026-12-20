@@ -4,14 +4,13 @@ import Nav from './Nav';
 import Footer from './Footer';
 import PageLoader from './PageLoader';
 import { useShop } from '../context/ShopContext';
-import { useCatalog, fromOption } from '../data/catalog';
+import { useCatalog } from '../data/catalog';
 import { LAUNCH_OFFER } from '../content/site';
-import { useStoreSettings, taxNote, deliveryNote } from '../data/storeSettings';
-import CardMedia from './CardMedia';
-import { inr } from '../lib/format';
+import { useStoreSettings, deliveryNote } from '../data/storeSettings';
+import ProductCard from './ProductCard';
 import '../styles/product.css';
 
-/** Shop page (website content doc section 3): one card per grade, "From ₹X (350 gm)", View. */
+/** Shop page (website content doc section 3): one ready-to-buy card per grade, with the TO Box below. */
 export default function ProductsPageClient() {
   const { products, isLoading } = useCatalog();
   const { cartCount, openCartDrawer } = useShop();
@@ -37,8 +36,12 @@ export default function ProductsPageClient() {
           <h1 className="shop-hero-title">Shop the original.</h1>
           <p className="shop-hero-lead">Pick a grade. Pick a pack. Done.</p>
           <p className="shop-helper">
-            New here? Smaller W number means a bigger cashew. Need help choosing? <Link to="/cashew-school">Read Cashew School.</Link>
+            New here? Smaller W number means a bigger cashew.
           </p>
+          <div className="cp-ask shop-ask">
+            <span>Need help choosing?</span>
+            <Link to="/cashew-school" className="cp-btn cp-btn-primary">Read Cashew School</Link>
+          </div>
           {LAUNCH_OFFER.live && <p className="shop-offer-strip">{LAUNCH_OFFER.text}</p>}
         </div>
       </section>
@@ -65,47 +68,24 @@ export default function ProductsPageClient() {
           {shown.length === 0 ? (
             <p className="shop-empty">Fresh stock is on its way. Packs will appear here very soon.</p>
           ) : (
-            <div className="shop-grade-grid">
-              {shown.map((p) => {
-                const from = fromOption(p);
-                const soldOut = p.options.length > 0 && p.options.every((o) => !o.inStock);
-                return (
-                  <article key={p.id} className="shop-grade-card" data-tilt>
-                    <Link to={`/products/${p.id}`} className="shop-grade-media" tabIndex={-1} aria-hidden="true">
-                      <CardMedia product={p} />
-                    </Link>
-                    <div className="shop-grade-body">
-                      <h2 className="shop-grade-name">
-                        <Link to={`/products/${p.id}`}>{p.shortName}</Link>
-                      </h2>
-                      {p.hook && <p className="shop-grade-hook">{p.hook}</p>}
-                      {p.cardLine && p.cardLine !== p.hook && <p className="shop-grade-line">{p.cardLine}</p>}
-                      <div className="shop-grade-foot">
-                        {from && (
-                          <span className="shop-grade-price">
-                            From <strong>{inr(from.price)}</strong> <span>({from.size})</span>
-                          </span>
-                        )}
-                        <Link to={`/products/${p.id}`} className="cp-btn cp-btn-primary shop-grade-view">
-                          {soldOut ? 'Back soon' : 'View'}
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+            <div className="pc-grid">
+              {shown.map((p) => <ProductCard key={p.id} product={p} as="h2" />)}
             </div>
           )}
 
-          <div className="cp-banner">
-            <p>TO Box. Pick any 4 packs. Save 10% more.</p>
-            <Link to="/to-box" className="cp-btn cp-btn-primary">Build my TO Box</Link>
+          <div className="pc-box">
+            <div>
+              <h2>Pick any 4. Save 10% more.</h2>
+              <p>Mix grades and sizes in one TO Box.</p>
+            </div>
+            <Link to="/to-box">Build my TO Box</Link>
           </div>
 
-          <p className="shop-calc-link">
-            Not sure how much to buy? <Link to="/pack-calculator">Try the Pack Calculator.</Link>
-          </p>
-          <p className="shop-price-note">{[taxNote(settings), deliveryNote(settings)].filter(Boolean).join(' · ')}</p>
+          <div className="cp-ask shop-ask">
+            <span>Not sure how much to buy?</span>
+            <Link to="/pack-calculator" className="cp-btn cp-btn-primary">Try the Pack Calculator</Link>
+          </div>
+          <p className="shop-price-note">{deliveryNote(settings)}</p>
         </div>
       </section>
 

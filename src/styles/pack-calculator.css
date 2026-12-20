@@ -1,0 +1,143 @@
+/* Pack Calculator (/pack-calculator, and a section on each product page): questions on the left, one answer on the right. */
+.pk {
+  max-width: 1180px;
+  min-height: calc(100svh - var(--nav-h) - var(--announce-h, 0px));
+  margin: 0 auto;
+  padding: 32px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 88px);
+}
+
+.pk-title {
+  font-family: var(--display); font-weight: 600; font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 1.04; letter-spacing: -0.03em; text-wrap: balance;
+}
+
+/* Inside a product page: only as tall as it needs, with a section-sized heading */
+.pk-in { max-width: none; min-height: 0; margin: 0; padding: 0; }
+.pk-in .pk-title { font-size: clamp(1.7rem, 3.2vw, 2.6rem); }
+
+/* Questions */
+.pk-q { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 0; border-top: 1px solid rgba(20, 33, 44, 0.14); }
+.pk-title + .pk-q { margin-top: clamp(24px, 4vw, 44px); }
+.pk-q h3 { font-size: 1.15rem; font-weight: 600; white-space: nowrap; }
+
+.pk-people { display: flex; align-items: center; }
+.pk-people button {
+  width: 48px; height: 48px; border-radius: 50%; background: var(--navy-deep); color: #fff; font-size: 24px; line-height: 1;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.pk-people button:hover:not(:disabled) { background: #946c1e; }
+.pk-people button:active:not(:disabled) { transform: scale(0.92); }
+.pk-people button:disabled { opacity: 0.3; cursor: not-allowed; }
+.pk-people output { min-width: 72px; text-align: center; font-size: 2.2rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.pk-pick { display: flex; background: var(--paper); border-radius: 999px; padding: 4px; }
+.pk-pick button {
+  min-height: 44px; padding: 0 15px; border-radius: 999px; color: var(--navy-deep); font-size: 1rem; font-weight: 600; white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.pk-pick button:hover { color: var(--gold-ink); }
+.pk-pick button[aria-pressed='true'] { background: var(--navy-deep); color: #fff; }
+
+/* Occasions are longer, so they wrap as separate chips under the question */
+.pk-q-chips { display: block; }
+.pk-q-chips .pk-pick { flex-wrap: wrap; gap: 8px; margin-top: 14px; padding: 0; background: none; }
+.pk-q-chips .pk-pick button { flex: none; padding: 0 16px; background: var(--paper); }
+.pk-q-chips .pk-pick button[aria-pressed='true'] { background: var(--navy-deep); }
+.pk button:focus-visible, .pk a:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 2px; border-radius: 999px; }
+
+/* Answer */
+.pk-answer {
+  background: var(--gold); color: var(--navy-deep); border-radius: 32px; padding: clamp(28px, 3.4vw, 44px);
+  container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 4cqi;
+}
+/* Sized from the card itself, so the photo and the big number always share the row */
+.pk-photo { width: min(36cqi, 190px); aspect-ratio: 1; border-radius: 20px; overflow: hidden; background: #fff; box-shadow: 0 12px 24px rgba(20, 33, 44, 0.22); }
+.pk-photo img { display: block; width: 100%; height: 100%; object-fit: cover; animation: pk-bump 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.pk-answer h3 { font-size: 1.15rem; font-weight: 600; }
+.pk-total { font-family: var(--display); font-weight: 600; font-size: min(17.5cqi, 5rem); line-height: 1; letter-spacing: -0.04em; margin: 4px 0 12px; white-space: nowrap; }
+.pk-packs { font-size: 1.1rem; line-height: 1.45; }
+.pk-packs b { font-weight: 600; }
+.pk-packs span { display: inline-block; white-space: pre; }
+.pk-protein { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 4cqi; margin-top: clamp(18px, 2.2vw, 28px); padding: 14px 0; border-block: 1px solid rgba(20, 33, 44, 0.25); line-height: 1.35; }
+.pk-protein b { display: block; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Full label, opened on request */
+.pk-facts { grid-column: 1 / -1; border-bottom: 1px solid rgba(20, 33, 44, 0.25); }
+.pk-facts summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-weight: 600; cursor: pointer; list-style: none; }
+.pk-facts summary::-webkit-details-marker { display: none; }
+.pk-facts summary::after { content: ''; width: 9px; height: 9px; margin: -4px 6px 0 12px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.2s ease; }
+.pk-facts[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.pk-facts summary:focus-visible { outline: 3px solid var(--navy-deep); outline-offset: 2px; border-radius: 8px; }
+.pk-facts table { width: 100%; margin-bottom: 14px; border-collapse: collapse; font-size: 0.95rem; line-height: 1.3; }
+.pk-facts th, .pk-facts td { padding: 7px 0; text-align: right; vertical-align: bottom; font-variant-numeric: tabular-nums; }
+.pk-facts th:first-child { text-align: left; font-weight: 500; }
+.pk-facts thead th { padding: 0 0 8px 12px; font-size: 0.82rem; font-weight: 600; }
+.pk-facts thead th:first-child { padding-left: 0; }
+.pk-facts thead span { white-space: nowrap; }
+.pk:has(.pk-facts[open]) { align-items: start; }
+.pk-facts tbody tr { border-top: 1px solid rgba(20, 33, 44, 0.16); }
+.pk-facts td { white-space: nowrap; font-weight: 600; }
+.pk-buy { grid-column: 1 / -1; margin-top: clamp(20px, 2.6vw, 32px); }
+.pk-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 14px; }
+.pk-price > b { font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pk-btn {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 58px; padding: 0 20px; border-radius: 999px;
+  background: var(--navy-deep); color: #fff; font-size: 1.12rem; font-weight: 600; transition: background 0.2s ease, color 0.2s ease;
+}
+.pk-btn:hover:not(:disabled) { background: var(--cream); color: var(--navy-deep); }
+.pk-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.pk .pk-btn:focus-visible { outline-color: var(--navy-deep); }
+
+.pk-fine { margin-top: 18px; font-size: 0.92rem; line-height: 1.5; color: rgba(20, 33, 44, 0.7); }
+
+/* The answer gives a small nudge when it changes */
+.pk-bump { display: inline-block; animation: pk-bump 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes pk-bump { from { transform: translateY(0.18em); opacity: 0.35; } }
+
+/* Small laptops: options go under their question */
+@media (max-width: 1200px) and (min-width: 861px) {
+  .pk-q { flex-wrap: wrap; padding: 16px 0; }
+}
+
+@media (max-width: 860px) {
+  .pk { grid-template-columns: minmax(0, 560px); justify-content: center; align-content: center; gap: 18px; padding: 20px 16px 28px; }
+  .pk-in { padding: 0; }
+  .pk-title { font-size: clamp(1.7rem, 7.4vw, 2.6rem); }
+  .pk-title + .pk-q { margin-top: 16px; }
+  .pk-q { padding: 12px 0; }
+  .pk-answer { border-radius: 24px; padding: 20px; }
+  .pk-total { margin: 0 0 6px; }
+  .pk-packs { font-size: 1rem; }
+  .pk-buy { margin-top: 14px; }
+  .pk-price { margin-bottom: 10px; }
+  .pk-btn { min-height: 54px; }
+  .pk-fine { margin-top: 12px; }
+}
+
+/* Phones: option rows take the full width under their question */
+@media (max-width: 520px) {
+  .pk-q-wide { display: block; }
+  .pk-pick { margin-top: 8px; }
+  .pk-pick button { flex: 1 1 0; padding: 0 4px; }
+  .pk-q-chips .pk-pick { margin-top: 8px; }
+  .pk-q-chips .pk-pick button { flex: 1 1 auto; padding: 0 14px; }
+}
+@media (max-width: 420px) {
+  .pk-q { gap: 12px; }
+  .pk-people output { min-width: 60px; }
+}
+@media (max-width: 370px) {
+  .pk-q { gap: 8px; }
+  .pk-q h3 { font-size: 1.05rem; }
+  .pk-people button { width: 44px; height: 44px; }
+  .pk-people output { min-width: 44px; font-size: 1.9rem; }
+  .pk-pick button { font-size: 0.88rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-bump, .pk-photo img { animation: none; }
+  .pk-facts summary::after { transition: none; }
+}

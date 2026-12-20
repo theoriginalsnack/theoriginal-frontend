@@ -1,0 +1,480 @@
+/* Native Vertical Scroll 3D Gallery for /cashew-school.
+   All 8 uniform full-viewport sections flow naturally downward over a sticky
+   full-screen transparent Three.js WebGL camera panning in 1:1 vertical sync. */
+
+.cf-page {
+  position: relative;
+  padding-top: calc(var(--nav-h, 68px) + var(--announce-h, 0px));
+  background: var(--navy-deep, #14212c);
+  overflow-x: clip;
+  font-family: var(--sans);
+}
+
+.cf-track {
+  position: relative;
+  /* 8 full-viewport chapters + 2 more screens for packing the pouch (FILM_SHARE in CashewFilm3D.tsx) */
+  height: calc(10 * (100svh - var(--nav-h, 68px) - var(--announce-h, 0px)));
+  min-height: 5400px;
+}
+
+/* Full-viewport sticky 3D canvas + anchored crossfading panels */
+.cf-sticky {
+  position: sticky;
+  top: calc(var(--nav-h, 68px) + var(--announce-h, 0px));
+  width: 100%;
+  height: calc(100svh - var(--nav-h, 68px) - var(--announce-h, 0px));
+  min-height: 540px;
+  overflow: hidden;
+  --cf-ink: var(--navy-deep, #14212c);
+  --cf-ink-muted: rgba(20, 33, 44, 0.74);
+  --cf-accent: var(--gold-ink, #85601a);
+  --cf-pill-bg: rgba(250, 247, 241, 0.86);
+  --cf-pill-border: rgba(20, 33, 44, 0.14);
+  z-index: 1;
+  transition: color 0.35s ease;
+}
+
+.cf-sticky[data-tone='dark'] {
+  --cf-ink: var(--cream, #faf7f1);
+  --cf-ink-muted: rgba(250, 247, 241, 0.8);
+  --cf-accent: #f2d88a;
+  --cf-pill-bg: rgba(20, 33, 44, 0.82);
+  --cf-pill-border: rgba(242, 216, 138, 0.34);
+}
+
+/* Full-bleed transparent WebGL 3D canvas above watermarks */
+.cf-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cf-fallback-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 2;
+}
+
+/* Top minimal floating counter */
+.cf-hud-top {
+  position: absolute;
+  top: clamp(16px, 2.6svh, 28px);
+  left: clamp(16px, 3.5vw, 44px);
+  right: clamp(16px, 3.5vw, 44px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.cf-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--cf-pill-bg);
+  border: 1px solid var(--cf-pill-border);
+  backdrop-filter: blur(10px);
+  color: var(--cf-ink);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cf-counter strong {
+  color: var(--cf-accent);
+  font-weight: 700;
+}
+
+/* ── Anchored Crossfading Panels Inside the Sticky Viewport (ZERO text overlap while scrolling!) ── */
+.cf-stage-panels {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.cf-panel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: clamp(68px, 9svh, 96px) clamp(24px, 5vw, 84px) clamp(28px, 4.5svh, 48px);
+  opacity: 0;
+  transform: translateY(14px);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.38s ease,
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.38s;
+}
+
+.cf-panel[data-active='true'] {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  transition:
+    opacity 0.42s ease,
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.cf-panel[data-active='true'] .cf-panel-copy {
+  pointer-events: auto;
+}
+
+/* Desktop Alternating Left / Right Editorial Framing (zero overlap with 3D subject!) */
+@media (min-width: 901px) {
+  .cf-panel[data-align='left'] {
+    justify-content: center;
+    align-items: flex-start;
+    padding-left: clamp(44px, 7vw, 116px);
+    padding-right: clamp(44px, 7vw, 116px);
+  }
+
+  .cf-panel[data-align='right'] {
+    justify-content: center;
+    align-items: flex-end;
+    padding-left: clamp(44px, 7vw, 116px);
+    padding-right: clamp(44px, 7vw, 116px);
+  }
+
+  .cf-panel[data-align='left'] .cf-panel-copy,
+  .cf-panel[data-align='right'] .cf-panel-copy {
+    max-width: min(440px, 39vw);
+    text-align: left;
+  }
+
+  .cf-panel[data-align='left'] .cf-panel-desc,
+  .cf-panel[data-align='right'] .cf-panel-desc {
+    margin: 0;
+  }
+
+  .cf-panel[data-align='left'] .cf-cta-row,
+  .cf-panel[data-align='right'] .cf-cta-row {
+    justify-content: flex-start;
+  }
+
+  .cf-panel[data-align='center'] {
+    justify-content: flex-end;
+    align-items: center;
+  }
+}
+
+.cf-panel[data-panel-tone='light'] {
+  --panel-ink: var(--navy-deep, #14212c);
+  --panel-muted: rgba(20, 33, 44, 0.76);
+  --panel-accent: var(--gold-ink, #85601a);
+  --panel-card-bg: rgba(250, 247, 241, 0.82);
+  --panel-card-border: rgba(20, 33, 44, 0.13);
+}
+
+.cf-panel[data-panel-tone='dark'] {
+  --panel-ink: var(--cream, #faf7f1);
+  --panel-muted: rgba(250, 247, 241, 0.82);
+  --panel-accent: #f2d88a;
+  --panel-card-bg: rgba(20, 33, 44, 0.76);
+  --panel-card-border: rgba(242, 216, 138, 0.3);
+}
+
+/* ── Panel 7 (Grading): 4 Individual Per-Block Size Labels Aligned Directly Under Each 3D Cluster ── */
+.cf-grade-labels {
+  width: 100%;
+  max-width: 960px;
+  margin-bottom: clamp(18px, 3svh, 30px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 24px);
+}
+
+.cf-grade-block {
+  text-align: center;
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: rgba(250, 247, 241, 0.84);
+  border: 1px solid rgba(20, 33, 44, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.cf-grade-code {
+  display: block;
+  font-family: var(--display);
+  font-size: clamp(1rem, 1.8vw, 1.32rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--navy-deep, #14212c);
+  line-height: 1.15;
+}
+
+.cf-grade-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(11.5px, 1.1vw, 13px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gold-ink, #85601a);
+}
+
+.cf-grade-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: rgba(20, 33, 44, 0.65);
+}
+
+/* ── Uniform Editorial Footer Block on Every Single Section ── */
+.cf-panel-copy {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 640px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.cf-panel-eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--panel-accent);
+}
+
+.cf-panel-title {
+  margin: 0 0 10px;
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+  font-size: clamp(1.75rem, 3.4vw, 2.85rem);
+  color: var(--panel-ink);
+}
+
+.cf-panel-desc {
+  margin: 0 auto;
+  font-size: clamp(0.98rem, 1.3vw, 1.08rem);
+  line-height: 1.56;
+  color: var(--panel-muted);
+  max-width: 50ch;
+}
+
+.cf-scroll-hint {
+  margin: 14px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--panel-accent);
+}
+
+.cf-scroll-arrow {
+  display: inline-block;
+  animation: cfScrollDown 2s ease-in-out infinite;
+}
+
+@keyframes cfScrollDown {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+
+/* Panel 8 Finale CTAs */
+.cf-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.cf-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #f2d88a;
+  color: var(--navy-deep, #14212c);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid #f2d88a;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.cf-btn-primary:hover {
+  background: var(--cream, #faf7f1);
+  border-color: var(--cream, #faf7f1);
+  transform: translateY(-1px);
+}
+
+.cf-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: rgba(20, 33, 44, 0.6);
+  color: var(--cream, #faf7f1);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid rgba(250, 247, 241, 0.34);
+  backdrop-filter: blur(8px);
+  transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.cf-btn-ghost:hover {
+  border-color: #f2d88a;
+  color: #f2d88a;
+  transform: translateY(-1px);
+}
+
+/* Light chapters: the see-through button needs a solid ground */
+[data-panel-tone='light'] .cf-btn-ghost {
+  background: var(--navy-deep, #14212c);
+  border-color: var(--navy-deep, #14212c);
+}
+
+[data-panel-tone='light'] .cf-btn-primary:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+/* ── Reduced-Motion Static Editorial Stack ── */
+.cf-static-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cf-static-section {
+  padding: clamp(48px, 6vw, 84px) clamp(16px, 4vw, 36px);
+  background: var(--cream);
+  color: var(--navy-deep);
+}
+
+.cf-static-section[data-panel-tone='dark'] {
+  background: var(--navy-deep);
+  color: var(--cream);
+}
+
+.cf-static-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+  text-align: center;
+}
+
+.cf-static-img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 18px;
+}
+
+/* ── Mobile Responsive (Anchored Bottom Card, ZERO Overlap During Scroll!) ── */
+@media (max-width: 900px) {
+  .cf-hud-top {
+    top: 12px;
+    left: 14px;
+    right: 14px;
+  }
+
+  .cf-counter {
+    font-size: 10.5px;
+    padding: 5px 10px;
+  }
+
+  .cf-panel {
+    padding: 58px 14px 18px;
+  }
+
+  .cf-panel-copy {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--panel-card-bg);
+    border: 1px solid var(--panel-card-border);
+    backdrop-filter: blur(12px);
+    text-align: left;
+  }
+
+  .cf-panel-eyebrow {
+    font-size: 11px;
+    margin-bottom: 5px;
+  }
+
+  .cf-panel-title {
+    font-size: clamp(1.35rem, 5.8vw, 1.9rem);
+    margin-bottom: 6px;
+  }
+
+  .cf-panel-desc {
+    font-size: 15.5px;
+    line-height: 1.44;
+    margin: 0;
+  }
+
+  .cf-scroll-hint {
+    margin-top: 10px;
+    font-size: 11px;
+  }
+
+  .cf-grade-labels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .cf-grade-block {
+    padding: 7px 6px;
+  }
+
+  .cf-grade-note {
+    display: none;
+  }
+
+  .cf-cta-row {
+    justify-content: flex-start;
+    margin-top: 12px;
+    gap: 8px;
+  }
+
+  .cf-btn-primary,
+  .cf-btn-ghost {
+    min-height: 44px;
+    padding: 0 15px;
+    font-size: 13.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-scroll-arrow {
+    animation: none;
+  }
+}

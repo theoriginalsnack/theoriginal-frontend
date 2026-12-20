@@ -1,0 +1,800 @@
+/* About Us page — editorial layout & Chennuru family portrait reveal.
+   Uses strictly the site design tokens from index.css (:root). */
+
+.ab-page {
+  overflow-x: clip;
+}
+
+/* ── Shared calm editorial entrance primitives (transform + opacity only) ── */
+.ab-rise {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+    transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
+}
+
+.ab-scale-in {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.968);
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
+}
+
+.is-inview .ab-rise,
+.is-inview .ab-scale-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* ── Hero (Drone video first, deep navy) ── */
+.ab-hero {
+  position: relative;
+  background:
+    radial-gradient(ellipse 68% 52% at 50% 34%, rgba(201, 164, 85, 0.12) 0%, transparent 72%),
+    var(--navy-deep);
+  color: var(--cream);
+  padding: clamp(24px, 3.8vw, 40px) 0 clamp(56px, 7vw, 88px);
+}
+
+.ab-hero-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: clamp(18px, 2.6vw, 26px);
+}
+
+.ab-kicker-line {
+  width: clamp(28px, 5vw, 56px);
+  height: 1px;
+  background: rgba(201, 164, 85, 0.45);
+}
+
+.ab-kicker-text {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.ab-drone-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-width: 680px;
+  margin: 0 auto clamp(24px, 3.2vw, 34px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0d161e;
+  border: 1px solid rgba(201, 164, 85, 0.36);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.36),
+    0 0 0 6px rgba(201, 164, 85, 0.05);
+}
+
+.ab-drone-frame .about-drone-video-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.ab-drone-frame .about-drone-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ab-hero-copy {
+  max-width: 680px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.ab-hero-title {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  font-size: clamp(2.25rem, 5.4vw, 3.8rem);
+  margin: 0 0 14px;
+  color: var(--cream);
+}
+
+.ab-hero-poetic {
+  font-size: clamp(1.06rem, 1.9vw, 1.24rem);
+  font-weight: 500;
+  line-height: 1.48;
+  color: #f2d88a;
+  margin: 0 auto 10px;
+  max-width: 60ch;
+  text-wrap: balance;
+}
+
+.ab-hero-sub {
+  font-size: clamp(0.98rem, 1.45vw, 1.06rem);
+  line-height: 1.62;
+  color: rgba(250, 247, 241, 0.76);
+  margin: 0 auto;
+  max-width: 54ch;
+  text-wrap: balance;
+}
+
+.ab-hero-marks {
+  list-style: none;
+  padding: 24px 0 0;
+  margin: 28px auto 0;
+  max-width: 620px;
+  border-top: 1px solid rgba(201, 164, 85, 0.2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 26px;
+}
+
+.ab-hero-marks li {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(250, 247, 241, 0.68);
+  position: relative;
+}
+
+.ab-hero-marks li:not(:last-child)::after {
+  content: '·';
+  position: absolute;
+  right: -16px;
+  color: var(--gold);
+}
+
+/* ── Who we are (Chennuru family reveal) ── */
+.ab-family {
+  background: var(--cream);
+  color: var(--navy-deep);
+  padding: clamp(64px, 8vw, 108px) 0;
+}
+
+.ab-family-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  gap: clamp(32px, 5.5vw, 76px);
+  align-items: center;
+}
+
+.ab-reveal-col {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.ab-reveal-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 840 / 860;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid rgba(20, 33, 44, 0.14);
+  box-shadow: 0 20px 52px rgba(20, 33, 44, 0.12);
+  user-select: none;
+  cursor: none;
+  touch-action: pan-y;
+}
+
+.ab-reveal-stage:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.ab-reveal-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+/* Real photo sits behind visually; revealed seamlessly through a feathered cursor lens */
+.ab-reveal-layer-real {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(
+    circle var(--lens-r, 0px) at var(--lens-x, 50%) var(--lens-y, 50%),
+    #000 0%,
+    #000 68%,
+    rgba(0, 0, 0, 0.45) 86%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    circle var(--lens-r, 0px) at var(--lens-x, 50%) var(--lens-y, 50%),
+    #000 0%,
+    #000 68%,
+    rgba(0, 0, 0, 0.45) 86%,
+    transparent 100%
+  );
+  will-change: mask-image, -webkit-mask-image;
+}
+
+/* Delicate gold lens ring tracking the cursor while hovering */
+.ab-reveal-ring {
+  position: absolute;
+  left: var(--lens-x, 50%);
+  top: var(--lens-y, 50%);
+  width: calc(var(--lens-r, 0px) * 1.62);
+  height: calc(var(--lens-r, 0px) * 1.62);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid rgba(242, 216, 138, 0.72);
+  box-shadow: 0 0 24px rgba(201, 164, 85, 0.25);
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.ab-reveal-stage.is-hovering .ab-reveal-ring {
+  opacity: 1;
+}
+
+.ab-reveal-stage.is-full .ab-reveal-ring {
+  opacity: 0;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .ab-reveal-stage {
+    cursor: pointer;
+  }
+}
+
+/* Right column: minimal story copy */
+.ab-story-col {
+  max-width: 54ch;
+}
+
+.ab-story-heading {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  margin: 0 0 22px;
+  color: var(--navy-deep);
+}
+
+.ab-story-body {
+  font-size: clamp(1rem, 1.5vw, 1.08rem);
+  line-height: 1.72;
+  color: rgba(20, 33, 44, 0.84);
+  margin: 0 0 16px;
+}
+
+.ab-story-quote {
+  margin: 26px 0 24px;
+  padding: 4px 0 4px 20px;
+  border-left: 2px solid var(--gold);
+  font-size: clamp(1.06rem, 1.75vw, 1.2rem);
+  font-weight: 500;
+  line-height: 1.58;
+  color: var(--navy-deep);
+}
+
+.ab-story-sig {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--gold-ink);
+}
+
+/* ── Our standard (Paper band, typographic hairline pillars) ── */
+.ab-standard {
+  background: var(--paper);
+  color: var(--navy-deep);
+  padding: clamp(60px, 7.5vw, 96px) 0;
+}
+
+.ab-standard-head {
+  max-width: 60ch;
+}
+
+.ab-pillars {
+  list-style: none;
+  padding: 0;
+  margin: clamp(32px, 4.5vw, 52px) 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(24px, 3.5vw, 44px);
+}
+
+.ab-pillar {
+  position: relative;
+  border-top: 1px solid rgba(20, 33, 44, 0.14);
+  padding-top: 22px;
+}
+
+.ab-pillar-num {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--display);
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-ink);
+  margin-bottom: 12px;
+}
+
+.ab-odo-window {
+  display: inline-block;
+  height: 1.08em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.ab-odo-reel {
+  display: flex;
+  flex-direction: column;
+  height: 1.08em;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ab-odo-digit {
+  display: block;
+  height: 1.08em;
+  line-height: 1.08;
+  flex: 0 0 1.08em;
+}
+
+.ab-odo-suffix {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.6s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ab-pillars.is-inview .ab-odo-suffix {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ab-pillar-title {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: 1.16rem;
+  font-weight: 600;
+  color: var(--navy-deep);
+}
+
+.ab-pillar-body {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: rgba(20, 33, 44, 0.78);
+}
+
+/* ── Our Brand Mascot — The Sloth of THE ORIGINAL (Deep navy editorial split) ── */
+.ab-mascot {
+  position: relative;
+  background:
+    radial-gradient(ellipse 52% 64% at 74% 52%, rgba(242, 216, 138, 0.1) 0%, transparent 70%),
+    linear-gradient(180deg, #1b2b39 0%, #253746 48%, #1a2936 100%);
+  color: var(--cream);
+  padding: clamp(64px, 8vw, 108px) 0;
+  overflow: hidden;
+}
+
+.ab-mascot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  gap: clamp(32px, 5.5vw, 76px);
+  align-items: center;
+}
+
+.ab-mascot-copy {
+  max-width: 62ch;
+}
+
+.ab-mascot .cp-eyebrow {
+  color: #f2d88a;
+  letter-spacing: 0.18em;
+}
+
+.ab-mascot-title {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
+  font-size: clamp(1.95rem, 4vw, 2.95rem);
+  margin: 0 0 18px;
+  color: var(--cream);
+}
+
+.ab-mascot-intro {
+  margin: 0 0 clamp(28px, 4vw, 40px);
+  font-size: clamp(1.04rem, 1.55vw, 1.14rem);
+  line-height: 1.68;
+  color: rgba(250, 247, 241, 0.86);
+  max-width: 54ch;
+}
+
+.ab-mascot-points {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(22px, 3.2vw, 38px);
+}
+
+.ab-mascot-point {
+  border-top: 1px solid rgba(242, 216, 138, 0.28);
+  padding-top: 18px;
+}
+
+.ab-mascot-subhead {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  font-size: clamp(1.12rem, 1.75vw, 1.3rem);
+  margin: 0 0 10px;
+  color: #f2d88a;
+}
+
+.ab-mascot-body {
+  margin: 0;
+  font-size: 0.99rem;
+  line-height: 1.68;
+  color: rgba(250, 247, 241, 0.8);
+}
+
+.ab-mascot-closing {
+  margin: clamp(28px, 4vw, 38px) 0 0;
+  padding-left: 18px;
+  border-left: 2px solid #f2d88a;
+  font-family: var(--display);
+  font-size: clamp(1.08rem, 1.8vw, 1.28rem);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--cream);
+}
+
+.ab-mascot-visual {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.ab-mascot-stage {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+}
+
+.ab-mascot-pixel {
+  /* Feather the flat #253746 background softly into the navy band so there is no visible box */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
+  mask-composite: intersect;
+  animation: abSlothBreathe 6.5s ease-in-out infinite;
+}
+
+@keyframes abSlothBreathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+/* ── Section 5: From Palasa To You (Editorial Split Band) ── */
+.ab-split {
+  padding: clamp(64px, 8vw, 108px) 0;
+  color: var(--navy-deep);
+}
+
+.ab-split-pack {
+  background: var(--cream);
+}
+
+/* ── Section 6: At Your Doorstep (Centered Cinematic Video + Text Below — mirrors Hero) ── */
+.ab-doorstep {
+  background: var(--paper);
+  color: var(--navy-deep);
+  padding: clamp(64px, 8vw, 108px) 0;
+}
+
+.ab-doorstep-stack {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ab-doorstep-media {
+  width: 100%;
+  margin-bottom: clamp(28px, 4vw, 40px);
+}
+
+.ab-doorstep-note {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: rgba(20, 33, 44, 0.52);
+  text-align: center;
+}
+
+.ab-doorstep-copy {
+  max-width: 58ch;
+  margin: 0 auto;
+}
+
+.ab-doorstep-body {
+  margin: 0 auto;
+  font-size: clamp(1.02rem, 1.55vw, 1.12rem);
+  line-height: 1.7;
+  color: rgba(20, 33, 44, 0.8);
+  max-width: 48ch;
+  text-wrap: balance;
+}
+
+.ab-doorstep-action {
+  margin-top: 26px;
+}
+
+.ab-split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(32px, 5.5vw, 76px);
+  align-items: center;
+}
+
+.ab-split-copy {
+  max-width: 52ch;
+}
+
+.ab-split-title {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
+  font-size: clamp(1.95rem, 4vw, 2.95rem);
+  margin: 0 0 18px;
+  color: var(--navy-deep);
+}
+
+.ab-split-body {
+  margin: 0;
+  font-size: clamp(1.02rem, 1.5vw, 1.1rem);
+  line-height: 1.72;
+  color: rgba(20, 33, 44, 0.82);
+}
+
+.ab-split-closing {
+  margin: 24px 0 0;
+  padding: 4px 0 4px 18px;
+  border-left: 2px solid var(--gold);
+  font-family: var(--display);
+  font-size: clamp(1.06rem, 1.7vw, 1.22rem);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--navy-deep);
+}
+
+.ab-split-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: rgba(20, 33, 44, 0.54);
+}
+
+.ab-split-action {
+  margin-top: 26px;
+}
+
+.ab-btn-shop:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.ab-btn-shop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--navy-deep);
+  color: var(--cream);
+  border: 1px solid var(--navy-deep);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.ab-btn-shop:hover {
+  background: #253746;
+  border-color: var(--gold);
+  color: #f2d88a;
+  transform: translateY(-1px);
+}
+
+.ab-split-media {
+  width: 100%;
+}
+
+.ab-media-frame {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(20, 33, 44, 0.12);
+  box-shadow: 0 22px 54px rgba(20, 33, 44, 0.14);
+}
+
+.ab-media-frame-dark {
+  background: #07080a;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.ab-media-frame-video {
+  background: #14212c;
+}
+
+.ab-media-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .ab-family-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .ab-reveal-col {
+    max-width: 440px;
+  }
+
+  .ab-story-col {
+    max-width: 100%;
+  }
+
+  .ab-pillars {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .ab-mascot-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .ab-mascot-visual {
+    order: -1;
+  }
+
+  .ab-mascot-stage {
+    max-width: 280px;
+  }
+
+  .ab-mascot-points {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .ab-split-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .ab-split-copy {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .ab-hero {
+    padding: 20px 0 48px;
+  }
+
+  .ab-drone-frame {
+    border-radius: 14px;
+    margin-bottom: 24px;
+  }
+
+  .ab-hero-sub {
+    font-size: 16px;
+  }
+
+  .ab-hero-marks {
+    gap: 8px 18px;
+    padding-top: 18px;
+    margin-top: 22px;
+  }
+
+  .ab-hero-marks li:not(:last-child)::after {
+    display: none;
+  }
+
+  .ab-reveal-stage {
+    border-radius: 16px;
+  }
+
+  .ab-story-body,
+  .ab-pillar-body,
+  .ab-mascot-body,
+  .ab-split-body,
+  .ab-doorstep-body {
+    font-size: 16px;
+  }
+
+  .ab-media-frame {
+    border-radius: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-rise,
+  .ab-scale-in,
+  .ab-reveal-ring,
+  .ab-btn-shop,
+  .ab-odo-reel,
+  .ab-odo-suffix {
+    transition: none !important;
+  }
+
+  .ab-mascot-pixel {
+    animation: none !important;
+  }
+
+  .ab-rise,
+  .ab-scale-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  .ab-odo-suffix {
+    opacity: 1;
+    transform: none;
+  }
+
+  .ab-reveal-layer-real {
+    -webkit-mask-image: none;
+    mask-image: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .ab-reveal-stage.is-hovering .ab-reveal-layer-real,
+  .ab-reveal-stage.is-full .ab-reveal-layer-real {
+    opacity: 1;
+  }
+
+  .ab-reveal-ring {
+    display: none;
+  }
+}

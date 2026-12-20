@@ -1,13 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   <KnowYourSizes /> — Strict 2-color (#253746 + #F2D88A), Poppins-only
-   - Max 2 UI text sizes (--kys-size-lg & --kys-size-body); stage uses cqw.
-   - No gradients except the soft radial gold glow behind the 450 gm display.
-   - Black shadows (20-30% opacity) used ONLY under cashews.
-   - Slow, soft motion: cubic-bezier(0.22, 1, 0.36, 1), transform & opacity only.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* <KnowYourSizes />: navy + gold. Left, a pound of cashews being counted. Right, "180 cashews = W180". */
 
 .kys-section {
-  --kys-bg: #253746;
+  --kys-bg: var(--navy-deep, #14212c);
   --kys-gold: #f2d88a;
   --kys-gold-88: rgba(242, 216, 138, 0.88);
   --kys-gold-72: rgba(242, 216, 138, 0.72);
@@ -15,7 +9,7 @@
   --kys-gold-32: rgba(242, 216, 138, 0.32);
   --kys-gold-14: rgba(242, 216, 138, 0.14);
   --kys-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --kys-font: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  --kys-font: var(--sans, 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif);
 
   /* Strictly 2 UI text sizes across the section (stage internals use cqw) */
   --kys-size-lg: clamp(1.5rem, 2.4vw, 2rem);
@@ -27,8 +21,8 @@
   font-family: var(--kys-font);
   overflow-x: clip;
   scroll-margin-top: var(--nav-h, 68px);
-  padding-top: calc(56px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  padding-top: calc(72px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   -webkit-font-smoothing: antialiased;
@@ -92,66 +86,29 @@
 }
 
 /* ── Header copy ── */
-.kys-header {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.kys-tagline {
-  margin: 0;
-  font-family: var(--kys-font);
-  font-size: var(--kys-size-body);
-  font-weight: 300;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--kys-gold-72);
-}
-
 .kys-heading {
   margin: 0;
-  font-family: var(--kys-font);
-  font-size: var(--kys-size-lg);
+  font-family: var(--display);
+  font-size: clamp(2.1rem, 4vw, 3.4rem);
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--kys-gold);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
 .kys-subline {
   margin: 0;
-  font-family: var(--kys-font);
-  font-size: var(--kys-size-body);
-  font-weight: 300;
-  line-height: 1.6;
+  max-width: 46ch;
+  font-size: 1.1rem;
+  font-weight: 400;
+  line-height: 1.55;
   color: var(--kys-gold-88);
-}
-
-/* ── Two labeled toggle groups (both fully visible without scrolling on mobile) ── */
-.kys-toggles {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 18px 28px;
-}
-
-.kys-toggle-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  text-wrap: pretty;
 }
 
 .kys-group-label {
   margin: 0;
-  font-family: var(--kys-font);
   font-size: var(--kys-size-body);
-  font-weight: 300;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--kys-gold-72);
+  color: var(--kys-gold-88);
 }
 
 .kys-pill-row {
@@ -200,6 +157,28 @@
   color: var(--kys-bg);
 }
 
+/* ── The three sizes: "180 cashews = W180", each with its cashew in real proportion ── */
+.kys-sizes { width: 100%; display: grid; gap: 10px; }
+.kys-size {
+  display: grid; grid-template-columns: 58px minmax(0, 1fr) auto minmax(86px, auto); align-items: center; gap: 12px;
+  width: 100%; min-height: 84px; padding: 10px 20px 10px 12px; border: 1px solid var(--kys-gold-32); border-radius: 18px;
+  background: transparent; color: var(--kys-gold); font: inherit; text-align: left; cursor: pointer;
+  transition: background-color 300ms var(--kys-ease), border-color 300ms var(--kys-ease), color 300ms var(--kys-ease);
+}
+.kys-size:hover { border-color: var(--kys-gold); background: var(--kys-gold-14); }
+.kys-size[aria-pressed='true'] { background: var(--kys-gold); border-color: var(--kys-gold); color: var(--kys-bg); }
+.kys-size-pic { display: flex; align-items: center; justify-content: center; height: 62px; }
+.kys-size-pic img { display: block; width: auto; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3)); }
+.kys-size[aria-pressed='true'] .kys-size-pic { background: var(--kys-bg); border-radius: 14px; }
+.kys-size-count b { display: block; font-size: 1.2rem; font-weight: 600; line-height: 1.2; }
+.kys-size-count small { font-size: 0.95rem; opacity: 0.85; }
+.kys-size-eq { font-size: 1.5rem; opacity: 0.7; }
+.kys-size-name { font-family: var(--display); font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em; text-align: right; }
+.kys-rule { margin: 0; text-wrap: balance; font-size: 1.05rem; font-weight: 600; }
+.kys-others { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; }
+.kys-weight-digits small { font-size: 0.5em; font-weight: 500; letter-spacing: 0; }
+.kys-weight-label { font-size: max(4cqw, 14px); line-height: 1; color: var(--kys-gold-88); }
+
 /* ── The 4:5 Stage (100% percentage internal layout, cqw text) ── */
 .kys-stage {
   position: relative;
@@ -240,8 +219,10 @@
   width: 80%;
   height: 13.5%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1.2cqw;
   pointer-events: none;
   opacity: 1;
   transition: opacity 300ms var(--kys-ease);
@@ -251,35 +232,13 @@
   opacity: 0.15;
 }
 
-/* Only gradient permitted in the section: soft gold radial glow behind the 450 gm readout */
-.kys-weight-glow {
-  position: absolute;
-  width: 68%;
-  height: 135%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(242, 216, 138, 0.22) 0%,
-    rgba(242, 216, 138, 0.08) 42%,
-    rgba(242, 216, 138, 0) 72%
-  );
-  opacity: 1;
-  transition: opacity 700ms var(--kys-ease);
-  pointer-events: none;
-}
-
-.kys-weight-wrap.is-counting .kys-weight-glow {
-  opacity: 0.45;
-}
-
 .kys-weight-digits {
-  position: relative;
-  font-family: var(--kys-font);
-  font-size: 9cqw;
+  font-family: var(--display);
+  font-size: 10.5cqw;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.08em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--kys-gold);
   white-space: nowrap;
 }
 
@@ -548,102 +507,18 @@
   pointer-events: none;
 }
 
-/* ── Count Block (fixed reserved min-height so switching Whole <-> Type has 0px layout jump) ── */
-.kys-count-slot {
-  width: 100%;
-  min-height: 78px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  opacity: 1;
-  transition: opacity 300ms var(--kys-ease);
-}
-
-.kys-count-slot.is-fading-out {
-  opacity: 0.15;
-}
-
-.kys-count-figure-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 10px;
-}
-
-.kys-count-number {
-  font-family: var(--kys-font);
-  font-size: var(--kys-size-lg);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--kys-gold);
-}
-
-.kys-count-tol {
-  font-family: var(--kys-font);
-  font-size: var(--kys-size-body);
-  font-weight: 300;
-  color: var(--kys-gold-72);
-  font-variant-numeric: tabular-nums;
-}
-
-.kys-count-label {
-  margin: 0;
-  font-family: var(--kys-font);
-  font-size: var(--kys-size-body);
-  font-weight: 300;
-  letter-spacing: 0.04em;
-  color: var(--kys-gold-88);
-}
-
-.kys-type-note {
-  margin: 0;
-  padding: 6px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--kys-gold-32);
-  font-family: var(--kys-font);
-  font-size: var(--kys-size-body);
-  font-weight: 300;
-  letter-spacing: 0.04em;
-  color: var(--kys-gold-88);
-  animation: kys-soft-fade 300ms var(--kys-ease) forwards;
-}
-
-/* ── Sloth quip line (Poppins Light, gold, fixed min-height for 0px jump) ── */
-.kys-sloth-line {
-  margin: 0;
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--kys-font);
-  font-size: var(--kys-size-body);
-  font-weight: 300;
-  line-height: 1.55;
-  letter-spacing: 0.02em;
-  color: var(--kys-gold-88);
-  animation: kys-soft-fade 350ms var(--kys-ease) forwards;
-}
-
 /* ── Text Card (reserved min-height, 300ms crossfade, aria-live="polite") ── */
 .kys-card {
   width: 100%;
-  min-height: 220px;
-  padding: 22px 0;
+  min-height: 84px;
+  padding: 18px 0;
   border-top: 1px solid var(--kys-gold-32);
-  border-bottom: 1px solid var(--kys-gold-32);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
 }
 
 .kys-card-inner {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 4px;
   animation: kys-soft-fade 300ms var(--kys-ease) forwards;
 }
 
@@ -663,17 +538,6 @@
   font-weight: 300;
   line-height: 1.65;
   color: var(--kys-gold-88);
-}
-
-.kys-card-best {
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--kys-gold-14);
-  font-family: var(--kys-font);
-  font-size: var(--kys-size-body);
-  font-weight: 400;
-  line-height: 1.55;
-  color: var(--kys-gold-72);
 }
 
 /* ── WhatsApp Button & Footnote ── */
@@ -699,8 +563,6 @@
   font-family: var(--kys-font);
   font-size: var(--kys-size-body);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   text-decoration: none;
   text-align: center;
   cursor: pointer;
@@ -736,10 +598,6 @@
     padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     padding-left: max(32px, env(safe-area-inset-left, 0px));
     padding-right: max(32px, env(safe-area-inset-right, 0px));
-  }
-
-  .kys-card {
-    min-height: 204px;
   }
 
   .kys-cta {
@@ -790,33 +648,9 @@
     text-align: left;
   }
 
-  .kys-toggles {
+  .kys-pill-row,
+  .kys-others {
     justify-content: flex-start;
-  }
-
-  .kys-toggle-group {
-    align-items: flex-start;
-  }
-
-  .kys-pill-row {
-    justify-content: flex-start;
-  }
-
-  .kys-count-slot {
-    align-items: flex-start;
-  }
-
-  .kys-count-figure-row {
-    justify-content: flex-start;
-  }
-
-  .kys-sloth-line {
-    justify-content: flex-start;
-    min-height: 52px;
-  }
-
-  .kys-card {
-    min-height: 196px;
   }
 
   .kys-footer-actions {
@@ -843,8 +677,6 @@
   .kys-stage-mode,
   .kys-stage-mode.is-active,
   .kys-weight-wrap,
-  .kys-weight-glow,
-  .kys-count-slot,
   .kys-canvas,
   .kys-pill,
   .kys-cta {
@@ -855,9 +687,19 @@
     transition: none;
   }
 
-  .kys-card-inner,
-  .kys-sloth-line,
-  .kys-type-note {
+  .kys-card-inner {
     animation-duration: 200ms;
   }
+
+  .kys-size {
+    transition: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .kys-size { grid-template-columns: 46px minmax(0, 1fr) auto auto; gap: 8px; padding: 10px 14px 10px 8px; }
+  .kys-size-pic { height: 54px; }
+  .kys-size-count b { font-size: 1.05rem; }
+  .kys-size-count small { font-size: 0.85rem; }
+  .kys-size-name { font-size: 1.5rem; }
 }

@@ -16,7 +16,7 @@ export default function ToBox() {
   return (
     <PageShell
       title="TO Box | Pack Your Own Palasa Cashew Box | The Original"
-      description="Pack your own TO Box of real Palasa cashews. Mix W180, W240, W320, and 2 Splits in 350 gm or 500 gm pouches. Delivered across India."
+      description="Pack your own TO Box of real Palasa cashews. Mix any grades and pack sizes. Delivered across India."
     >
       <TOBox config={boxConfig} />
 
@@ -29,15 +29,15 @@ export default function ToBox() {
             'Sharing with friends or family',
           ]}
         />
-        <Sloth>Your grades. Your sizes. One box. 🦥</Sloth>
+        <Sloth>Your grades. Your sizes. One box.</Sloth>
       </Section>
 
       <Section title="Questions">
         <Faq
           items={[
             { q: 'What is a TO Box?', a: 'A custom carton you pack yourself with your favorite Palasa cashew grades and pouch sizes.' },
-            { q: 'Can I mix grades and sizes?', a: 'Yes. Mix W180, W240, W320, and 2 Splits in any combination of 350 gm and 500 gm pouches up to the box weight limit.' },
-            { q: 'What if I want Skinny cashews or a larger box?', a: 'Tap "Ask on WhatsApp" on the Skinny card or "Need more? Ask on WhatsApp" under your box and we will pack it for you.' },
+            { q: 'Can I mix grades and sizes?', a: 'Yes. Mix any grades and pack sizes, up to the box weight limit.' },
+            { q: 'What if I want a larger box?', a: 'Tap "Need more? Ask on WhatsApp" under your box and we will pack it for you.' },
           ]}
         />
       </Section>

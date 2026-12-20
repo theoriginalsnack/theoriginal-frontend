@@ -27,7 +27,7 @@ export default function NotFound() {
             </video>
           </div>
           <span className="not-found-tag">404</span>
-          <h1 className="cart-empty-title">This page took a nap. 🦥</h1>
+          <h1 className="cart-empty-title">This page took a nap.</h1>
           <div className="cart-empty-actions">
             <Link to="/products" className="btn-primary cart-shop-btn">
               Go back to the shop.

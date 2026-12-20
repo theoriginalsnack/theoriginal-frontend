@@ -1,0 +1,12 @@
+.pv { margin: auto; padding: 0; border: 0; background: none; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: visible; }
+.pv[open] { display: grid; justify-items: center; gap: 14px; }
+.pv::backdrop { background: rgba(10, 18, 26, 0.86); }
+.pv img { display: block; width: auto; height: auto; min-width: min(60vw, 420px); max-width: min(92vw, 1000px); max-height: calc(100dvh - 110px); object-fit: contain; border-radius: 14px; background: #fff; }
+.pv-bar { display: flex; align-items: center; gap: 12px; color: #fff; font-variant-numeric: tabular-nums; }
+.pv-bar button { min-height: 46px; padding: 0 22px; border: 1.5px solid #fff; border-radius: 999px; background: rgba(10, 18, 26, 0.6); color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+.pv-bar button:hover { background: #fff; color: var(--navy-deep); }
+.pv-bar button:focus-visible, .review-photo-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+/* Thumbnail in a review */
+.review-photo-btn { position: relative; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #f1eadb; cursor: zoom-in; }
+.review-photo-btn img { display: block; }
+.review-photo-btn span { position: absolute; inset: auto 0 0; padding: 4px 0; background: rgba(20, 33, 44, 0.78); color: #fff; font-size: 13px; font-weight: 600; }

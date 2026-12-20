@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gramsOf, plan, planPacks, splitPacks, suggest } from './packPlan.ts';
+import { amountIn, factsFor, gramsOf, LABEL_NUTRITION, plan, planPacks, proteinOf, splitPacks } from './packPlan.ts';
 
 // Every "Example results" row from the content doc (500 gm + 350 gm packs).
 const rows: [number, number, number, number, number, number, number, number][] = [
@@ -18,7 +18,9 @@ test('pack plan matches every example in the content doc', () => {
     const r = plan(p, g, d, [350, 500]);
     assert.equal(r.totalGm, total);
     assert.deepEqual([r.packs.big, r.packs.small], [big, small], `${p}×${g}×${d}`);
-    assert.deepEqual([r.home.protein, r.home.kcal], [protein, kcal], `${p}×${g}×${d}`);
+    const [energy, prot] = LABEL_NUTRITION.facts;
+    assert.equal(amountIn(prot, p * g), `${protein} gm`);
+    assert.equal(amountIn(energy, p * g), `${kcal.toLocaleString('en-IN')} kcal`);
   }
 });
 
@@ -38,14 +40,13 @@ test('"a bit of everything": half each, the extra pack goes to the first product
   assert.deepEqual(s, [{ id: 'a', gm: 500, qty: 2 }, { id: 'b', gm: 500, qty: 1 }]);
 });
 
-test('suggestions follow the admin tags, else the cheapest in stock', () => {
-  const items = [
-    { id: 'big', calculatorFor: ['gifting' as const], minPrice: 510, inStock: true },
-    { id: 'mid', calculatorFor: ['snacking' as const], minPrice: 420, inStock: true },
-    { id: 'small', calculatorFor: ['cooking' as const], minPrice: 410, inStock: true },
-  ];
-  assert.deepEqual(suggest(items, 'gifting').map((i) => i.id), ['big']);
-  assert.deepEqual(suggest(items, 'mix').map((i) => i.id), ['mid', 'small']);
-  const untagged = items.map((i) => ({ ...i, calculatorFor: [] }));
-  assert.deepEqual(suggest(untagged, 'snacking').map((i) => i.id), ['small']);
+test('nutrition: label facts, the product\'s own protein, and amounts that follow weight and pack count', () => {
+  const { facts } = LABEL_NUTRITION;
+  const protein = (typed: string) => proteinOf(factsFor(facts, typed))!.per100;
+  assert.deepEqual(['', 'abc', '0', '500', '21.5g', '18 gm'].map(protein), [21, 21, 21, 21, 21.5, 18]);
+  const { packs } = plan(4, 30, 30, [350, 500]); // 6 x 500 + 2 x 350
+  assert.equal(packs.gm, 3700);
+  assert.equal(amountIn(proteinOf(facts)!, packs.gm), '777 gm');
+  const of = (name: string, gm: number) => amountIn(facts.find((f) => f.name === name)!, gm);
+  assert.deepEqual([of('Energy', 3700), of('Total fat', 3700), of('Iron', 30), of('Calcium', 3700), of('Cholesterol', 3700)], ['21,719 kcal', '1.7 kg', '1.7 mg', '1.7 gm', '0 gm']);
 });

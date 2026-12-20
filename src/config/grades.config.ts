@@ -3,7 +3,7 @@ import { TO_BOX_RATE } from '../lib/toBox';
 
 /**
  * Stacking "How to Order" cards (4 steps: From Palasa to your door).
- * Edit copy, links, or toggle TO_COINS_LIVE here when TO Coins launches.
+ * Edit copy and links here.
  */
 export type OrderStepTone = 'cream' | 'gold' | 'navy';
 
@@ -15,9 +15,8 @@ export interface OrderStepCard {
   body: string;
   /** Optional second line (e.g. TO Box combo line on Step 2). */
   subBody?: string;
-  /** Optional inline WhatsApp helper link inside the card body. */
+  /** Optional WhatsApp button. */
   bulkLink?: {
-    prefix: string;
     label: string;
     href: string;
   };
@@ -33,9 +32,6 @@ export interface OrderStepCard {
     | { kind: 'route'; origin: 'Palasa' | 'Hyderabad'; destinationCity: string; showHub: boolean };
   tone: OrderStepTone;
 }
-
-/** Flip to true when TO Coins moves from "Proposed / Coming soon" to live. */
-export const TO_COINS_LIVE = false;
 
 /** Live TO Box combo discount derived directly from src/lib/toBox.ts (currently 10%). */
 export const TO_BOX_PERCENT = Math.round(TO_BOX_RATE * 100);
@@ -53,9 +49,9 @@ export const HOW_TO_ORDER_CARDS: readonly OrderStepCard[] = [
     index: 1,
     tag: 'Grade',
     title: 'Select your grade',
-    body: 'W180, W240, W320, Splits or Skinny. Smaller W number, bigger cashew.',
+    body: 'Smaller W number, bigger cashew.', // product names from Admin are added in front,
     link: {
-      label: 'Not sure which? See the size guide',
+      label: 'See the size guide',
       to: '#sizes',
       isHash: true,
     },
@@ -73,10 +69,9 @@ export const HOW_TO_ORDER_CARDS: readonly OrderStepCard[] = [
     index: 2,
     tag: 'Pack size',
     title: 'Pick your size',
-    body: '350 gm or 500 gm.',
+    body: 'Small pack or big pack.', // replaced by the pack sizes in Admin once they load
     bulkLink: {
-      prefix: 'Bulk?',
-      label: 'Ask us on WhatsApp',
+      label: 'Bulk? WhatsApp us',
       href: BRAND.whatsapp('Hi The Original, I would like to ask about bulk packs (1 kg or more).'),
     },
     subBody: `Want a mix? Pick any 4 packs in a TO Box and save ${TO_BOX_PERCENT}%.`,
@@ -99,9 +94,7 @@ export const HOW_TO_ORDER_CARDS: readonly OrderStepCard[] = [
     index: 3,
     tag: 'Checkout',
     title: 'Checkout',
-    body: TO_COINS_LIVE
-      ? 'Add your address and pay securely. Earn TO Coins on every order.'
-      : 'Add your address and pay securely.',
+    body: 'Add your details and pay securely. No account needed.',
     visual: {
       kind: 'photo',
       src: '/assets/hero-poster.webp',

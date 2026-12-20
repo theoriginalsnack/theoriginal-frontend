@@ -3,7 +3,6 @@ import test from 'node:test';
 import {
   DELIVERY_DAYS,
   LAUNCH_OFFER,
-  PRODUCTS,
   buildWhatsAppOrderUrl,
   formatInrWhole,
   getEffectivePrice,
@@ -11,21 +10,9 @@ import {
   shouldShowHyderabadHub,
 } from './order.config.ts';
 
-test('PRODUCTS prices match exact INR catalog and Skinny is price on request', () => {
-  const byId = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));
-  assert.deepEqual(byId.w180.prices, { 500: 730, 350: 510 });
-  assert.deepEqual(byId.w240.prices, { 500: 600, 350: 420 });
-  assert.deepEqual(byId.w320.prices, { 500: 580, 350: 410 });
-  assert.deepEqual(byId.splits.prices, { 500: 590, 350: 410 });
-  assert.equal(byId.skinny.prices, null);
-
-  // Subtotals when launch offer is disabled
+test('prices stay as entered while the launch offer is off', () => {
   assert.equal(LAUNCH_OFFER.enabled, false);
-  assert.equal(getEffectivePrice(byId.w180.prices![500]) * 2, 1460);
-  assert.equal(getEffectivePrice(byId.w180.prices![350]) * 3, 1530);
-  assert.equal(getEffectivePrice(byId.w240.prices![500]) * 2, 1200);
-  assert.equal(getEffectivePrice(byId.w320.prices![350]) * 4, 1640);
-  assert.equal(getEffectivePrice(byId.splits.prices![500]) * 2, 1180);
+  assert.equal(getEffectivePrice(730) * 2, 1460);
   assert.equal(formatInrWhole(1460), '₹1,460');
 });
 

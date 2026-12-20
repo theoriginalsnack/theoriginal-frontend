@@ -25,20 +25,17 @@ function probeSloth(): Promise<boolean> {
 export interface SlothQuoteProps {
   quote: string;
   tone: 'cream' | 'navy';
-  /** Allow the single fallback sloth emoji on the page ONLY on one designated instance. */
-  allowFallbackEmoji?: boolean;
   className?: string;
 }
 
 /**
  * Companion sloth quote near each lesson heading.
  * Uses /school/sloth.webp (96px mobile / 140px desktop, feathered) when uploaded.
- * If missing, renders only the light quote (with at most one gold 🦥 fallback emoji on the entire page).
+ * If missing, renders only the light quote.
  */
 export default function SlothQuote({
   quote,
   tone,
-  allowFallbackEmoji = false,
   className = '',
 }: SlothQuoteProps) {
   const [hasPhoto, setHasPhoto] = useState<boolean>(() => slothProbeResult === true);
@@ -70,10 +67,6 @@ export default function SlothQuote({
           className="cs-sloth-img"
           onError={() => setImgFailed(true)}
         />
-      ) : allowFallbackEmoji ? (
-        <span className="cs-sloth-emoji" aria-hidden="true">
-          🦥
-        </span>
       ) : (
         <span className="cs-sloth-rule" aria-hidden="true" />
       )}

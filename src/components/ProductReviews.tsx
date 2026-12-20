@@ -5,6 +5,7 @@ import { formatDate } from '../lib/format';
 import { mediaUrl } from '../lib/env';
 import { useAuth } from '../context/AuthContext';
 import type { Product } from '../data/catalog';
+import PhotoViewer from './PhotoViewer';
 
 interface Reply {
   id: string;
@@ -51,6 +52,7 @@ export default function ProductReviews({ product, variantId }: { product: Produc
   const reviews = useProductReviews(product.productId);
   const { isLoggedIn, openLoginModal } = useAuth();
   const [writing, setWriting] = useState(false);
+  const [viewing, setViewing] = useState<{ photos: string[]; start: number; alt: string } | null>(null);
   const qc = useQueryClient();
   const like = useMutation({
     mutationFn: (id: string) => api(`/reviews/${id}/like`, { method: 'POST' }),
@@ -98,13 +100,19 @@ export default function ProductReviews({ product, variantId }: { product: Produc
                 </div>
                 <div className="review-stars-row">
                   <Stars value={rev.rating} />
-                  {rev.isVerifiedPurchase && <span className="verified-pill">✓ Verified Purchase</span>}
+                  {rev.isVerifiedPurchase && <span className="verified-pill">Verified Purchase</span>}
                 </div>
                 {rev.comment && <p className="review-comment-text">{rev.comment}</p>}
                 {rev.reviewImages && rev.reviewImages.length > 0 && (
                   <div className="review-photo-row">
-                    {rev.reviewImages.map((img) => (
-                      <img key={img.id} src={mediaUrl(img.url)} alt="Customer photo" className="review-customer-img" loading="lazy" />
+                    {rev.reviewImages.map((img, i) => (
+                      <button
+                        key={img.id} type="button" className="review-photo-btn" aria-label={`View photo ${i + 1} from ${rev.user.name}`}
+                        onClick={() => setViewing({ photos: rev.reviewImages!.map((x) => mediaUrl(x.url) ?? ''), start: i, alt: `Photo from ${rev.user.name}` })}
+                      >
+                        <img src={mediaUrl(img.url)} alt="" loading="lazy" />
+                        <span aria-hidden="true">View</span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -126,6 +134,7 @@ export default function ProductReviews({ product, variantId }: { product: Produc
           </div>
         )}
       </div>
+      {viewing && <PhotoViewer {...viewing} onClose={() => setViewing(null)} />}
       {writing && <WriteReviewDialog product={product} variantId={variantId} onClose={() => setWriting(false)} />}
     </section>
   );

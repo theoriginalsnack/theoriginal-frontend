@@ -7,7 +7,7 @@ export default function VelocityMarquee() {
       {WORDS.map((w, i) => (
         <span key={w} className={i % 2 ? 'vm-word is-outline' : 'vm-word'}>
           {w}
-          <span className="vm-star">✦</span>
+          <span className="vm-star">·</span>
         </span>
       ))}
     </div>

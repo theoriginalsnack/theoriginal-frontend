@@ -54,6 +54,17 @@
 .cp-navy .cp-btn-primary:hover,
 .cp-navy .cp-btn-ghost:hover,
 .cp-banner .cp-btn-primary:hover { background: #DDBD74; border-color: #DDBD74; color: var(--navy-deep); }
+/* Outlined button: a second choice beside a filled one. */
+.cp-btn-line, .auth-link-btn, .login-back-btn, .luxury-continue-link, .pdp-reviews-count-link {
+  background: transparent; border: 1.5px solid rgba(20, 33, 44, 0.32); color: var(--navy-deep); text-decoration: none;
+}
+:is(.cp-btn-line, .auth-link-btn, .login-back-btn, .luxury-continue-link, .pdp-reviews-count-link):hover { background: var(--navy-deep); border-color: var(--navy-deep); color: #fff; text-decoration: none; }
+.auth-link-btn, .login-back-btn, .luxury-continue-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 600; text-align: center; }
+.pdp-reviews-count-link { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; }
+:is(.auth-link-btn, .login-back-btn, .luxury-continue-link, .pdp-reviews-count-link):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* One line of text with its button, e.g. "Not sure how much to buy? [Open the Pack Calculator]" */
+.cp-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; }
+.cp-ask-left { justify-content: flex-start; margin-top: 20px; }
 .cp-btn:focus-visible, .cp-faq-item summary:focus-visible, .cp-tile-link:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .cp-btn[disabled] { opacity: 0.5; cursor: not-allowed; transform: none; }
 
@@ -202,3 +213,12 @@
 .btn-hero-primary, .btn-hero-ghost { border-color: rgba(250, 247, 241, 0.55); }
 
 /* Section scroll reveals are driven cross-browser by ScrollRevealProvider + motion.css (.is-inview). */
+
+/* Manufacturer details (/manufacturers) */
+.cp-makers { display: grid; gap: 20px; max-width: 760px; }
+.cp-maker { background: var(--paper); border: 1px solid rgba(20, 33, 44, 0.12); border-radius: 20px; padding: clamp(22px, 4vw, 36px); }
+.cp-maker-name { font-family: var(--display); font-weight: 600; font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.2; margin: 0 0 22px; color: var(--navy-deep); }
+.cp-maker-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 28px; margin: 0; }
+.cp-maker-wide { grid-column: 1 / -1; }
+.cp-maker-list dt { font-size: 14px; font-weight: 600; color: var(--gold-ink); margin: 0 0 4px; }
+.cp-maker-list dd { margin: 0; font-size: 1.1rem; line-height: 1.55; color: var(--navy-deep); overflow-wrap: anywhere; }

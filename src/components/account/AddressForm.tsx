@@ -1,18 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import type { Address, AddressInput } from '../../data/account';
 import { errorMessage } from '../../lib/api';
-
-const STATES = [
-  'Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh',
-  'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir',
-  'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya',
-  'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
-  'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-];
+import { INDIAN_STATES } from '../../data/states';
 
 type Fields = { name: string; phone: string; line1: string; line2: string; city: string; state: string; zipCode: string };
 
-const fromAddress = (a?: Address): Fields => ({
+const fromAddress = (a?: Partial<Address>): Fields => ({
   name: a?.name ?? '',
   phone: (a?.phoneNumber ?? '').replace(/^\+91/, ''),
   line1: a?.line1 ?? '',
@@ -29,7 +22,7 @@ export default function AddressForm({
   onSubmit,
   onCancel,
 }: {
-  initial?: Address;
+  initial?: Partial<Address>;
   submitLabel?: string;
   onSubmit: (input: AddressInput) => Promise<unknown>;
   onCancel?: () => void;
@@ -97,7 +90,7 @@ export default function AddressForm({
           <span>State</span>
           <select value={f.state} onChange={set('state')} autoComplete="address-level1">
             <option value="">Choose…</option>
-            {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+            {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
         <label className="form-field">

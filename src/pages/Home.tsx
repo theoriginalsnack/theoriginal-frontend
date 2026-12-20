@@ -7,8 +7,9 @@ import Products from '../components/Products';
 import ToCoinsSection from '../components/ToCoinsSection';
 import TOBox from '../components/TOBox';
 import Footer from '../components/Footer';
+import ScrollText from '../components/ScrollText';
 import PalasaOriginMap from '../components/PalasaOriginMap';
-import { Section, Btn, Actions, Sloth, Prose } from '../components/content/Blocks';
+import { Section, Btn, Actions, Sloth } from '../components/content/Blocks';
 import '../styles/home.css';
 
 // Hero copy lives in index.html (static, painted before JS). Everything product-related below comes from the
@@ -29,8 +30,8 @@ export default function Home() {
           <div className="home-why">
             <div className="home-why-copy">
               <p className="cp-eyebrow">Why we made this</p>
-              <h2 className="cp-h2">We grew up with the real thing.</h2>
-              <Prose
+              <ScrollText
+                heading="We grew up with the real thing."
                 text={`Our founder grew up in Palasa. He knows how real Palasa cashew tastes, how it crunches and how it grows.
 
 Then he saw what the market was selling. Mixed sizes. Broken pieces. Plain pouches that made a famous village look “local”.
@@ -59,7 +60,7 @@ So we fixed it. One grade in every pack. No broken pieces. Packaging that finall
             The sloth is the laziest animal on earth. It still gets its energy from the source. Same idea here. Our
             cashews come from the place cashew actually grows. You just open the pack.
           </p>
-          <Sloth>Cashew is a source of plant protein. 🦥</Sloth>
+          <Sloth>Cashew is a source of plant protein.</Sloth>
         </Section>
       </main>
       <Footer />

@@ -1,0 +1,27 @@
+/* My TO Coins (account) */
+.tc-balance { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 26px; border-radius: 18px; background: var(--navy-deep); color: var(--cream); }
+.tc-balance-num { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.tc-balance-num strong { font-family: var(--display); font-size: clamp(44px, 9vw, 64px); line-height: 1; color: var(--gold); font-weight: 600; }
+.tc-balance-num span { font-size: 16px; }
+.tc-balance-worth { margin: 0; font-size: 16px; }
+.tc-balance-note { margin: 0; font-size: 13.5px; opacity: .8; }
+.tc-balance .btn-primary { margin-top: 12px; background: var(--gold); color: var(--navy-deep); border-color: var(--gold); }
+.tc-heading { margin: 26px 0 4px; font-size: 16px; color: var(--navy-deep); }
+.tc-lots, .tc-history { list-style: none; margin: 0; padding: 0; }
+.tc-lots li, .tc-history li { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.tc-history li > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tc-history span { font-size: 13px; color: var(--ink-muted); }
+.tc-history .tc-amount { align-items: flex-end; flex-shrink: 0; }
+.tc-amount strong { font-size: 17px; color: var(--navy-deep); font-variant-numeric: tabular-nums; }
+.tc-amount .is-plus { color: var(--success); }
+.tc-amount .is-minus { color: #c0271a; }
+.tc-fine { margin-top: 18px; font-size: 13px; color: var(--ink-muted); }
+.tc-fine a { text-decoration: underline; }
+
+/* Sign out was pale on a white panel (phones: unreadable). */
+.profile-sidebar .profile-signout-btn { color: var(--navy-deep); background: transparent; border: 1px solid var(--line); }
+
+/* Order card footer: coins on their own line on phones, so the button and total are never squeezed. */
+.profile-order-footer { flex-wrap: wrap; gap: 10px 16px; }
+.profile-order-footer .profile-edit-btn, .profile-order-footer .profile-order-total { white-space: nowrap; }
+@media (max-width: 600px) { .profile-order-footer > span:not(.profile-order-total) { flex-basis: 100%; font-size: 14px; } }

@@ -2,10 +2,12 @@ import { Link } from 'react-router';
 import { usePageMeta } from '../usePageMeta';
 import Nav from '../components/Nav';
 import Footer from '../components/Footer';
+import { useCoinRules } from '../data/coins';
 import { useStoreSettings } from '../data/storeSettings';
 
 export default function TermsConditionsPage() {
   const settings = useStoreSettings();
+  const coins = useCoinRules();
   usePageMeta(
     'Terms & Conditions',
     'Official Terms and Conditions for The Original Cashews. Covers order acceptance, pricing, secure payment processing via Razorpay/Cashfree, shipping and refund references, intellectual property, user conduct, and FSSAI compliance.',
@@ -19,7 +21,7 @@ export default function TermsConditionsPage() {
     {
       num: '02',
       title: 'Pricing & Taxes',
-      desc: `All prices published across our catalog are denominated in Indian Rupees (INR / ₹) and ${settings.pricesIncludeGst ? `include ${settings.gstRate}% Goods and Services Tax (GST)` : `exclude Goods and Services Tax (GST); ${settings.gstRate}% GST is added at checkout`}, shown on your invoice. Product rates, promotions, and bundle combinations are subject to modification without prior notice; however, the confirmed price displayed at the exact time of order placement applies to your transaction.`,
+      desc: `All prices published across our catalog are denominated in Indian Rupees (INR / ₹) and ${settings.pricesIncludeGst ? 'include Goods and Services Tax (GST)' : 'exclude Goods and Services Tax (GST); GST is added at checkout'}, shown on your invoice. Product rates, promotions, and bundle combinations are subject to modification without prior notice; however, the confirmed price displayed at the exact time of order placement applies to your transaction.`,
     },
     {
       num: '03',
@@ -29,8 +31,17 @@ export default function TermsConditionsPage() {
     {
       num: '04',
       title: 'Secure Payment Gateway Authorization',
-      desc: 'All online monetary transactions on our storefront are processed through accredited, PCI-DSS compliant third-party payment gateway providers (including Razorpay and Cashfree). By providing payment information, you authorize our gateway partners to process the full transaction amount via your selected method (UPI, Debit/Credit Card, Net Banking, or Digital Wallet). The Original never stores, logs, or accesses your sensitive payment credentials.',
+      desc: 'All orders are paid online. All online monetary transactions on our storefront are processed through accredited, PCI-DSS compliant third-party payment gateway providers (including Razorpay and Cashfree). By providing payment information, you authorize our gateway partners to process the full transaction amount via your selected method (UPI, Debit/Credit Card, Net Banking, or Digital Wallet). The Original never stores, logs, or accesses your sensitive payment credentials.',
     },
+    ...(coins.enabled
+      ? [
+          {
+            num: '05',
+            title: 'TO Coins',
+            desc: `Signed-in customers earn ${coins.earnPercent}% of the order value (before GST and delivery, after discounts) as TO Coins once the order is delivered. 1 coin is worth ₹1 off a later order, up to ${coins.redeemCapPercent}% of that order before GST. Coins expire ${coins.expiryDays} days after they are earned, have no cash value, cannot be transferred, and do not pay for delivery. When an order is cancelled or returned, coins earned on it are taken back and coins used on it are given back. Some offers do not earn coins.`,
+          },
+        ]
+      : []),
   ];
 
   const policyReferences = [

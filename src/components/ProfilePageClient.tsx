@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '../context/AuthContext';
+import { useCoinRules } from '../data/coins';
 import Nav from './Nav';
 import Footer from './Footer';
+import ProfileMeter from './account/ProfileMeter';
 import ProfileTab from './account/ProfileTab';
 import OrdersTab from './account/OrdersTab';
+import CoinsTab from './account/CoinsTab';
 import ReturnsTab from './account/ReturnsTab';
 import AddressesTab from './account/AddressesTab';
 import SecurityTab from './account/SecurityTab';
@@ -12,6 +15,7 @@ import SecurityTab from './account/SecurityTab';
 const TABS = [
   { id: 'profile', label: 'My profile', Component: ProfileTab },
   { id: 'orders', label: 'Orders', Component: OrdersTab },
+  { id: 'coins', label: 'My TO Coins', Component: CoinsTab },
   { id: 'returns', label: 'Returns & cancellations', Component: ReturnsTab },
   { id: 'addresses', label: 'Saved addresses', Component: AddressesTab },
   { id: 'security', label: 'Sign-in & security', Component: SecurityTab },
@@ -19,6 +23,7 @@ const TABS = [
 
 export default function ProfilePageClient() {
   const { user, isLoggedIn, isLoading, canAccessAdmin, logout, openLoginModal } = useAuth();
+  const coins = useCoinRules();
   const [params, setParams] = useSearchParams();
   const tabParam = params.get('tab');
   const active = TABS.find((t) => t.id === tabParam) ?? TABS[0];
@@ -55,12 +60,13 @@ export default function ProfilePageClient() {
                   <h1 className="profile-hero-name">{user.name}</h1>
                   <span className="profile-hero-email">{user.email}</span>
                 </div>
+                {coins.enabled && <ProfileMeter onStep={(tab) => setParams({ tab, edit: '1' }, { replace: true })} />}
               </div>
             </header>
             {banner && <p className="form-success profile-banner" role="status">{banner}</p>}
             <div className="profile-layout">
               <nav className="profile-sidebar" aria-label="Account sections">
-                {TABS.map((t) => (
+                {TABS.filter((t) => t.id !== 'coins' || coins.enabled).map((t) => (
                   <button
                     key={t.id}
                     type="button"

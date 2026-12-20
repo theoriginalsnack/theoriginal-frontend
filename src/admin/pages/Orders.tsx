@@ -8,9 +8,10 @@ interface ShipmentItem { itemId: string; quantity: number; price: string; totalP
 interface Courier {
   state: string; error: string | null; attempts: number; awbCode: string | null; courierName: string | null; courierStatus: string | null;
   courierStatusAt: string | null; labelUrl: string | null; manifestUrl: string | null; pickupScheduledAt: string | null; expectedDeliveryAt: string | null; trackingUrl: string | null;
+  manualUrl?: string | null; carrier?: string | null; trackingNumber?: string | null; lastPlace?: string | null;
 }
 interface SellerShipment { shipmentId: string; status: string; courier?: Courier; seller: { storeName: string }; shippingAddress: { name: string | null; line1: string; line2: string | null; city: string; state: string; zipCode: string; phoneNumber: string | null } | null; items: ShipmentItem[] }
-interface SellerOrder { orderId: string; status: string; createdAt: string; customer: { name: string; email: string } | null; payment: { method: string; status: string } | null; totalAmount: string; shippingCharge?: string; shipments: SellerShipment[] }
+interface SellerOrder { orderId: string; status: string; createdAt: string; customer: { name: string; email: string; isGuest?: boolean } | null; payment: { method: string; status: string } | null; totalAmount: string; shippingCharge?: string; shipments: SellerShipment[] }
 
 /** Fulfilment moves forward one step at a time; the backend validates every transition. */
 const NEXT_STATUS: Record<string, string[]> = {
@@ -46,8 +47,8 @@ export default function Orders() {
         columns={[
           { header: 'Order', cell: (o) => <button type="button" className="adm-link" onClick={() => setOpen(o)}>#{o.orderId.slice(-8).toUpperCase()}</button> },
           { header: 'Placed', cell: (o) => formatDateTime(o.createdAt) },
-          { header: 'Customer', cell: (o) => o.customer?.name ?? 'Guest' },
-          { header: 'Payment', cell: (o) => o.payment ? `${o.payment.method} · ${o.payment.status.toLowerCase()}` : 'COD' },
+          { header: 'Customer', cell: (o) => <>{o.customer?.name ?? 'Guest'}{o.customer?.isGuest && <> <Badge>no account</Badge></>}</> },
+          { header: 'Payment', cell: (o) => o.payment ? `${o.payment.method} · ${o.payment.status.toLowerCase()}` : '—' },
           { header: 'Status', cell: (o) => <StatusBadge status={o.shipments[0]?.status ?? o.status} /> },
           { header: 'Courier', cell: (o) => <CourierBadge courier={o.shipments[0]?.courier} /> },
           { header: 'Total', cell: (o) => inr(o.totalAmount), className: 'adm-num' },
@@ -78,6 +79,7 @@ function OrderDetail({ order, onClose }: { order: SellerOrder; onClose: () => vo
             </p>
           )}
           <CourierPanel shipmentId={s.shipmentId} courier={s.courier} />
+          {s.status !== 'CANCELLED' && <TrackingForm shipment={s} />}
           <ul className="adm-list">
             {s.items.map((i) => (
               <li key={i.itemId}>{i.product.name} · {i.variant.name ?? i.variant.sku} × {i.quantity} <span className="adm-muted">({inr(i.totalPaid)})</span></li>
@@ -105,15 +107,16 @@ function OrderDetail({ order, onClose }: { order: SellerOrder; onClose: () => vo
 }
 
 function ShipmentStatusDialog({ shipment, status, onClose, onDone }: { shipment: SellerShipment; status: string; onClose: () => void; onDone: () => void }) {
-  const [carrier, setCarrier] = useState('');
-  const [trackingNumber, setTrackingNumber] = useState('');
+  const [carrier, setCarrier] = useState(shipment.courier?.carrier ?? '');
+  const [trackingNumber, setTrackingNumber] = useState(shipment.courier?.trackingNumber ?? '');
+  const [trackingUrl, setTrackingUrl] = useState(shipment.courier?.manualUrl ?? '');
   const [error, setError] = useState('');
   const update = useAdminAction((body: Record<string, string | undefined>) => [`/orders/shipments/${shipment.shipmentId}/status`, { method: 'PATCH', body }]);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (status === 'SHIPPED' && !trackingNumber.trim()) return setError('Add the courier tracking number.');
+    if (status === 'SHIPPED' && !trackingNumber.trim() && !trackingUrl.trim()) return setError('Add the tracking link or the tracking number.');
     try {
-      await update.mutateAsync({ status, carrier: carrier.trim() || undefined, trackingNumber: trackingNumber.trim() || undefined });
+      await update.mutateAsync({ status, carrier: carrier.trim() || undefined, trackingNumber: trackingNumber.trim() || undefined, trackingUrl: trackingUrl.trim() || undefined });
       onClose();
       onDone();
     } catch (err) {
@@ -126,6 +129,7 @@ function ShipmentStatusDialog({ shipment, status, onClose, onDone }: { shipment:
         {(status === 'SHIPPED' || status === 'OUT_FOR_DELIVERY') && (
           <>
             <Field label="Courier"><input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="e.g. Blue Dart" /></Field>
+            <Field label="Tracking link" hint="The customer opens this from their order."><input type="url" value={trackingUrl} onChange={(e) => setTrackingUrl(e.target.value)} placeholder="https://" /></Field>
             <Field label="Tracking number"><input value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} /></Field>
           </>
         )}
@@ -137,6 +141,41 @@ function ShipmentStatusDialog({ shipment, status, onClose, onDone }: { shipment:
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** What the customer sees on their tracking page. Can be changed at any time without changing the order status. */
+function TrackingForm({ shipment }: { shipment: SellerShipment }) {
+  const c = shipment.courier;
+  const [f, setF] = useState({ trackingUrl: c?.manualUrl ?? '', carrier: c?.carrier ?? '', trackingNumber: c?.trackingNumber ?? '' });
+  const [location, setLocation] = useState('');
+  const [place, setPlace] = useState(c?.lastPlace ?? null);
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = useAdminAction((body: Record<string, string | undefined>) => [`/orders/shipments/${shipment.shipmentId}/tracking`, { method: 'PATCH', body }]);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setStatus(null);
+    try {
+      const res = (await save.mutateAsync({ ...f, location: location.trim() || undefined })) as { location: string | null };
+      if (res.location) setPlace(res.location);
+      setLocation('');
+      setStatus({ ok: true, text: 'Saved. The customer can see it now.' });
+    } catch (err) {
+      setStatus({ ok: false, text: errorMessage(err) });
+    }
+  };
+  return (
+    <form className="adm-form" onSubmit={submit} noValidate>
+      <strong>Tracking for the customer</strong>
+      <div className="adm-form-grid">
+        <Field label="Tracking link"><input type="url" value={f.trackingUrl} onChange={(e) => setF({ ...f, trackingUrl: e.target.value })} placeholder="https://" /></Field>
+        <Field label="Courier"><input value={f.carrier} onChange={(e) => setF({ ...f, carrier: e.target.value })} placeholder="e.g. Blue Dart" /></Field>
+        <Field label="Tracking number"><input value={f.trackingNumber} onChange={(e) => setF({ ...f, trackingNumber: e.target.value })} /></Field>
+        <Field label="Where is it now?" hint={place ? `On the map: ${place}` : 'City or PIN code. Moves the marker on the map.'}><input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Vijayawada" /></Field>
+      </div>
+      {status && <p className={status.ok ? 'adm-muted' : 'adm-error'} role="status">{status.text}</p>}
+      <div className="adm-actions adm-actions-left"><button type="submit" className="adm-btn" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save tracking'}</button></div>
+    </form>
   );
 }
 
@@ -165,7 +204,7 @@ function CourierPanel({ shipmentId, courier }: { shipmentId: string; courier?: C
     <div className="adm-courier">
       <div className="adm-row-between">
         <span>
-          <strong>Courier:</strong> {courier.courierName ?? 'not assigned yet'}
+          <strong>Courier:</strong> {courier.courierName ?? courier.carrier ?? 'not assigned yet'}
           {courier.awbCode && <> · AWB <code>{courier.awbCode}</code></>}
         </span>
         <CourierBadge courier={courier} />

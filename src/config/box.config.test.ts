@@ -2,7 +2,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BOX,
-  PRODUCTS,
   buildBoxWhatsAppUrl,
   canFitPack,
   computeBoxTotals,
@@ -11,14 +10,11 @@ import {
 
 describe('box.config calculations', () => {
   it('computes exact subtotal and weight for mixed grades and pack sizes', () => {
-    const w180 = PRODUCTS.find((p) => p.id === 'w180')!;
-    const w240 = PRODUCTS.find((p) => p.id === 'w240')!;
-    const w320 = PRODUCTS.find((p) => p.id === 'w320')!;
 
     const totals = computeBoxTotals([
-      { productId: 'w180', packGm: 500, quantity: 1, unitPrice: w180.prices![500] },
-      { productId: 'w240', packGm: 350, quantity: 1, unitPrice: w240.prices![350] },
-      { productId: 'w320', packGm: 500, quantity: 1, unitPrice: w320.prices![500] },
+      { productId: 'w180', packGm: 500, quantity: 1, unitPrice: 730 },
+      { productId: 'w240', packGm: 350, quantity: 1, unitPrice: 420 },
+      { productId: 'w320', packGm: 500, quantity: 1, unitPrice: 580 },
     ]);
 
     assert.equal(totals.subtotal, 1730);
@@ -73,16 +69,9 @@ describe('box.config calculations', () => {
     assert.equal(meetsRule.finalSubtotal, 1130);
   });
 
-  it('keeps Skinny unpriced and encodes WhatsApp links properly', () => {
-    const skinny = PRODUCTS.find((p) => p.id === 'skinny')!;
-    assert.equal(skinny.prices, null);
-    assert.equal(
-      buildBoxWhatsAppUrl(BOX.copy.needMoreMessage),
-      'https://wa.me/916302009886?text=Hi%2C%20I%20want%20a%20bigger%20TO%20Box',
-    );
-    assert.equal(
-      buildBoxWhatsAppUrl(BOX.copy.skinnyMessage),
-      'https://wa.me/916302009886?text=Hi%2C%20I%20want%20to%20order%20Skinny%20cashews',
-    );
+  it('builds a URL-encoded WhatsApp link from config', () => {
+    const url = buildBoxWhatsAppUrl(BOX.copy.needMoreMessage, BOX.whatsapp);
+    assert.ok(url.startsWith(`https://wa.me/${BOX.whatsapp}?text=`));
+    assert.ok(url.includes(encodeURIComponent(BOX.copy.needMoreMessage)));
   });
 });

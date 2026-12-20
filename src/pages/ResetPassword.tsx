@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import AuthCard from '../components/AuthCard';
+import PasswordInput from '../components/PasswordInput';
 import { authClient } from '../lib/auth-client';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../usePageMeta';
@@ -57,9 +58,9 @@ export default function ResetPasswordPage() {
     <AuthCard title="Choose a new password" subtitle="At least 10 characters. Avoid passwords you use elsewhere.">
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <label className="auth-label" htmlFor="rp-new">New password</label>
-        <input id="rp-new" type="password" className="auth-input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={128} autoFocus />
+        <PasswordInput id="rp-new" className="auth-input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={128} autoFocus />
         <label className="auth-label" htmlFor="rp-confirm">Confirm new password</label>
-        <input id="rp-confirm" type="password" className="auth-input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" maxLength={128} />
+        <PasswordInput id="rp-confirm" className="auth-input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" maxLength={128} />
         {error && <p className="auth-error" role="alert">{error}</p>}
         <button type="submit" className="btn-primary auth-submit" disabled={busy}>
           {busy ? 'Saving…' : 'Update password'}

@@ -13,8 +13,10 @@ const Returns = lazy(() => import('./pages/Returns'));
 const Cancellations = lazy(() => import('./pages/Cancellations'));
 const Products = lazy(() => import('./pages/Products'));
 const ProductEditor = lazy(() => import('./pages/ProductEditor'));
+const Manufacturers = lazy(() => import('./pages/Manufacturers'));
 const Inventory = lazy(() => import('./pages/Inventory'));
 const Coupons = lazy(() => import('./pages/Coupons'));
+const Coins = lazy(() => import('./pages/Coins'));
 const Reviews = lazy(() => import('./pages/Reviews'));
 const Customers = lazy(() => import('./pages/Customers'));
 const Team = lazy(() => import('./pages/Team'));
@@ -37,10 +39,12 @@ const NAV: { to: string; label: string; module?: string; delightOnly?: boolean; 
   { to: 'returns', label: 'Returns', group: 'Sales', module: 'ORDERS' },
   { to: 'cancellations', label: 'Cancellations', group: 'Sales', module: 'ORDERS' },
   { to: 'coupons', label: 'Coupons', group: 'Sales', module: 'COUPONS' },
+  { to: 'coins', label: 'TO Coins', group: 'Sales', module: 'COUPONS' },
   { to: 'products', label: 'Products', group: 'Catalog', module: 'PRODUCTS' },
   { to: 'inventory', label: 'Inventory', group: 'Catalog', module: 'PRODUCTS' },
   { to: 'reviews', label: 'Reviews', group: 'Catalog', module: 'REVIEWS' },
   { to: 'catalog-setup', label: 'Brands & categories', group: 'Catalog', module: 'MASTER_DATA' },
+  { to: 'manufacturers', label: 'Manufacturers', group: 'Catalog', module: 'PRODUCTS' },
   { to: 'customers', label: 'Customers', group: 'People', module: 'USERS' },
   { to: 'marketplace', label: 'Sellers & influencers', group: 'People', module: 'SELLERS' },
   { to: 'team', label: 'Admin team', group: 'People', delightOnly: true },
@@ -142,11 +146,13 @@ export default function AdminApp() {
               <Route path="returns" element={<Returns />} />
               <Route path="cancellations" element={<Cancellations />} />
               <Route path="coupons" element={<Coupons />} />
+              <Route path="coins" element={<Coins />} />
               <Route path="products" element={<Products />} />
               <Route path="products/:productId" element={<ProductEditor />} />
               <Route path="inventory" element={<Inventory />} />
               <Route path="reviews" element={<Reviews />} />
               <Route path="catalog-setup" element={<CatalogSetup />} />
+              <Route path="manufacturers" element={<Manufacturers />} />
               <Route path="customers" element={<Customers />} />
               <Route path="marketplace" element={<Marketplace />} />
               <Route path="team" element={isDelightAdmin ? <Team /> : <Navigate to="/admin" replace />} />

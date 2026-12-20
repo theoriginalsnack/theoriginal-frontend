@@ -128,7 +128,7 @@
 
 .cs-read-meta {
   margin: 6px 0 0;
-  font-size: 0.86rem;
+  font-size: 0.92rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -311,45 +311,6 @@
 
 .cs-sloth-navy .cs-sloth-quote {
   color: var(--gold);
-}
-
-/* ── LESSON 1: Embedded <KnowYourSizes /> Overrides ── */
-.cs-page .kys-section.kys-embedded {
-  background: transparent;
-  padding: 8px 0 0;
-}
-
-.cs-page .kys-section.kys-embedded .kys-layout {
-  max-width: 100%;
-  padding: 0;
-}
-
-.cs-page .kys-section.kys-embedded .kys-stage-col {
-  flex-direction: column;
-  align-items: center;
-}
-
-.cs-page .kys-section.kys-embedded .kys-stage {
-  background: transparent;
-}
-
-.cs-page .kys-embedded-rule {
-  margin: 0 0 18px;
-  font-family: var(--display);
-  font-size: clamp(1.35rem, 3vw, 2rem);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-  color: var(--cream);
-  text-align: center;
-}
-
-.cs-page .kys-section.kys-embedded .kys-count-slot {
-  min-height: 88px;
-}
-
-.cs-page .kys-section.kys-embedded .kys-tick {
-  display: none;
 }
 
 /* Keep sticky container inside Lesson 3 always visible and completely free of ancestor transforms */
@@ -699,7 +660,7 @@
 
 .cs-step-counter {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.88rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;

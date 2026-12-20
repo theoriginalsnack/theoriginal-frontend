@@ -7,72 +7,6 @@ export interface MediaEntry {
   type?: string;
 }
 
-export interface OrderProduct {
-  id: string;
-  index: number;
-  name: string;
-  tag: string;
-  blurb: string;
-  /** Prices per pack in INR, excluding GST. Null means "Price on request". */
-  prices: Record<PackSize, number> | null;
-  /** Video (.webm, .mp4), GIF, or image entries. Empty array uses fallbackImg cleanly. */
-  media: readonly MediaEntry[];
-  fallbackImg: string;
-}
-
-export const PRODUCTS: readonly OrderProduct[] = [
-  {
-    id: 'w180',
-    index: 1,
-    name: 'W180',
-    tag: 'Jumbo',
-    blurb: 'The biggest bite.',
-    prices: { 500: 730, 350: 510 },
-    media: [],
-    fallbackImg: '/know-sizes/cashew_w180.webp',
-  },
-  {
-    id: 'w240',
-    index: 2,
-    name: 'W240',
-    tag: 'Medium',
-    blurb: 'Perfectly sized.',
-    prices: { 500: 600, 350: 420 },
-    media: [],
-    fallbackImg: '/know-sizes/cashew_w240.webp',
-  },
-  {
-    id: 'w320',
-    index: 3,
-    name: 'W320',
-    tag: 'Regular',
-    blurb: 'Smaller, lighter.',
-    prices: { 500: 580, 350: 410 },
-    media: [],
-    fallbackImg: '/know-sizes/cashew_w320.webp',
-  },
-  {
-    id: 'splits',
-    index: 4,
-    name: '2 Splits',
-    tag: 'Splits',
-    blurb: 'Split in two. Made for blends.',
-    prices: { 500: 590, 350: 410 },
-    media: [],
-    fallbackImg: '/know-sizes/cashew_splits.webp',
-  },
-  {
-    id: 'skinny',
-    index: 5,
-    name: 'Skinny',
-    tag: 'With skin',
-    blurb: 'The thin brown skin stays on.',
-    prices: null,
-    media: [],
-    fallbackImg: '/know-sizes/cashew_skinny.webp',
-  },
-];
-
 export const PACK_SIZES: readonly PackSize[] = [350, 500] as const;
 export const DEFAULT_PACK: PackSize = 500;
 export const QUANTITY_LIMITS = { min: 1, max: 20 } as const;
@@ -98,11 +32,10 @@ export const DELIVERY_DAYS: string | null = null;
 export const ORDER_COPY = {
   eyebrow: 'Quick order',
   heading: 'Pick your grade. Order in seconds.',
-  subline: 'Choose a grade, pick 350 gm or 500 gm, and head straight to checkout.',
+  subline: 'Choose a grade, pick a pack, and head straight to checkout.',
   packLabel: 'Pack size',
   qtyLabel: 'Quantity',
   subtotalLabel: 'Subtotal',
-  taxAndDeliveryNote: '+ 5% GST added at billing. Delivery extra.',
   priceOnRequest: 'Price on request',
   buyNowLabel: 'Buy now',
   addToBagLabel: 'Add to bag',

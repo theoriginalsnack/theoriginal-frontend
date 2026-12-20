@@ -5,22 +5,22 @@ import { inr } from '../lib/format';
 
 /** TO Box saving + GST (added on top only when prices exclude GST), shared by the bag drawer, cart page and checkout. */
 export function BoxTaxRows({ rowClass }: { rowClass: string }) {
-  const { boxDiscount, gst, gstIncluded, gstRate } = useShop();
+  const { boxDiscount, gst, gstIncluded } = useShop();
   return (
     <>
       {boxDiscount > 0 && (
         <div className={`${rowClass} savings`}><span>TO Box (10% off)</span><span>−{inr(boxDiscount)}</span></div>
       )}
-      {!gstIncluded && gst > 0 && <div className={rowClass}><span>GST ({gstRate}%)</span><span>{inr(gst)}</span></div>}
+      {!gstIncluded && gst > 0 && <div className={rowClass}><span>GST</span><span>{inr(gst)}</span></div>}
     </>
   );
 }
 
-/** Under the total when prices include GST: "Includes ₹102 GST". */
+/** Under the total when prices include GST: "Inc. GST". */
 export function GstIncludedNote() {
-  const { gst, gstIncluded } = useShop();
-  if (!gstIncluded || gst <= 0) return null;
-  return <p className="cart-gst-note">Includes {inr(gst)} GST</p>;
+  const { gstIncluded } = useShop();
+  if (!gstIncluded) return null;
+  return <p className="cart-gst-note">Inc. GST</p>;
 }
 
 /** Delivery row value for the bag and cart (checkout shows the live quote instead). */

@@ -6,3 +6,10 @@
 .adm-radio-group { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .adm-radio-group label { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; cursor: pointer; }
 .adm-radio-group input[type='radio'] { width: auto; margin-top: 3px; accent-color: var(--adm-gold, #c9a455); }
+
+/* Admin → Settings: nutrition facts rows */
+.adm-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 620px; }
+.adm-facts li { display: grid; grid-template-columns: minmax(0, 1fr) 96px 80px auto; gap: 8px; align-items: center; }
+.adm-facts input, .adm-facts select { width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--adm-line); border-radius: 8px; background: var(--adm-surface); color: var(--adm-ink); font: inherit; }
+.adm-facts input:focus, .adm-facts select:focus { outline: none; border-color: var(--adm-gold); box-shadow: 0 0 0 3px rgba(201, 164, 85, 0.25); }
+@media (max-width: 560px) { .adm-facts li { grid-template-columns: minmax(0, 1fr) 78px auto; } .adm-facts li input:first-child { grid-column: 1 / -1; } .adm-facts li { padding-bottom: 8px; border-bottom: 1px solid var(--adm-line); } }

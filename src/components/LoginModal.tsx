@@ -1,101 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useAuth, type LoginMode } from '../context/AuthContext';
 import { authClient, captchaHeaders, siteUrl } from '../lib/auth-client';
+import { useCoinRules } from '../data/coins';
 import GoogleButton from './GoogleButton';
-
-function GiftBoxBenefitIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Box base */}
-      <rect x="3.5" y="9.5" width="17" height="11.5" rx="2" fill="url(#giftBoxBody)" stroke="#FDE68A" strokeWidth="1.1"/>
-      {/* Box lid */}
-      <rect x="2.5" y="6" width="19" height="4" rx="1.5" fill="url(#giftBoxLid)" stroke="#FFFBEB" strokeWidth="1.1"/>
-      {/* Vertical Ribbon */}
-      <rect x="10.5" y="6" width="3" height="15" fill="#E11D48"/>
-      {/* Horizontal Ribbon on Lid */}
-      <line x1="2.5" y1="8" x2="21.5" y2="8" stroke="#BE123C" strokeWidth="0.8" opacity="0.4"/>
-      {/* Satin Bow Loops */}
-      <path d="M12 6C10.2 3.8 6.8 3.2 5.8 4.8C4.7 6.4 8.2 6.4 12 6Z" fill="#F43F5E" stroke="#BE123C" strokeWidth="0.75"/>
-      <path d="M12 6C13.8 3.8 17.2 3.2 18.2 4.8C19.3 6.4 15.8 6.4 12 6Z" fill="#F43F5E" stroke="#BE123C" strokeWidth="0.75"/>
-      <circle cx="12" cy="6" r="1.5" fill="#FFEAA7"/>
-      <defs>
-        <linearGradient id="giftBoxBody" x1="3.5" y1="9.5" x2="20.5" y2="21" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F59E0B"/>
-          <stop offset="1" stopColor="#92400E"/>
-        </linearGradient>
-        <linearGradient id="giftBoxLid" x1="2.5" y1="6" x2="21.5" y2="10" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FDE68A"/>
-          <stop offset="1" stopColor="#D97706"/>
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-function ShippingBenefitIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Truck Body */}
-      <path d="M1.5 5C1.5 4.17 2.17 3.5 3 3.5H13.5C14.33 3.5 15 4.17 15 5V14.5C15 15.33 14.33 16 13.5 16H3C2.17 16 1.5 15.33 1.5 14.5V5Z" fill="url(#truckBodyGrad)" stroke="#FDE68A" strokeWidth="1.1"/>
-      {/* Truck Cab */}
-      <path d="M15 8H18.6C19.1 8 19.55 8.28 19.78 8.72L22.18 12.32C22.38 12.68 22.5 13.08 22.5 13.5V15C22.5 15.55 22.05 16 21.5 16H15V8Z" fill="url(#truckCabGrad)" stroke="#FDE68A" strokeWidth="1.1"/>
-      {/* Cab Window */}
-      <path d="M16.5 9.5H18.4L20.2 12.5H16.5V9.5Z" fill="#14212C" opacity="0.6"/>
-      {/* Wheels */}
-      <circle cx="5.5" cy="17.5" r="2.5" fill="#14212C" stroke="#FFEAA7" strokeWidth="1.3"/>
-      <circle cx="18" cy="17.5" r="2.5" fill="#14212C" stroke="#FFEAA7" strokeWidth="1.3"/>
-      <circle cx="5.5" cy="17.5" r="1" fill="#FFEAA7"/>
-      <circle cx="18" cy="17.5" r="1" fill="#FFEAA7"/>
-      {/* Speed lines */}
-      <line x1="3.5" y1="8" x2="8.5" y2="8" stroke="#FFEAA7" strokeWidth="1.1" strokeLinecap="round"/>
-      <line x1="3.5" y1="11" x2="6.5" y2="11" stroke="#FFEAA7" strokeWidth="1.1" strokeLinecap="round"/>
-      <defs>
-        <linearGradient id="truckBodyGrad" x1="1.5" y1="3.5" x2="15" y2="16" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#D97706"/>
-          <stop offset="1" stopColor="#78350F"/>
-        </linearGradient>
-        <linearGradient id="truckCabGrad" x1="15" y1="8" x2="22.5" y2="16" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F59E0B"/>
-          <stop offset="1" stopColor="#B45309"/>
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-function EarlyAccessBenefitIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M13 1.5L3.5 13.5H11.5L9.5 22.5L20.5 10.5H13L15.5 1.5H13Z" fill="url(#flashGrad)" stroke="#FFFBEB" strokeWidth="1.1" strokeLinejoin="round"/>
-      <defs>
-        <linearGradient id="flashGrad" x1="3.5" y1="1.5" x2="20.5" y2="22.5" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FDE047"/>
-          <stop offset="0.45" stopColor="#F59E0B"/>
-          <stop offset="1" stopColor="#B45309"/>
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-const BENEFITS = [
-  {
-    icon: <GiftBoxBenefitIcon />,
-    title: 'Track every order',
-    desc: 'See dispatch and delivery status for every pack, and request returns or cancellations in a tap.',
-  },
-  {
-    icon: <ShippingBenefitIcon />,
-    title: 'Faster checkout',
-    desc: 'Saved addresses and your bag follow you across devices.',
-  },
-  {
-    icon: <EarlyAccessBenefitIcon />,
-    title: 'Wishlist & member drops',
-    desc: 'Save favourites and get first access to limited jumbo harvests and seasonal calibers.',
-  },
-];
+import PasswordInput from './PasswordInput';
+import '../styles/login.css';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -118,6 +28,24 @@ function authErrorMessage(error: { code?: string; message?: string; status?: num
   return error?.message || fallback;
 }
 
+/** Why it's worth signing in. The coin lines follow Admin > TO Coins and disappear when coins are off. */
+function Benefits() {
+  const coins = useCoinRules();
+  const items = [
+    coins.enabled && coins.welcomeCoins > 0 && { title: `${coins.welcomeCoins} TO Coins free`, text: `When you complete your profile. Worth \u20b9${coins.welcomeCoins}.` },
+    coins.enabled && coins.earnPercent > 0 && { title: `${coins.earnPercent}% back in coins`, text: 'On your orders, to spend on the next one.' },
+    { title: 'Offers and coupons', text: 'Only for signed-in customers.' },
+    { title: 'Easy order tracking', text: 'See where your order is on a map.' },
+  ].filter((i) => i !== false);
+  return (
+    <ul className="lm-perks" aria-label="Why sign in">
+      {items.map((i) => (
+        <li key={i.title}><strong>{i.title}</strong><span>{i.text}</span></li>
+      ))}
+    </ul>
+  );
+}
+
 // Form state lives in an inner component that unmounts on close, so it resets for free.
 export default function LoginModal() {
   const { isLoginModalOpen } = useAuth();
@@ -130,18 +58,10 @@ function LoginModalContent() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [activeBenefit, setActiveBenefit] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    intervalRef.current = setInterval(() => setActiveBenefit((prev) => (prev + 1) % BENEFITS.length), 2800);
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -175,6 +95,8 @@ function LoginModalContent() {
         const { error: err } = await authClient.signIn.email({
           email: mail,
           password,
+          // Unticked: the sign-in ends when the browser is closed.
+          rememberMe: remember,
           callbackURL: siteUrl(here),
           fetchOptions: { headers: await captchaHeaders('sign_in') },
         });
@@ -215,160 +137,92 @@ function LoginModalContent() {
     }
   };
 
-  const heading = { 'sign-in': 'Welcome back', 'sign-up': 'Create your account', forgot: 'Reset your password' }[mode];
+  const heading = { 'sign-in': 'Welcome back.', 'sign-up': 'Create your account.', forgot: 'Reset your password.' }[mode];
   const subheading = {
-    'sign-in': 'Sign in to track orders, save addresses and check out faster.',
-    'sign-up': 'Join The Original family. It takes less than a minute.',
-    forgot: 'Enter your account email and we\u2019ll send you a reset link.',
+    'sign-in': 'Sign in to see your orders and check out faster.',
+    'sign-up': 'Your orders and addresses, saved in one place.',
+    forgot: 'Enter your email and we\u2019ll send you a reset link.',
   }[mode];
 
   return (
-    <div className="login-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeLoginModal(); }}>
-      <div className="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-heading">
-        {/* ── LEFT PANEL: Brand + Benefits ── */}
-        <div className="login-modal-left">
-          <div className="login-modal-left-bg" />
-          <div className="login-modal-left-content">
-            <div className="login-brand">
-              <div className="login-brand-mark">TO</div>
-              <div className="login-brand-info">
-                <span className="login-brand-name">The Original</span>
-              </div>
-            </div>
-            <div className="login-hero-text">
-              <h2>Welcome to<br />The Original</h2>
-              <p>India&apos;s finest cashews, direct from our factory in Palasa.</p>
-            </div>
-            <div className="login-benefits-ticker">
-              {BENEFITS.map((b, i) => (
-                <div key={b.title} className={`login-benefit-card ${i === activeBenefit ? 'active' : ''}`}>
-                  <span className="login-benefit-icon">{b.icon}</span>
-                  <div>
-                    <div className="login-benefit-title">{b.title}</div>
-                    <div className="login-benefit-desc">{b.desc}</div>
-                  </div>
-                </div>
-              ))}
-              <div className="login-benefit-dots">
-                {BENEFITS.map((b, i) => (
-                  <button
-                    key={b.title}
-                    type="button"
-                    className={`login-benefit-dot ${i === activeBenefit ? 'active' : ''}`}
-                    onClick={() => { setActiveBenefit(i); if (intervalRef.current) clearInterval(intervalRef.current); }}
-                    aria-label={`Benefit ${i + 1}`}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
+    <div className="lm-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeLoginModal(); }}>
+      <div className="lm" role="dialog" aria-modal="true" aria-labelledby="login-heading">
+        <div className={mode === 'forgot' || notice ? 'lm-photo is-plain' : 'lm-photo'}>
+          <img src="/about/pack-bowl.jpg" alt="The Original pouch beside a bowl of Palasa cashews" width={952} height={1269} />
+          {mode !== 'forgot' && !notice && <Benefits />}
         </div>
 
-        {/* ── RIGHT PANEL: Form ── */}
-        <div className="login-modal-right">
-          <button type="button" className="login-modal-close" onClick={closeLoginModal} aria-label="Close">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
+        <div className="lm-side">
+          <button type="button" className="lm-close" onClick={closeLoginModal}>Close</button>
 
           {notice ? (
-            <div className="login-success" role="status">
-              <div className="login-success-icon">✉</div>
-              <h3>{notice.title}</h3>
+            <div className="lm-notice" role="status">
+              <h2 id="login-heading">{notice.title}</h2>
               <p>{notice.body}</p>
-              <button type="button" className="login-back-btn" onClick={() => switchMode('sign-in')}>
-                ← Back to sign in
-              </button>
+              <button type="button" className="cp-btn cp-btn-line" onClick={() => switchMode('sign-in')}>Back to sign in</button>
             </div>
           ) : (
             <>
-              <div className="login-form-header">
-                <h2 id="login-heading">{heading}</h2>
-                <p>{subheading}</p>
-              </div>
+              <h2 id="login-heading">{heading}</h2>
+              <p className="lm-sub">{subheading}</p>
 
-              {mode !== 'forgot' && (
-                <div className="login-tab-switcher" role="tablist">
-                  <button type="button" role="tab" aria-selected={mode === 'sign-in'} className={`login-switcher-btn ${mode === 'sign-in' ? 'active' : ''}`} onClick={() => switchMode('sign-in')}>
-                    Sign in
-                  </button>
-                  <button type="button" role="tab" aria-selected={mode === 'sign-up'} className={`login-switcher-btn ${mode === 'sign-up' ? 'active' : ''}`} onClick={() => switchMode('sign-up')}>
-                    Create account
-                  </button>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="login-form" noValidate>
+              <form onSubmit={handleSubmit} className="lm-form" noValidate>
                 {mode === 'sign-up' && (
-                  <>
-                    <label className="login-label" htmlFor="login-name">Full name</label>
-                    <div className="login-input-wrap">
-                      <input id="login-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="login-text-input" autoComplete="name" placeholder="Your name" maxLength={80} />
-                    </div>
-                  </>
+                  <div className="lm-field">
+                    <label htmlFor="login-name">Full name</label>
+                    <input id="login-name" type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
+                  </div>
                 )}
 
-                <label className="login-label" htmlFor="login-email">Email address</label>
-                <div className="login-input-wrap">
-                  <span className="login-input-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect width="20" height="16" x="2" y="4" rx="2.5" />
-                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                    </svg>
-                  </span>
-                  <input id="login-email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="login-text-input" autoFocus autoComplete="email" inputMode="email" />
+                <div className="lm-field">
+                  <label htmlFor="login-email">Email</label>
+                  <input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus autoComplete="email" inputMode="email" />
                 </div>
 
                 {mode !== 'forgot' && (
-                  <>
-                    <label className="login-label" htmlFor="login-password">Password</label>
-                    <div className="login-input-wrap">
-                      <input
-                        id="login-password"
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="login-text-input"
-                        autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
-                        placeholder={mode === 'sign-up' ? 'At least 10 characters' : 'Your password'}
-                        maxLength={128}
-                      />
-                    </div>
-                  </>
+                  <div className="lm-field">
+                    <label htmlFor="login-password">Password</label>
+                    <PasswordInput
+                      id="login-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
+                      aria-describedby={mode === 'sign-up' ? 'login-password-hint' : undefined}
+                      maxLength={128}
+                    />
+                    {mode === 'sign-up' && <small id="login-password-hint">At least 10 characters</small>}
+                  </div>
                 )}
-
-                {error && <p className="login-error" role="alert">{error}</p>}
-
-                <button type="submit" className="login-submit-btn" disabled={loading}>
-                  {loading
-                    ? 'Please wait…'
-                    : { 'sign-in': 'Sign in', 'sign-up': 'Create account', forgot: 'Send reset link' }[mode]}
-                </button>
 
                 {mode === 'sign-in' && (
-                  <button type="button" className="login-back-btn" onClick={() => switchMode('forgot')}>
-                    Forgot your password?
-                  </button>
-                )}
-                {mode === 'forgot' && (
-                  <button type="button" className="login-back-btn" onClick={() => switchMode('sign-in')}>
-                    ← Back to sign in
-                  </button>
-                )}
-
-                {mode !== 'forgot' && (
-                  <>
-                    <div className="login-divider"><span>or</span></div>
-                    <GoogleButton callbackPath={here} onError={setError} />
-                  </>
+                  <div className="lm-row">
+                    <label className="lm-remember">
+                      <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                      Remember me
+                    </label>
+                    <button type="button" className="lm-forgot" onClick={() => switchMode('forgot')}>Forgot password?</button>
+                  </div>
                 )}
 
-                <p className="login-terms">
-                  By continuing, you agree to our <Link to="/terms-conditions">Terms</Link> &amp;{' '}
-                  <Link to="/privacy-policy">Privacy Policy</Link>
-                </p>
+                {error && <p className="lm-error" role="alert">{error}</p>}
+
+                <button type="submit" className="cp-btn cp-btn-primary lm-submit" disabled={loading}>
+                  {loading ? 'Please wait…' : { 'sign-in': 'Sign in', 'sign-up': 'Create account', forgot: 'Send reset link' }[mode]}
+                </button>
+
+                {mode !== 'forgot' && <GoogleButton callbackPath={here} onError={setError} />}
               </form>
+
+              <div className="lm-switch">
+                <span>{{ 'sign-in': 'New here?', 'sign-up': 'Have an account?', forgot: 'Remembered it?' }[mode]}</span>
+                <button type="button" className="cp-btn cp-btn-line" onClick={() => switchMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}>
+                  {mode === 'sign-in' ? 'Create account' : 'Sign in'}
+                </button>
+              </div>
+
+              <p className="lm-terms">
+                By continuing, you agree to our <Link to="/terms-conditions">Terms</Link> and <Link to="/privacy-policy">Privacy Policy</Link>.
+              </p>
             </>
           )}
         </div>

@@ -1,3 +1,4 @@
+import PasswordInput from '../PasswordInput';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'react-qr-code';
@@ -67,11 +68,11 @@ function PasswordSection() {
       <form className="security-form" onSubmit={handleSubmit} noValidate>
         <label className="form-field">
           <span>Current password</span>
-          <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" maxLength={128} />
+          <PasswordInput value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" maxLength={128} />
         </label>
         <label className="form-field">
           <span>New password (10+ characters)</span>
-          <input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" maxLength={128} />
+          <PasswordInput value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" maxLength={128} />
         </label>
         {status && <p className={status.ok ? 'form-success' : 'form-error'} role="status">{status.text}</p>}
         <div className="form-actions">
@@ -163,7 +164,7 @@ function TwoFactorSection() {
   const passwordField = hasPassword && (
     <label className="form-field">
       <span>Confirm with your password</span>
-      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" maxLength={128} />
+      <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" maxLength={128} />
     </label>
   );
 

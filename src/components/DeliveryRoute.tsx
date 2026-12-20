@@ -20,50 +20,21 @@ export interface DeliveryRouteProps {
   className?: string;
 }
 
-const ROUTE_DURATION_MS = 2400;
+const ROUTE_DURATION_MS = 5200;
 const CONFIRMATION_DELAY_MS = 320;
-const ROUTE_PATH = 'M 44 56 Q 210 14, 376 56';
+const ROUTE_PATH = 'M 26 88 Q 160 44, 294 88';
+/** The truck starts just after the first place and parks just before the second, so both stay visible. */
+const TRUCK_FROM = 0.1;
+const TRUCK_TO = 0.83;
+const WHEEL_RADIUS = 6;
 
 function getReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/**
- * Exact solver for CSS cubic-bezier(0.22, 1, 0.36, 1) so SVG stroke-dashoffset
- * and getPointAtLength marker travel stay locked together on the same soft deceleration curve.
- */
-function cubicBezierSoft(x: number): number {
-  const clamped = Math.max(0, Math.min(1, x));
-  if (clamped === 0 || clamped === 1) return clamped;
-
-  const p1x = 0.22;
-  const p1y = 1.0;
-  const p2x = 0.36;
-  const p2y = 1.0;
-
-  const sampleX = (t: number) =>
-    ((1 - 3 * p2x + 3 * p1x) * t * t * t) +
-    ((3 * p2x - 6 * p1x) * t * t) +
-    (3 * p1x * t);
-  const sampleDX = (t: number) =>
-    (3 * (1 - 3 * p2x + 3 * p1x) * t * t) +
-    (2 * (3 * p2x - 6 * p1x) * t) +
-    (3 * p1x);
-  const sampleY = (t: number) =>
-    ((1 - 3 * p2y + 3 * p1y) * t * t * t) +
-    ((3 * p2y - 6 * p1y) * t * t) +
-    (3 * p1y * t);
-
-  let t = clamped;
-  for (let i = 0; i < 6; i++) {
-    const dx = sampleDX(t);
-    if (Math.abs(dx) < 1e-6) break;
-    t -= (sampleX(t) - clamped) / dx;
-    t = Math.max(0, Math.min(1, t));
-  }
-  return sampleY(t);
-}
+/** Pulls away gently, slows down on arrival. */
+const drive = (x: number) => x * x * (3 - 2 * x);
 
 // Cache probe result once per page load so multiple instances never re-probe missing vehicle assets
 let probedVehicleCache: string | null | undefined = undefined;
@@ -98,11 +69,34 @@ function probeVehicleImage(): Promise<string | null> {
   return probePromise;
 }
 
+/** Side view, driving right. (0, 0) is the ground between the wheels. */
+function Truck() {
+  return (
+    <g aria-hidden="true" className="dr-truck">
+      <path d="M -31 -5 H 31" className="dr-truck-chassis" />
+      <rect x="-32" y="-38" width="41" height="32" rx="3" className="dr-truck-box" />
+      <text x="-11.5" y="-16" textAnchor="middle" className="dr-truck-name">TO</text>
+      <path d="M 11 -30 H 21.5 Q 24 -30 25.2 -27.8 L 29.5 -19.6 Q 32 -18.8 32 -16 V -6 H 11 Z" className="dr-truck-cab" />
+      <path d="M 15 -26.5 H 21 L 24.8 -19 H 15 Z" className="dr-truck-glass" />
+      <rect x="29.6" y="-14.5" width="2.4" height="4" rx="0.8" className="dr-truck-light" />
+      {[-20, 20].map((x) => (
+        <g key={x} transform={`translate(${x}, -5)`}>
+          <circle r={WHEEL_RADIUS} className="dr-truck-tyre" />
+          <g data-wheel>
+            <circle r="2.8" className="dr-truck-hub" />
+            <path d="M -2.8 0 H 2.8 M 0 -2.8 V 2.8" className="dr-truck-spoke" />
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /**
  * Abstract, reusable delivery route indicator (no map tiles, no external services).
  * - mode="confirmation": plays once shortly after mount (after order summary is visible).
  * - mode="scroll": non-interactive preview that draws once when 50% visible.
- * - Marker: uses /order-media/delivery-vehicle.webp (or .svg) when present, else a gold pouch-shaped dot.
+ * - Marker: uses /order-media/delivery-vehicle.webp (or .svg) when present, else our TO truck, driving along the road.
  */
 export default function DeliveryRoute({
   mode,
@@ -198,7 +192,7 @@ export default function DeliveryRoute({
     return () => obs.disconnect();
   }, [mode, reducedMotion, started]);
 
-  // Drive SVG stroke-dashoffset + marker position along the curve via getPointAtLength over 2.4s
+  // Move the truck along the road, tilted with the slope, wheels turning with the distance covered
   const elapsedRef = useRef<number>(0);
   const doneRef = useRef<boolean>(getReducedMotion());
 
@@ -208,12 +202,16 @@ export default function DeliveryRoute({
     if (!pathEl || !markerEl) return;
 
     const totalLen = pathEl.getTotalLength();
-    pathEl.style.strokeDasharray = `${totalLen}`;
 
     const applyProgress = (p: number) => {
-      pathEl.style.strokeDashoffset = `${totalLen * (1 - p)}`;
-      const pt = pathEl.getPointAtLength(totalLen * p);
-      markerEl.setAttribute('transform', `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`);
+      const at = totalLen * (TRUCK_FROM + (TRUCK_TO - TRUCK_FROM) * p);
+      const pt = pathEl.getPointAtLength(at);
+      const a = pathEl.getPointAtLength(at - 12);
+      const b = pathEl.getPointAtLength(at + 12);
+      const tilt = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      markerEl.setAttribute('transform', `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)}) rotate(${tilt.toFixed(2)})`);
+      const spin = ((at / WHEEL_RADIUS) * 180) / Math.PI;
+      markerEl.querySelectorAll('[data-wheel]').forEach((w) => w.setAttribute('transform', `rotate(${spin.toFixed(1)})`));
     };
 
     if (reducedMotion || doneRef.current) {
@@ -247,7 +245,7 @@ export default function DeliveryRoute({
       }
       lastTs = ts;
       const rawT = Math.min(1, elapsedRef.current / ROUTE_DURATION_MS);
-      const eased = cubicBezierSoft(rawT);
+      const eased = drive(rawT);
       applyProgress(eased);
 
       if (!announcedWay && eased >= 0.42) {
@@ -314,7 +312,7 @@ export default function DeliveryRoute({
 
       <svg
         className="dr-svg"
-        viewBox="0 0 420 108"
+        viewBox="0 12 320 114"
         role="img"
         aria-label={
           hasHub
@@ -322,39 +320,22 @@ export default function DeliveryRoute({
             : `Route from ${resolvedOrigin} to ${cleanCity}`
         }
       >
-        {/* Subtle base track */}
-        <path
-          d={ROUTE_PATH}
-          className="dr-track-base"
-          fill="none"
-          strokeWidth="1.5"
-          strokeDasharray="3 5"
-          strokeLinecap="round"
-        />
-
-        {/* Animated theme-gold stroke */}
-        <path
-          ref={pathRef}
-          d={ROUTE_PATH}
-          className="dr-track-gold"
-          fill="none"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
+        <path ref={pathRef} d={ROUTE_PATH} className="dr-road" fill="none" />
+        <path d={ROUTE_PATH} className="dr-road-line" fill="none" />
 
         {/* Origin node */}
         <g className={`dr-node${packedVisible ? ' is-reached' : ''}`}>
-          <circle cx="44" cy="56" r="5" className="dr-node-dot" />
-          <text x="44" y="84" textAnchor="middle" className="dr-node-label">
+          <circle cx="26" cy="88" r="5" className="dr-node-dot" />
+          <text x="10" y="119" textAnchor="start" className="dr-node-label">
             {resolvedOrigin}
           </text>
         </g>
 
-        {/* Optional Hyderabad hub midpoint node (lies mathematically on Q 210 14 at (210, 35)) */}
+        {/* Optional Hyderabad hub midpoint node (the top of the curve) */}
         {hasHub && (
           <g className={`dr-node dr-node-hub${hubReached ? ' is-reached' : ''}`}>
-            <circle cx="210" cy="35" r="4" className="dr-node-dot" />
-            <text x="210" y="64" textAnchor="middle" className="dr-node-sublabel">
+            <circle cx="160" cy="66" r="4" className="dr-node-dot" />
+            <text x="160" y="93" textAnchor="middle" className="dr-node-sublabel">
               {DELIVERY_COPY.hubName}
             </text>
           </g>
@@ -362,32 +343,25 @@ export default function DeliveryRoute({
 
         {/* Destination node */}
         <g className={`dr-node${destReached ? ' is-reached' : ''}`}>
-          <circle cx="376" cy="56" r="5" className="dr-node-dot" />
-          <text x="376" y="84" textAnchor="middle" className="dr-node-label">
+          <circle cx="294" cy="88" r="5" className="dr-node-dot" />
+          <text x="310" y="119" textAnchor="end" className="dr-node-label">
             {cleanCity}
           </text>
         </g>
 
-        {/* Travelling marker: uploaded image slot if present, else minimal gold pouch-shaped dot */}
-        <g ref={markerRef} className={`dr-marker${packedVisible ? ' is-visible' : ''}`} transform="translate(44, 56)">
+        {/* The truck: uploaded image if present, else drawn. Its wheels stand on the middle of the road. */}
+        <g ref={markerRef} className={`dr-marker${packedVisible ? ' is-visible' : ''}`} transform="translate(52, 80)">
           {resolvedVehicle ? (
             <image
               href={resolvedVehicle}
-              x="-14"
-              y="-14"
-              width="28"
-              height="28"
+              x="-32"
+              y="-40"
+              width="64"
+              height="44"
               preserveAspectRatio="xMidYMid meet"
             />
           ) : (
-            <g aria-hidden="true">
-              <path
-                d="M -6.5 -7.5 L 6.5 -7.5 L 7.5 6.5 C 7.5 8.2, 6 9, 4.2 9 L -4.2 9 C -6 9, -7.5 8.2, -7.5 6.5 Z"
-                className="dr-pouch-dot"
-              />
-              <line x1="-4.5" y1="-4.2" x2="4.5" y2="-4.2" className="dr-pouch-seal" />
-              <circle cx="0" cy="2" r="2.1" className="dr-pouch-window" />
-            </g>
+            <Truck />
           )}
         </g>
       </svg>

@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   <ToCoinsSection /> — Rolling 3D Gold Coin + Drag-Reveal Editorial Copy
+   <ToCoinsSection /> — Rolling Small Gold Coins Flying Into a "TO Coins" Glass Jar
    Page colors & fonts come strictly from existing site CSS tokens (index.css).
-   Metallic gold gradient tones (#C9A24A, #F2D88A, #9C7A2E) are used ONLY on the coin.
+   Metallic gold gradient tones (#C9A24A, #F2D88A, #9C7A2E) are used ONLY on the coins & strip.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .tc-section {
@@ -12,8 +12,9 @@
   color: var(--cream);
   font-family: var(--sans);
   overflow-x: clip;
-  padding-top: calc(60px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  scroll-margin-top: var(--nav-h, 68px);
+  padding-top: calc(78px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   padding-left: max(20px, env(safe-area-inset-left, 0px));
   padding-right: max(20px, env(safe-area-inset-right, 0px));
 }
@@ -30,12 +31,12 @@
   margin: 0 auto;
 }
 
-/* ── Mobile & tablet (< 1024px): text block first, coin stage cleanly below ── */
+/* ── Mobile & tablet (< 1024px): text block first, coin + jar stage cleanly below ── */
 .tc-layout {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .tc-copy {
@@ -102,35 +103,41 @@
   color: var(--navy-deep);
 }
 
-/* ── Drag-reveal text block (always in DOM; towed in from the left right behind the rolling coin) ── */
+/* ── Drag-reveal text block (always in DOM; towed in from the left behind the rolling coins) ── */
 .tc-section[data-coin-phase='parked'] .tc-copy {
   opacity: 0;
   transform: translate3d(-110%, 0, 0);
 }
 
-.tc-section.is-animating .tc-copy {
+.tc-section.is-animating .tc-copy,
+.tc-section.is-animating .tc-jar,
+.tc-section.is-animating .tc-fly-coin,
+.tc-section.is-animating .tc-fly-coin-inner {
   will-change: transform, opacity;
 }
 
-/* ── Coin Stage: container-type: inline-size so diameter uses clamp(96px, 22cqw, 220px) ── */
+/* ── Stage (percentage-based sizing via container-type: inline-size) ── */
 .tc-stage {
-  --coin-d: clamp(96px, 22cqw, 220px);
-  --coin-depth: clamp(9px, 1.8cqw, 16px);
+  --jar-w: clamp(108px, 32cqw, 134px);
+  --jar-h: calc(var(--jar-w) * 1.24);
+  --coin-d: clamp(28px, 8.2cqw, 34px);
+  --jar-cx: 73%;
+  --floor-top: 88%;
 
   position: relative;
   z-index: 3;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  min-height: 176px;
-  max-height: 36svh;
+  aspect-ratio: 16 / 10;
+  min-height: 215px;
+  max-height: 38svh;
   container-type: inline-size;
-  perspective: 1100px;
+  perspective: 900px;
 }
 
-/* Full-section-width 1px gold floor line at 40% opacity */
+/* Continuous 1px gold floor line spanning full section width */
 .tc-floor-line {
   position: absolute;
-  top: 85%;
+  top: var(--floor-top);
   left: 50%;
   width: 100vw;
   height: 1px;
@@ -139,280 +146,302 @@
   pointer-events: none;
 }
 
-/* Soft deep contact shadow on the floor line */
-.tc-shadow {
+/* Contact shadow directly beneath the glass jar */
+.tc-jar-shadow {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(var(--coin-d) * 0.88);
-  height: calc(var(--coin-d) * 0.13);
+  top: calc(var(--floor-top) - 4px);
+  left: calc(var(--jar-cx) - var(--jar-w) * 0.46);
+  width: calc(var(--jar-w) * 0.92);
+  height: 12px;
   border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
     rgba(4, 10, 16, 0.92) 0%,
-    rgba(4, 10, 16, 0.45) 55%,
+    rgba(4, 10, 16, 0.42) 55%,
     rgba(4, 10, 16, 0) 80%
   );
   opacity: 0;
   pointer-events: none;
 }
 
-/* Mover positioned via JS translate3d */
-.tc-coin-mover {
+/* ── Shared Jar Positioning (back layer z:1, flying coins z:2, front glass + label strip z:4) ── */
+.tc-jar {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--coin-d);
-  height: var(--coin-d);
-  z-index: 3;
+  left: calc(var(--jar-cx) - var(--jar-w) * 0.5);
+  top: calc(var(--floor-top) - var(--jar-h));
+  width: var(--jar-w);
+  height: var(--jar-h);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.tc-jar-back {
+  z-index: 1;
   pointer-events: none;
 }
 
-.tc-section.is-animating .tc-coin-mover,
-.tc-section.is-animating .tc-coin-body,
-.tc-section.is-animating .tc-shadow {
-  will-change: transform, opacity;
-}
-
-/* Interactive coin button (minimum 44px touch target, expanded invisible hit pad, gold focus ring) */
-.tc-coin-btn {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
+.tc-jar-front {
+  z-index: 4;
   cursor: pointer;
   pointer-events: auto;
-  transform-style: preserve-3d;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 18px;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Extra forgiving touch hit area around smaller coins */
-.tc-coin-btn::after {
-  content: '';
-  position: absolute;
-  inset: -10px;
-  border-radius: 50%;
-}
-
-.tc-coin-btn:focus-visible {
+.tc-jar-front:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 6px;
 }
 
-/* ── 3D Gold Coin Body ── */
-.tc-coin-body {
+/* Jar open mouth neck (back wall) */
+.tc-jar-neck {
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 14%;
+  border-radius: 8px 8px 3px 3px;
+  border: 1.5px solid rgba(242, 216, 138, 0.42);
+  border-bottom: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(250, 247, 241, 0.08) 0%,
+    rgba(20, 33, 44, 0.25) 100%
+  );
+  box-shadow: inset 0 2px 6px rgba(242, 216, 138, 0.16);
+}
+
+/* Jar back glass vessel */
+.tc-jar-body {
+  position: absolute;
+  top: 12%;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 26px 26px 20px 20px;
+  border: 1.5px solid rgba(242, 216, 138, 0.36);
+  background: linear-gradient(
+    180deg,
+    rgba(250, 247, 241, 0.07) 0%,
+    rgba(250, 247, 241, 0.03) 55%,
+    rgba(201, 164, 85, 0.12) 100%
+  );
+  overflow: hidden;
+}
+
+.tc-jar-interior-glow {
+  position: absolute;
+  inset: auto 10% 4% 10%;
+  height: 48%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(242, 216, 138, 0.22) 0%,
+    rgba(242, 216, 138, 0) 72%
+  );
+}
+
+/* Base coins already resting inside the jar */
+.tc-base-coin {
+  position: absolute;
+  width: var(--coin-d);
+  height: var(--coin-d);
+}
+
+/* ── Small Minted Gold Coin Face (used for base coins and rolling/flying coins) ── */
+.tc-small-coin-face {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 24%,
+    #f2d88a 0%,
+    #d8b55c 38%,
+    #c9a24a 68%,
+    #9c7a2e 100%
+  );
+  box-shadow:
+    inset 0 1px 2px rgba(242, 216, 138, 0.85),
+    inset 0 -2px 4px rgba(156, 122, 46, 0.8),
+    inset 0 0 0 1px #9c7a2e,
+    0 3px 8px rgba(4, 10, 16, 0.38);
+}
+
+.tc-small-coin-ring {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1px dashed rgba(156, 122, 46, 0.62);
+  pointer-events: none;
+}
+
+.tc-small-mark {
+  position: relative;
+  z-index: 2;
+  font-family: var(--display);
+  font-size: calc(var(--coin-d) * 0.42);
+  font-weight: 700;
+  line-height: 1;
+  color: #7c5e1c;
+  text-shadow: 0 0.5px 0 rgba(242, 216, 138, 0.85);
+}
+
+.tc-small-monogram {
+  position: relative;
+  z-index: 2;
+  width: 52%;
+  height: auto;
+  display: block;
+}
+
+/* ── Flying Coins Layer (z:2 — passes over the open top, then drops behind front glass & label strip!) ── */
+.tc-fly-coin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: var(--coin-d);
+  height: var(--coin-d);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.tc-fly-coin-inner {
   display: block;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
 }
 
-/* Stacked metallic edge thickness layers (12 standard / 6 low-end) */
-.tc-coin-edge {
+/* ── Front Glass Layer + Horizontal "TO Coins" Label Strip (z:4) ── */
+.tc-jar-neck-front {
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background:
-    repeating-conic-gradient(
-      from 0deg,
-      #9c7a2e 0deg 2deg,
-      #f2d88a 2deg 3.2deg,
-      #c9a24a 3.2deg 5deg
-    );
-  transform: translateZ(calc(var(--tc-z, 0) * var(--coin-depth)));
-  pointer-events: none;
-}
-
-/* Shared face styling: gold tones only (#C9A24A, #F2D88A, #9C7A2E) */
-.tc-coin-face {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  background:
-    radial-gradient(circle at 30% 24%, #f2d88a 0%, #d8b55c 38%, #c9a24a 66%, #9c7a2e 100%);
-  box-shadow:
-    inset 0 2px 3px rgba(242, 216, 138, 0.85),
-    inset 0 -3px 6px rgba(156, 122, 46, 0.78),
-    inset 0 0 0 1.5px #9c7a2e;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tc-coin-face-front {
-  transform: translateZ(calc(var(--coin-depth) * 0.5 + 0.5px));
-}
-
-.tc-coin-face-back {
-  transform: rotateY(180deg) translateZ(calc(var(--coin-depth) * 0.5 + 0.5px));
-}
-
-/* Milled outer rim notches */
-.tc-coin-milling {
-  position: absolute;
-  inset: 2%;
-  border-radius: 50%;
-  border: 2px dashed rgba(156, 122, 46, 0.55);
-  box-shadow:
-    inset 0 1px 1px rgba(242, 216, 138, 0.75),
-    0 1px 1px rgba(156, 122, 46, 0.45);
-  pointer-events: none;
-}
-
-/* Fine embossed inner ring separating rim text from center medallion */
-.tc-coin-inner-ring {
-  position: absolute;
-  inset: 19%;
-  border-radius: 50%;
-  border: 1px solid rgba(156, 122, 46, 0.65);
-  box-shadow:
-    inset 0 1.5px 3px rgba(156, 122, 46, 0.45),
-    0 1px 1px rgba(242, 216, 138, 0.75);
-  background: radial-gradient(
-    circle at 36% 30%,
-    rgba(242, 216, 138, 0.34) 0%,
-    rgba(201, 162, 74, 0.08) 60%,
-    rgba(156, 122, 46, 0.22) 100%
-  );
-  pointer-events: none;
-}
-
-/* Curved rim text SVG ("TO COINS") */
-.tc-rim-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.tc-rim-text {
-  font-family: var(--display);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  fill: #7f601d;
-  filter: drop-shadow(0 0.7px 0 rgba(242, 216, 138, 0.8));
-}
-
-.tc-rim-text-bottom {
-  font-size: 12.6px;
-}
-
-.tc-rim-dot {
-  fill: #8d6b23;
-  filter: drop-shadow(0 0.6px 0 rgba(242, 216, 138, 0.8));
-}
-
-/* Center official TO monogram slot */
-.tc-center-medallion {
-  position: relative;
-  z-index: 2;
-  width: 52%;
-  height: 52%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.tc-monogram-img {
-  width: 82%;
-  height: auto;
-  display: block;
-  object-fit: contain;
-  user-select: none;
-}
-
-/* Back face content ("₹1" / "PER COIN") */
-.tc-back-content {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  text-align: center;
-  pointer-events: none;
-}
-
-.tc-back-value {
-  font-family: var(--display);
-  font-size: clamp(1.75rem, 6.2cqw, 3.8rem);
-  font-weight: 700;
-  line-height: 0.95;
-  color: #7c5e1c;
-  text-shadow: 0 1px 0 rgba(242, 216, 138, 0.85);
-}
-
-.tc-back-sub {
-  font-family: var(--display);
-  font-size: clamp(0.5rem, 1.45cqw, 0.86rem);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: #8c6b24;
-  text-shadow: 0 1px 0 rgba(242, 216, 138, 0.75);
-}
-
-/* Single diagonal glint sweep (strictly clipped inside .tc-coin-face) */
-.tc-coin-glint {
-  position: absolute;
-  inset: -15%;
-  z-index: 4;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 7%;
+  border-radius: 999px;
+  border: 1.5px solid rgba(242, 216, 138, 0.68);
   background: linear-gradient(
-    114deg,
-    rgba(242, 216, 138, 0) 34%,
-    rgba(242, 216, 138, 0.22) 44%,
-    rgba(255, 248, 224, 0.78) 50%,
-    rgba(242, 216, 138, 0.22) 56%,
-    rgba(242, 216, 138, 0) 66%
+    90deg,
+    rgba(242, 216, 138, 0.22) 0%,
+    rgba(250, 247, 241, 0.32) 32%,
+    rgba(242, 216, 138, 0.14) 70%,
+    rgba(242, 216, 138, 0.34) 100%
   );
-  transform: translate3d(-120%, 0, 0);
-  animation: tc-glint-sweep 620ms var(--tc-ease) forwards;
   pointer-events: none;
 }
 
-.tc-coin-glint.is-reduced {
-  transform: translate3d(0, 0, 0);
-  animation: tc-glint-fade 200ms ease-out forwards;
-}
-
-/* Subtle idle shimmer (opacity-only, 6s loop, paused when offscreen or tab hidden) */
-.tc-coin-shimmer {
+/* Lid: waits above the jar, then glides straight down and sits on the shoulder */
+.tc-jar-lid {
   position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 28% 22%,
-    rgba(255, 248, 224, 0.42) 0%,
-    rgba(242, 216, 138, 0.14) 36%,
-    rgba(242, 216, 138, 0) 68%
-  );
+  left: 12%;
+  width: 76%;
+  bottom: 83.6%; /* curved front edge rests just over the shoulder of the glass */
+  height: auto;
+  filter: drop-shadow(0 3px 3px rgba(4, 10, 16, 0.4));
   opacity: 0;
+  transform: translate3d(0, -56px, 0);
+  transition: opacity 160ms ease;
   pointer-events: none;
 }
 
-.tc-coin-btn.is-shimmering .tc-coin-shimmer {
-  animation: tc-idle-shimmer 6s ease-in-out infinite;
+.tc-section[data-coin-phase='settled'] .tc-jar-lid {
+  opacity: 1;
+  transform: none;
+  transition: opacity 260ms ease, transform 760ms cubic-bezier(0.33, 0, 0.2, 1);
+}
+
+.tc-jar-glass-front {
+  position: absolute;
+  top: 12%;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 26px 26px 20px 20px;
+  border: 1.5px solid rgba(242, 216, 138, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(250, 247, 241, 0.25),
+    inset 0 -10px 18px rgba(4, 10, 16, 0.28);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tc-jar-sheen-left {
+  position: absolute;
+  top: 8%;
+  bottom: 10%;
+  left: 9%;
+  width: 10%;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    rgba(250, 247, 241, 0.24) 0%,
+    rgba(250, 247, 241, 0.06) 65%,
+    rgba(250, 247, 241, 0) 100%
+  );
+}
+
+.tc-jar-sheen-right {
+  position: absolute;
+  top: 14%;
+  bottom: 16%;
+  right: 8%;
+  width: 4%;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    rgba(242, 216, 138, 0.22) 0%,
+    rgba(242, 216, 138, 0.04) 100%
+  );
+}
+
+/* Horizontal gold-trimmed label strip wrapped across the jar: "TO Coins" */
+.tc-jar-label-strip {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 23%;
+  padding: 6px 8px;
+  background: linear-gradient(
+    90deg,
+    #c9a24a 0%,
+    #f2d88a 26%,
+    #ebd080 54%,
+    #c9a24a 100%
+  );
+  border-top: 1px solid rgba(255, 248, 224, 0.78);
+  border-bottom: 1px solid rgba(156, 122, 46, 0.85);
+  box-shadow:
+    0 4px 12px rgba(4, 10, 16, 0.36),
+    inset 0 1px 0 rgba(255, 248, 224, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tc-jar-label-text {
+  font-family: var(--display);
+  font-size: clamp(0.8rem, 2.4cqw, 0.98rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--navy-deep);
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 /* ── Desktop (1024px+): Two columns inside existing container; full-width continuous floor line ── */
 @media (min-width: 1024px) {
   .tc-section {
-    padding-top: calc(80px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    padding-top: calc(76px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     padding-left: max(24px, env(safe-area-inset-left, 0px));
     padding-right: max(24px, env(safe-area-inset-right, 0px));
   }
@@ -422,81 +451,50 @@
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     align-items: center;
     gap: 48px;
-    min-height: 310px;
+    min-height: 344px;
   }
 
   .tc-copy {
     grid-column: 1;
     grid-row: 1;
-    padding-bottom: 44px;
+    padding-bottom: 66px;
     max-width: 54ch;
   }
 
-  /* Stage spans full container width so coin rolls continuously from left edge to right column */
   .tc-stage {
+    --jar-w: clamp(134px, 14cqw, 162px);
+    --jar-h: calc(var(--jar-w) * 1.24);
+    --coin-d: clamp(32px, 3.5cqw, 40px);
+    --jar-cx: 78%;
+    --floor-top: 91%;
+
     grid-column: 1 / -1;
     grid-row: 1;
     aspect-ratio: auto;
-    min-height: 310px;
+    min-height: 344px;
     max-height: none;
     height: 100%;
     pointer-events: none;
   }
 
-  .tc-floor-line {
-    top: 92%;
+  .tc-jar-label-text {
+    font-size: clamp(0.84rem, 1.3cqw, 0.98rem);
   }
 }
 
-/* ── Keyframes (transform + opacity only) ── */
-@keyframes tc-glint-sweep {
-  0% {
-    opacity: 0;
-    transform: translate3d(-115%, 0, 0);
-  }
-  20% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(115%, 0, 0);
-  }
-}
-
-@keyframes tc-glint-fade {
-  0% {
-    opacity: 0;
-  }
-  45% {
-    opacity: 0.72;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes tc-idle-shimmer {
-  0%,
-  100% {
-    opacity: 0.04;
-  }
-  50% {
-    opacity: 0.34;
-  }
-}
-
-/* ── Reduced motion: no roll/spin/wobble/shimmer; immediate settled state; 200ms glint on click ── */
+/* ── Reduced motion: immediate settled jar with coins inside + visible text ── */
 @media (prefers-reduced-motion: reduce) {
   .tc-copy {
     opacity: 1 !important;
     transform: none !important;
   }
 
-  .tc-coin-btn.is-shimmering .tc-coin-shimmer {
-    animation: none;
-    opacity: 0;
+  .tc-jar {
+    opacity: 1 !important;
+    transform: translate3d(0, 0, 0) !important;
+  }
+
+  .tc-jar-lid {
+    transition: none;
   }
 }

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import TrackOrder from './TrackOrder';
+import '../../styles/coins.css';
 import { useMyOrders, useOrderActions, ORDER_STATUS_LABEL, SHIPMENT_STATUS_LABEL, formatAddress, type Order, type Shipment, type ShipmentItem } from '../../data/account';
 import { errorMessage } from '../../lib/api';
 import { formatDate, inr } from '../../lib/format';
@@ -17,6 +19,8 @@ const canReturn = (item: ShipmentItem) => {
 export default function OrdersTab() {
   const orders = useMyOrders();
   const [returning, setReturning] = useState<ShipmentItem | null>(null);
+  const tracked = useSearchParams()[0].get('track');
+  if (tracked) return <TrackOrder orderId={tracked} />;
 
   if (orders.isPending) return <p className="profile-empty-text">Loading your orders…</p>;
   if (orders.error) return <p className="form-error">{errorMessage(orders.error)}</p>;
@@ -53,7 +57,15 @@ function OrderCard({ order, onReturn }: { order: Order; onReturn: (item: Shipmen
       {order.shipments.map((s) => <ShipmentBlock key={s.id} shipment={s} onReturn={onReturn} />)}
       <div className="profile-order-footer">
         {order.coupon && <span>Coupon {order.coupon.code}</span>}
-        {order.trackingUrl && <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer">Track shipment ↗</a>}
+        {order.coins && order.status !== 'PENDING' && order.status !== 'CANCELLED' && (order.coins.used > 0 || order.coins.toEarn > 0) && (
+          <span>
+            TO Coins: {[
+              order.coins.used > 0 && `${order.coins.used} used`,
+              order.coins.earned > 0 ? `${order.coins.earned} earned` : order.coins.toEarn > 0 && order.coins.reversed === 0 && `${order.coins.toEarn} when delivered`,
+            ].filter(Boolean).join(' · ')}
+          </span>
+        )}
+        {order.status !== 'PENDING' && order.status !== 'CANCELLED' && <Link to={`/profile?tab=orders&track=${order.id}`} className="profile-edit-btn">Track order</Link>}
         <span className="profile-order-total">Total {inr(order.totalAmount)}</span>
       </div>
     </li>
@@ -146,7 +158,7 @@ function ReturnDialog({ item, onClose }: { item: ShipmentItem; onClose: () => vo
           <label className="radio-row"><input type="radio" checked={refundMode === 'STORE_COUPON'} onChange={() => setRefundMode('STORE_COUPON')} /> Store credit coupon</label>
         </fieldset>
         <label className="form-field">
-          <span>UPI ID (needed for cash-on-delivery refunds)</span>
+          <span>UPI ID (optional)</span>
           <input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="name@bank" autoComplete="off" />
         </label>
         <label className="form-field">

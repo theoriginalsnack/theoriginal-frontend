@@ -1,21 +1,28 @@
 import { BoxTaxRows, BoxNudge, GstIncludedNote, FreeDeliveryNudge } from './BoxTaxRows';
 import { useRef, useState, type FormEvent } from 'react';
+import '../styles/checkout.css';
 import { Link, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useShop } from '../context/ShopContext';
 import { useAuth } from '../context/AuthContext';
 import { useAddresses, formatAddress } from '../data/account';
-import { api, errorMessage } from '../lib/api';
+import { api, ApiError, errorMessage } from '../lib/api';
+import Was from './Was';
 import { inr } from '../lib/format';
 import { pay, type CheckoutSession, type GatewayId, type PaymentOptions } from '../lib/payments';
 import AddressForm from './account/AddressForm';
-import DeliveryRoute from './DeliveryRoute';
+import GuestDetailsForm from './GuestDetailsForm';
+import CoinPicker from './CoinPicker';
+import CouponPopup from './CouponPopup';
+import { useCoinQuote, useCoinRules } from '../data/coins';
+import { coinsForBag } from '../lib/coins';
+import { EMPTY_GUEST, guestErrors, type GuestDetails, type GuestErrors } from '../lib/guestDetails';
 import PageLoader from './PageLoader';
 import Nav from './Nav';
 import Footer from './Footer';
-import { LAST_ORDER_DEST_KEY, originFor } from '../config/order.config';
+import { LAST_ORDER_DEST_KEY } from '../config/order.config';
 
-type PaymentMethod = 'UPI' | 'COD';
+const COUPON_INVALID = 'This coupon is not valid with our current requirements.';
 
 interface CouponSuggestion {
   id: string;
@@ -26,10 +33,9 @@ interface CouponSuggestion {
 
 interface PlaceOrderResult {
   orderId: string;
-  status: 'PAYMENT_PENDING' | 'CONFIRMED';
+  status: 'PAYMENT_PENDING';
   checkout?: CheckoutSession;
   merchantOrderId?: string;
-  totalAmount?: number;
 }
 
 interface ShippingQuote {
@@ -41,13 +47,13 @@ interface ShippingQuote {
 }
 
 /**
- * Checkout: address → coupon → payment → place order (POST /orders).
- * Totals shown are the server's (cart summary + shipping quote); online payment opens the gateway the
- * backend picked (Cashfree or PhonePe, see lib/payments) and the result is confirmed on /payment/status.
- * Cash on delivery confirms immediately.
+ * Checkout, with or without an account. Online payment only.
+ *  - Guest: contact + address form on this page → POST /orders/guest.
+ *  - Signed in: saved addresses, coupons and TO Coins → POST /orders.
+ * The server recalculates every amount; the payment result is confirmed on /payment/status.
  */
 export default function CheckoutPageClient() {
-  const { cart, cartTotal, discount, payable, appliedCoupon, cartId, refreshCart, guardOrder, isCartLoading } = useShop();
+  const { cart, cartTotal, discount, payable, freeDelivery, appliedCoupon, cartId, refreshCart, guardOrder, isCartLoading } = useShop();
   const { isLoggedIn, isLoading, openLoginModal } = useAuth();
   const { addresses, isLoading: addressesLoading, create: createAddress } = useAddresses();
   const qc = useQueryClient();
@@ -55,15 +61,15 @@ export default function CheckoutPageClient() {
 
   const [addressId, setAddressId] = useState<string | null>(null);
   const [addingAddress, setAddingAddress] = useState(false);
-  const [payment, setPayment] = useState<PaymentMethod>('UPI');
-  const [giftWrapped, setGiftWrapped] = useState(false);
-  const [message, setMessage] = useState('');
+  const [guest, setGuest] = useState<GuestDetails>(EMPTY_GUEST);
+  const [errors, setErrors] = useState<GuestErrors>({});
+  const [coinsWanted, setCoinsWanted] = useState(0);
+  const [won, setWon] = useState<{ code: string; saving: number; coinsRemoved: boolean } | null>(null);
   const [couponCode, setCouponCode] = useState('');
   const [couponError, setCouponError] = useState('');
   const [couponBusy, setCouponBusy] = useState(false);
   const [error, setError] = useState('');
   const [placing, setPlacing] = useState(false);
-  const [confirmed, setConfirmed] = useState<{ orderId: string; total: number; city: string; state: string } | null>(null);
   // One key per checkout attempt: a double-click or retry can't create two orders.
   const idempotencyKey = useRef(crypto.randomUUID());
   // Coupons this cart qualifies for, so nobody has to hunt for a code.
@@ -76,10 +82,6 @@ export default function CheckoutPageClient() {
   // Pick the most recent address once they load.
   const selectedAddressId = addressId ?? addresses[0]?.id ?? null;
   const selectedAddress = addresses.find((a) => a.id === selectedAddressId) ?? null;
-  const codAllowed = cart.length > 0 && cart.every((l) => l.codAllowed);
-  // Cash on delivery only when every item allows it; otherwise online payment.
-  const paymentMethod: PaymentMethod = codAllowed ? payment : 'UPI';
-
   // Online gateways enabled on the server (PAYMENT_GATEWAY=phonepe | cashfree | both).
   const paymentOptions = useQuery({
     queryKey: ['payment-options'],
@@ -91,66 +93,29 @@ export default function CheckoutPageClient() {
   const gateway = gateways.find((g) => g.id === gatewayChoice)?.id ?? paymentOptions.data?.default ?? null;
   const onlineAvailable = gateways.length > 0;
 
+  // TO Coins: the server says what can be used and what this bag earns.
+  const coinRules = useCoinRules();
+  const coins = useCoinQuote(`${payable}|${appliedCoupon?.code ?? ''}`).data;
+  const coinsUsed = Math.min(coinsWanted, coins?.max ?? 0); // max is 0 while a coupon is on
+  const willEarn = coinsUsed > 0 ? coinsForBag(payable - coinsUsed, coinRules) : coins?.earn ?? 0;
+  const earnIfSignedIn = coinRules.enabled ? coinsForBag(payable, coinRules) : 0;
+
   // Delivery estimate + shipping fee for the chosen address (the server recomputes it when the order is placed).
-  const pincode = selectedAddress?.zipCode?.replace(/\D/g, '') ?? '';
+  const pincode = (isLoggedIn ? selectedAddress?.zipCode : guest.zipCode)?.replace(/\D/g, '') ?? '';
+  const bagItems = cart.map((l) => `${l.variantId}:${l.quantity}`).join(',');
   const quote = useQuery({
-    queryKey: ['shipping-quote', pincode, paymentMethod === 'COD', payable, cart.length],
-    queryFn: () => api<ShippingQuote>('/shipping/quote', { query: { pincode, cod: paymentMethod === 'COD' ? 1 : 0 } }),
+    queryKey: ['shipping-quote', pincode, bagItems],
+    queryFn: () => api<ShippingQuote>('/shipping/quote', { query: { pincode, cod: 0, items: bagItems } }),
     enabled: pincode.length === 6 && cart.length > 0,
     staleTime: 5 * 60_000,
   });
   const shippingFee = quote.data?.fee ?? 0;
   const notServiceable = quote.data?.serviceable === false;
-  const grandTotal = payable + shippingFee;
+  // Never promise free delivery before the PIN code has been checked.
+  const deliveryText = quote.data ? (shippingFee > 0 ? inr(shippingFee) : 'Free') : quote.isFetching ? '…' : freeDelivery ? 'Free' : 'Based on PIN code';
+  const grandTotal = payable - coinsUsed + shippingFee;
 
-  if (isLoading || (isLoggedIn && isCartLoading)) return <PageLoader label="Preparing checkout…" />;
-
-  if (confirmed) {
-    return (
-      <>
-        <Nav />
-        <main className="checkout-page">
-          <div className="checkout-success" role="status">
-            <div className="checkout-success-icon" aria-hidden="true">✓</div>
-            <h1 className="checkout-success-title">Order placed. Thank you.</h1>
-            <p className="checkout-success-sub">
-              Order #{confirmed.orderId.slice(-8).toUpperCase()} · {inr(confirmed.total)} · Cash on delivery.
-            </p>
-            <DeliveryRoute
-              mode="confirmation"
-              origin={originFor(confirmed.state, confirmed.city)}
-              destinationState={confirmed.state}
-              destinationCity={confirmed.city}
-            />
-            <div className="cart-empty-actions">
-              <Link to="/profile?tab=orders" className="btn-primary">View my orders</Link>
-              <Link to="/products" className="btn-secondary">Keep shopping</Link>
-            </div>
-          </div>
-        </main>
-        <Footer />
-      </>
-    );
-  }
-
-  if (!isLoggedIn) {
-    return (
-      <>
-        <Nav />
-        <main className="checkout-page">
-          <div className="checkout-success">
-            <h1 className="checkout-success-title">Sign in to check out</h1>
-            <p className="checkout-success-sub">Your bag will be saved to your account, so you can track the order and request returns later.</p>
-            <div className="cart-empty-actions">
-              <button type="button" className="btn-primary" onClick={() => openLoginModal('sign-in')}>Sign in</button>
-              <button type="button" className="btn-secondary" onClick={() => openLoginModal('sign-up')}>Create account</button>
-            </div>
-          </div>
-        </main>
-        <Footer />
-      </>
-    );
-  }
+  if (isLoading || isCartLoading) return <PageLoader label="Preparing checkout…" />;
 
   if (cart.length === 0) {
     return (
@@ -173,11 +138,16 @@ export default function CheckoutPageClient() {
     setCouponError('');
     setCouponBusy(true);
     try {
-      await api('/coupons/apply', { method: 'POST', body: { code: code.trim().toUpperCase(), cartId } });
+      const applied = code.trim().toUpperCase();
+      const r = await api<{ applicable?: boolean; message?: string; discountAmount: number }>('/coupons/apply', { method: 'POST', body: { code: applied, cartId } });
+      // A coupon that doesn't fit this order comes back as a normal answer with the reason.
+      if (r.applicable === false) return setCouponError(`${COUPON_INVALID} ${r.message ?? ''}`);
       setCouponCode('');
       await refreshCart();
+      setWon({ code: applied, saving: r.discountAmount, coinsRemoved: coinsUsed > 0 });
+      setCoinsWanted(0);
     } catch (err) {
-      setCouponError(errorMessage(err, 'That coupon can’t be applied.'));
+      setCouponError(err instanceof ApiError && err.status === 404 ? `${COUPON_INVALID} Please check the code.` : errorMessage(err, COUPON_INVALID));
     } finally {
       setCouponBusy(false);
     }
@@ -185,6 +155,7 @@ export default function CheckoutPageClient() {
 
   const removeCoupon = async () => {
     if (!cartId) return;
+    setCouponError('');
     setCouponBusy(true);
     try {
       await api(`/coupons/remove/${cartId}`, { method: 'DELETE' });
@@ -199,60 +170,61 @@ export default function CheckoutPageClient() {
   const placeOrder = async () => {
     setError('');
     if (!guardOrder()) return;
-    if (!selectedAddressId) return setError('Add a delivery address to continue.');
+    if (isLoggedIn) {
+      if (!selectedAddressId) return setError('Add a delivery address to continue.');
+    } else {
+      const found = guestErrors(guest);
+      setErrors(found);
+      const first = Object.keys(found)[0];
+      if (first) {
+        document.getElementById(`guest-${first}`)?.focus();
+        return setError('Please fill in the highlighted fields.');
+      }
+    }
     const unavailable = cart.find((l) => l.available !== null && l.available < l.quantity);
     if (unavailable) return setError(`${unavailable.name} (${unavailable.size}) has only ${unavailable.available} left. Update your bag to continue.`);
 
     setPlacing(true);
     try {
-      const result = await api<PlaceOrderResult>('/orders', {
+      const items = cart.map((l) => ({ variantId: l.variantId, quantity: l.quantity }));
+      const result = await api<PlaceOrderResult>(isLoggedIn ? '/orders' : '/orders/guest', {
         method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKey.current },
         body: {
-          paymentMethod,
-          shipments: [{ addressId: selectedAddressId, items: cart.map((l) => ({ variantId: l.variantId, quantity: l.quantity })) }],
-          giftWrapped,
-          message: message.trim() || undefined,
-          ...(paymentMethod !== 'COD' && gateway ? { paymentGateway: gateway } : {}),
+          ...(isLoggedIn
+            ? { paymentMethod: 'UPI', shipments: [{ addressId: selectedAddressId, items }], useCoins: coinsUsed }
+            : {
+                contact: { name: guest.name.trim(), email: guest.email.trim(), phone: guest.phone },
+                address: { line1: guest.line1.trim(), line2: guest.line2.trim() || undefined, city: guest.city.trim(), state: guest.state, zipCode: guest.zipCode },
+                items,
+              }),
+          ...(gateway ? { paymentGateway: gateway } : {}),
         },
       });
-      if (result.status === 'PAYMENT_PENDING' && result.checkout && result.merchantOrderId) {
-        try {
-          sessionStorage.setItem(
-            LAST_ORDER_DEST_KEY,
-            JSON.stringify({
-              city: selectedAddress?.city ?? '',
-              state: selectedAddress?.state ?? '',
-            }),
-          );
-        } catch {
-          /* storage unavailable */
-        }
-        idempotencyKey.current = crypto.randomUUID();
-        const outcome = await pay(result.checkout).catch(() => 'cancelled' as const);
-        if (outcome === 'navigated') return;
-        if (outcome === 'cancelled') {
-          setError('Payment was not completed. Your bag is unchanged, so you can try again.');
-          return;
-        }
-        // CONCLUDED only means the pay page closed; the status page asks the backend what happened.
-        navigate(`/payment/status?merchantOrderId=${encodeURIComponent(result.merchantOrderId)}`);
+      // Never show "Order placed" for an order that still needs paying.
+      if (!result.checkout || !result.merchantOrderId) throw new Error('We couldn’t start the payment. Your bag is unchanged, so please try again.');
+      const dest = isLoggedIn ? selectedAddress : guest;
+      try {
+        sessionStorage.setItem(LAST_ORDER_DEST_KEY, JSON.stringify({ city: dest?.city ?? '', state: dest?.state ?? '' }));
+      } catch {
+        /* storage unavailable */
+      }
+      idempotencyKey.current = crypto.randomUUID();
+      const outcome = await pay(result.checkout).catch(() => 'cancelled' as const);
+      if (outcome === 'navigated') return;
+      if (outcome === 'cancelled') {
+        setError('Payment was not completed. Your bag is unchanged, so you can try again.');
+        setCoinsWanted(0);
+        void qc.invalidateQueries({ queryKey: ['coins'] });
         return;
       }
-      // Never show "Order placed" for an order that still needs paying.
-      if (result.status !== 'CONFIRMED') throw new Error('We couldn’t start the payment. Your bag is unchanged, so please try again.');
-      setConfirmed({
-        orderId: result.orderId,
-        total: Number(result.totalAmount ?? grandTotal),
-        city: selectedAddress?.city ?? 'your city',
-        state: selectedAddress?.state ?? '',
-      });
-      idempotencyKey.current = crypto.randomUUID();
-      await refreshCart();
-      void qc.invalidateQueries({ queryKey: ['orders'] });
+      // The pay page closing says nothing about the result; the status page asks the backend.
+      navigate(`/payment/status?merchantOrderId=${encodeURIComponent(result.merchantOrderId)}`);
     } catch (err) {
       setError(errorMessage(err, 'We couldn’t place your order. Please try again.'));
       idempotencyKey.current = crypto.randomUUID();
+      setCoinsWanted(0);
+      void qc.invalidateQueries({ queryKey: ['coins'] });
     } finally {
       setPlacing(false);
     }
@@ -270,10 +242,42 @@ export default function CheckoutPageClient() {
 
           <div className="checkout-layout">
             <div className="checkout-steps">
+              {!isLoggedIn && (
+                <div className="co-offer">
+                  {coinRules.enabled ? (
+                    <p>
+                      <strong>{coinRules.welcomeCoins > 0 ? `Sign in, complete your profile, get ${coinRules.welcomeCoins} TO Coins` : 'Sign in and earn TO Coins'}</strong>
+                      {earnIfSignedIn > 0 ? `Plus ${earnIfSignedIn} coins on this order. 1 coin = ₹1 off your next one.` : 'Earn coins on every order. 1 coin = ₹1 off your next one.'}
+                    </p>
+                  ) : (
+                    <p><strong>Have an account?</strong>Sign in to use your saved address.</p>
+                  )}
+                  <div className="co-offer-actions">
+                    <button type="button" onClick={() => openLoginModal('sign-in')}>Sign in</button>
+                    <button type="button" onClick={() => openLoginModal('sign-up')}>Create account</button>
+                  </div>
+                </div>
+              )}
+
               {/* 1. Address */}
               <section className="checkout-card" aria-labelledby="co-address">
-                <h2 id="co-address" className="checkout-card-title"><span className="checkout-step-num">1</span> Delivery address</h2>
-                {addressesLoading ? (
+                <h2 id="co-address" className="checkout-card-title"><span className="checkout-step-num">1</span> {isLoggedIn ? 'Delivery address' : 'Your details'}</h2>
+                {!isLoggedIn ? (
+                  <GuestDetailsForm
+                    value={guest}
+                    errors={errors}
+                    onChange={(next) => {
+                      setGuest(next);
+                      // Clear a message as soon as that field is right; never show new ones while typing.
+                      if (Object.keys(errors).length) {
+                        const now = guestErrors(next);
+                        const left = Object.entries(errors).filter(([k]) => k in now);
+                        setErrors(Object.fromEntries(left));
+                        if (left.length === 0) setError('');
+                      }
+                    }}
+                  />
+                ) : addressesLoading ? (
                   <p className="profile-empty-text">Loading addresses…</p>
                 ) : (
                   <>
@@ -293,6 +297,7 @@ export default function CheckoutPageClient() {
                     {addingAddress || addresses.length === 0 ? (
                       <AddressForm
                         submitLabel="Deliver here"
+                        initial={addresses.length === 0 ? { ...guest, phoneNumber: guest.phone } : undefined}
                         onCancel={addresses.length > 0 ? () => setAddingAddress(false) : undefined}
                         onSubmit={async (input) => {
                           const created = await createAddress.mutateAsync(input);
@@ -310,48 +315,21 @@ export default function CheckoutPageClient() {
               {/* 2. Payment */}
               <section className="checkout-card" aria-labelledby="co-payment">
                 <h2 id="co-payment" className="checkout-card-title"><span className="checkout-step-num">2</span> Payment</h2>
-                <div className="checkout-payment-options" role="radiogroup" aria-label="Payment method">
-                  <label className={`checkout-payment-option ${paymentMethod === 'UPI' ? 'is-selected' : ''} ${onlineAvailable ? '' : 'is-disabled'}`}>
-                    <input type="radio" name="payment" checked={paymentMethod === 'UPI'} onChange={() => setPayment('UPI')} disabled={!onlineAvailable} />
-                    <span>
-                      <strong>Pay online</strong>
-                      <span className="checkout-address-text">
-                        {onlineAvailable
-                          ? `UPI, cards and net banking${gateways.length === 1 ? ` via ${gateways[0].label}` : ''}`
-                          : 'Online payment is unavailable right now'}
-                      </span>
-                    </span>
-                  </label>
-                  {paymentMethod === 'UPI' && gateways.length > 1 && (
-                    <div className="checkout-gateway-choice" role="radiogroup" aria-label="Pay with">
-                      {gateways.map((g) => (
-                        <label key={g.id} className={`checkout-gateway ${gateway === g.id ? 'is-selected' : ''}`}>
-                          <input type="radio" name="gateway" checked={gateway === g.id} onChange={() => setGatewayChoice(g.id)} />
-                          <span>{g.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                  <label className={`checkout-payment-option ${paymentMethod === 'COD' ? 'is-selected' : ''} ${codAllowed ? '' : 'is-disabled'}`}>
-                    <input type="radio" name="payment" checked={paymentMethod === 'COD'} onChange={() => setPayment('COD')} disabled={!codAllowed} />
-                    <span>
-                      <strong>Cash on delivery</strong>
-                      <span className="checkout-address-text">{codAllowed ? 'Pay when your order arrives' : 'Not available for one or more items in your bag'}</span>
-                    </span>
-                  </label>
-                </div>
-              </section>
-
-              {/* 3. Extras */}
-              <section className="checkout-card" aria-labelledby="co-extras">
-                <h2 id="co-extras" className="checkout-card-title"><span className="checkout-step-num">3</span> Gift options</h2>
-                <label className="auth-check">
-                  <input type="checkbox" checked={giftWrapped} onChange={(e) => setGiftWrapped(e.target.checked)} /> Gift wrap this order
-                </label>
-                <label className="form-field">
-                  <span>Note for the packing team (optional)</span>
-                  <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={2} maxLength={500} placeholder="A gift message or delivery instructions" />
-                </label>
+                <p className="co-pay-line">
+                  {onlineAvailable || paymentOptions.isPending
+                    ? `UPI, cards and net banking${gateways.length === 1 ? `, via ${gateways[0].label}` : ''}. You pay on the next screen.`
+                    : 'Online payment is unavailable right now. Please try again in a little while.'}
+                </p>
+                {gateways.length > 1 && (
+                  <div className="checkout-gateway-choice" role="radiogroup" aria-label="Pay with" style={{ marginLeft: 0 }}>
+                    {gateways.map((g) => (
+                      <label key={g.id} className={`checkout-gateway ${gateway === g.id ? 'is-selected' : ''}`}>
+                        <input type="radio" name="gateway" checked={gateway === g.id} onChange={() => setGatewayChoice(g.id)} />
+                        <span>{g.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
               </section>
             </div>
 
@@ -363,12 +341,14 @@ export default function CheckoutPageClient() {
                   <li key={l.variantId} className="checkout-item">
                     <img loading="lazy" decoding="async" src={l.image} alt="" className="checkout-item-thumb" width={52} height={52} />
                     <span className="checkout-item-info"><strong>{l.name}</strong><span>{l.size} × {l.quantity}</span></span>
-                    <span>{inr(l.price * l.quantity)}</span>
+                    <span className="checkout-item-price">{inr(l.price * l.quantity)}<Was price={l.price * l.quantity} mrp={l.mrp * l.quantity} /></span>
                   </li>
                 ))}
               </ul>
 
-              {appliedCoupon ? (
+              {!isLoggedIn ? (
+                <p className="co-hint">Have a coupon? <button type="button" onClick={() => openLoginModal('sign-in')}>Sign in to use it</button></p>
+              ) : appliedCoupon ? (
                 <div className="checkout-coupon-applied">
                   <span>Coupon <strong>{appliedCoupon.code}</strong> applied</span>
                   <button type="button" className="auth-link-btn" onClick={removeCoupon} disabled={couponBusy}>Remove</button>
@@ -395,28 +375,47 @@ export default function CheckoutPageClient() {
               )}
               {couponError && <p className="form-error" role="alert">{couponError}</p>}
 
+              {coins?.enabled && (
+                <div className="co-coins">
+                  {appliedCoupon && coins.balance > 0 ? (
+                    <p>You’re using a coupon, so your <strong>{coins.balance} TO Coins</strong> stay safe for your next order. To use coins now, remove the coupon.</p>
+                  ) : coins.max > 0 ? (
+                    <CoinPicker balance={coins.balance} max={coins.max} value={coinsUsed} payable={payable} onChange={setCoinsWanted} />
+                  ) : (
+                    <p>TO Coins balance: <strong>{coins.balance}</strong></p>
+                  )}
+                  {coins.held > 0 && <p className="co-hint">{coins.held} coins are held by a payment you didn’t finish. They come back on their own.</p>}
+                  <p className="co-earn">
+                    {willEarn > 0
+                      ? `You’ll earn ${willEarn} TO Coins on this order.`
+                      : appliedCoupon ? 'This offer doesn’t earn TO Coins.' : 'This order is too small to earn TO Coins.'}
+                  </p>
+                </div>
+              )}
+
               <div className="cart-summary-rows">
                 <div className="cart-summary-row"><span>Subtotal</span><span>{inr(cartTotal)}</span></div>
                 {discount > 0 && <div className="cart-summary-row savings"><span>Coupon discount</span><span>−{inr(discount)}</span></div>}
                 <BoxTaxRows rowClass="cart-summary-row" />
+                {coinsUsed > 0 && <div className="cart-summary-row savings"><span>TO Coins</span><span>−{inr(coinsUsed)}</span></div>}
                 <div className="cart-summary-row">
                   <span>
                     Delivery
                     {quote.data?.etd && <span className="checkout-etd"> · arrives by {quote.data.etd}</span>}
                   </span>
-                  <span>{quote.isFetching && !quote.data ? '…' : shippingFee > 0 ? inr(shippingFee) : 'Free'}</span>
+                  <span>{deliveryText}</span>
                 </div>
                 {notServiceable && <p className="form-error" role="alert">We don't deliver to this PIN code yet. Please choose another address.</p>}
                 <div className="cart-summary-divider" />
                 <div className="cart-summary-row total"><span>Total</span><span>{inr(grandTotal)}</span></div>
                 <GstIncludedNote />
                 <BoxNudge />
-                <FreeDeliveryNudge />
+                {(shippingFee > 0 || !quote.data) && <FreeDeliveryNudge />}
               </div>
 
               {error && <p className="form-error" role="alert">{error}</p>}
-              <button type="button" className="btn-primary checkout-place-btn" onClick={placeOrder} disabled={placing || !selectedAddressId || addingAddress || notServiceable || (paymentMethod === 'UPI' && !onlineAvailable && !paymentOptions.isPending)}>
-                {placing ? 'Placing order…' : paymentMethod === 'COD' ? `Place order · ${inr(grandTotal)}` : `Pay ${inr(grandTotal)} securely`}
+              <button type="button" className="btn-primary checkout-place-btn" onClick={placeOrder} disabled={placing || (isLoggedIn && (!selectedAddressId || addingAddress)) || notServiceable || (!onlineAvailable && !paymentOptions.isPending)}>
+                {placing ? 'Opening payment…' : `Pay ${inr(grandTotal)} securely`}
               </button>
               <p className="checkout-fine-print">
                 By placing this order you agree to our <Link to="/terms-conditions">Terms</Link> and <Link to="/refund-policy">Refund policy</Link>.
@@ -425,6 +424,7 @@ export default function CheckoutPageClient() {
           </div>
         </div>
       </main>
+      {won && <CouponPopup {...won} onClose={() => setWon(null)} />}
       <Footer />
     </>
   );

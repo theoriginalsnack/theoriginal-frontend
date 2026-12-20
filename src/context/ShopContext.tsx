@@ -28,8 +28,6 @@ export interface CartLine {
   quantity: number;
   /** Units the store can still sell (null when unknown). */
   available: number | null;
-  /** Cash on delivery allowed for this item. */
-  codAllowed: boolean;
 }
 
 interface ServerCart {
@@ -39,7 +37,7 @@ interface ServerCart {
     quantity: number;
     originalPrice: number;
     finalPrice: number;
-    variant: { id: string; name: string | null; image: string | null; isCodAllowed?: boolean; inventory: { available: number }[] };
+    variant: { id: string; name: string | null; image: string | null; inventory: { available: number }[] };
   }[];
   summary: { itemCount: number; subtotal: number; boxDiscount?: number; gst?: number; gstIncluded?: boolean; gstRate?: number; discount: number; total: number; appliedCoupon: { id: string; code: string } | null };
 }
@@ -198,7 +196,6 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           mrp: item.originalPrice,
           quantity: item.quantity,
           available: item.variant.inventory.reduce((n, inv) => n + inv.available, 0),
-          codAllowed: item.variant.isCodAllowed ?? option?.codAllowed ?? true,
         };
       });
     }
@@ -216,7 +213,6 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           mrp: option.mrp,
           quantity: line.quantity,
           available: option.available,
-          codAllowed: option.codAllowed,
         },
       ];
     });
@@ -229,9 +225,12 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const { refetch: refetchServerCart } = serverCart;
   const run = useCallback(
-    async (action: () => Promise<ServerCart>) => {
+    async (action: () => Promise<ServerCart | null>) => {
       try {
-        setServerCart(await action());
+        // Some replies carry no cart (removing an item); read it again instead of showing an empty bag.
+        const next = await action();
+        if (next?.items) setServerCart(next);
+        else await refetchServerCart();
         return true;
       } catch (err) {
         showToast(errorMessage(err));
@@ -279,7 +278,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const removeFromCart = useCallback(
     async (variantId: string) => {
       if (isLoggedIn) {
-        await run(() => api<ServerCart>(`/cart/items/variant/${variantId}`, { method: 'DELETE' }));
+        await run(() => api<ServerCart | null>(`/cart/items/variant/${variantId}`, { method: 'DELETE' }));
       } else {
         setLocalLines((prev) => prev.filter((l) => l.variantId !== variantId));
       }
@@ -318,10 +317,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const r = gstRate / 100;
   const gst = useServer ? summary!.gst! : Math.round((gstIncluded ? goods - goods / (1 + r) : goods * r) * 100) / 100;
   const payable = Math.round((gstIncluded ? goods : goods + gst) * 100) / 100;
-  // Same rule as the backend shipping quote: goods total (incl. GST) at or above the threshold ships free.
+  // Same rule as the backend shipping quote: the items alone decide, so a coupon, TO Box or coins never takes free delivery away.
   const freeShippingAbove = settings.freeShippingAbove;
-  const freeDelivery = settings.shippingFeeMode === 'FREE' || (freeShippingAbove > 0 && payable >= freeShippingAbove);
-  const toFreeDelivery = freeDelivery || freeShippingAbove <= 0 ? 0 : Math.round((freeShippingAbove - payable) * 100) / 100;
+  const freeDelivery = settings.shippingFeeMode === 'FREE' || (freeShippingAbove > 0 && cartTotal >= freeShippingAbove);
+  const toFreeDelivery = freeDelivery || freeShippingAbove <= 0 ? 0 : Math.round((freeShippingAbove - cartTotal) * 100) / 100;
 
   const value: ShopContextValue = {
     cart,

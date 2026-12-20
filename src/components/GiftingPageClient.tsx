@@ -314,7 +314,6 @@ export default function GiftingPageClient() {
 
             {submitted ? (
               <div className="contact-success-state">
-                <div className="success-icon">✓</div>
                 <h3 className="success-title">Inquiry Forwarded!</h3>
                 <p className="success-text">
                   Thank you! Your custom gifting inquiry has been prepared for WhatsApp direct dispatch.

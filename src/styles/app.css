@@ -86,8 +86,7 @@
 .auth-code-input { text-align: center; font-size: 22px !important; letter-spacing: 0.35em; font-variant-numeric: tabular-nums; }
 .auth-error { color: var(--danger); font-size: 13.5px; }
 .auth-submit { width: 100%; margin-top: 6px; }
-.auth-link-btn { background: none; border: none; color: var(--gold-soft); font-weight: 600; font-size: 13.5px; cursor: pointer; padding: 6px; text-align: center; }
-.auth-link-btn:hover { text-decoration: underline; }
+.auth-link-btn { font-size: 14px; cursor: pointer; } /* look: .cp-btn-line in content.css */
 
 /* ── Login modal additions ─────────────────────────────── */
 .login-divider { display: flex; align-items: center; gap: 12px; color: var(--ink-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; margin: 6px 0; }
@@ -98,8 +97,8 @@
 /* ── Stock note on product cards / PDP ─────────────────── */
 .product-stock-note { font-size: 12.5px; font-weight: 600; color: var(--success); margin: 4px 0 10px; }
 .product-stock-note.is-out { color: var(--danger); }
-.btn-pdp-wishlist { width: 52px; min-width: 52px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--danger); font-size: 22px; cursor: pointer; }
-.btn-pdp-wishlist.is-active { border-color: var(--danger); background: #fdf1f0; }
+.btn-pdp-wishlist { min-width: 84px; min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid rgba(20, 33, 44, 0.32); background: #fff; color: var(--navy-deep); font: 600 15px/1 var(--sans); cursor: pointer; }
+.btn-pdp-wishlist.is-active { border-color: var(--navy-deep); background: var(--cream); }
 
 /* ── Dialogs ───────────────────────────────────────────── */
 .dialog-overlay { position: fixed; inset: 0; z-index: 4000; background: rgba(10, 18, 26, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -193,7 +192,6 @@
 .wishlist-card-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; }
 .wishlist-card-name { font-weight: 700; color: var(--navy-deep); }
 .wishlist-card-size { font-size: 13px; color: var(--ink-muted); }
-.wishlist-card-price s { color: var(--ink-muted); font-weight: 400; margin-left: 6px; }
 
 /* Checkout: gateway picker (PAYMENT_GATEWAY=both) and delivery estimate */
 .checkout-gateway-choice { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 4px 34px; }
@@ -201,3 +199,6 @@
 .checkout-gateway.is-selected { border-color: var(--gold); background: color-mix(in oklab, var(--gold) 10%, transparent); }
 .checkout-gateway input { accent-color: var(--navy-deep); }
 .checkout-etd { font-size: 12px; opacity: .7; }
+
+/* Bag page: item cards fill the width when the columns stack */
+.luxury-items-col { width: 100%; min-width: 0; }

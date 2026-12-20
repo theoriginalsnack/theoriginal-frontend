@@ -21,11 +21,14 @@ export default function Delivery() {
       </Section>
       <Section title="How to order" tone="paper">
         <p className="cp-lead">
-          Pick your grade and pack on the website, add to cart and check out. Need help?{' '}
-          <a href={BRAND.whatsapp()} target="_blank" rel="noopener noreferrer">WhatsApp</a> or{' '}
-          <a href={`tel:${BRAND.phoneE164}`}>call {BRAND.phoneDisplay}</a>, or write to{' '}
-          <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a>.
+          Pick your grade and pack on the website, add to cart and check out.
         </p>
+        <div className="cp-ask cp-ask-left">
+          <span>Need help?</span>
+          <a className="cp-btn cp-btn-primary" href={BRAND.whatsapp()} target="_blank" rel="noopener noreferrer">WhatsApp us</a>
+          <a className="cp-btn cp-btn-line" href={`tel:${BRAND.phoneE164}`}>Call {BRAND.phoneDisplay}</a>
+          <a className="cp-btn cp-btn-line" href={`mailto:${BRAND.email}`}>Email us</a>
+        </div>
       </Section>
       <Section title="Good to know">
         <Bullets

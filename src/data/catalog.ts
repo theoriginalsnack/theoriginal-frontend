@@ -20,7 +20,6 @@ interface ApiVariant {
   price: number;
   available: number;
   inStock: boolean;
-  isCodAllowed: boolean;
   minQty: number;
   maxQty: number | null;
   image: string | null;
@@ -49,11 +48,9 @@ export interface ProductOption {
   size: string;
   price: number;
   mrp: number;
-  save: string;
   inStock: boolean;
   available: number;
   maxQty: number | null;
-  codAllowed: boolean;
 }
 
 export interface Product {
@@ -101,14 +98,13 @@ export interface Product {
   bestForSlide: string;
   imageAlt: string;
   faqs: { q: string; a: string }[];
-  /** Pack Calculator purposes this product is suggested for (set in Admin → Products). */
-  calculatorFor: Purpose[];
+  /** When people eat this cashew, e.g. "Evening chai snack": the Pack Calculator's choices (Admin → Products). */
+  situations: string[];
+  /** Protein per 100 gm as typed in Admin; empty = the pack label's value. */
+  protein: string;
   /** Product-page Details rows (ingredients, allergen, storage…), edited in Admin → Products. */
   details: { label: string; value: string }[];
 }
-
-export type Purpose = 'snacking' | 'cooking' | 'gifting' | 'mix';
-export const PURPOSES: Purpose[] = ['snacking', 'cooking', 'gifting', 'mix'];
 
 const PLACEHOLDER_IMAGE = '/assets/pouch.webp';
 
@@ -136,11 +132,9 @@ const toOption = (v: ApiVariant): ProductOption => ({
   size: v.size,
   price: v.price,
   mrp: v.mrp,
-  save: v.mrp > v.price ? `Save ₹${Math.round(v.mrp - v.price)}` : '',
   inStock: v.inStock,
   available: v.available,
   maxQty: v.maxQty,
-  codAllowed: v.isCodAllowed,
 });
 
 export function toProduct(p: ApiProduct): Product {
@@ -191,7 +185,8 @@ export function toProduct(p: ApiProduct): Product {
     bestForSlide: str(meta.bestForSlide),
     imageAlt: str(meta.imageAlt, p.name),
     faqs: faqList(meta.faqs),
-    calculatorFor: strList(meta.calculatorFor).filter((x): x is Purpose => (PURPOSES as string[]).includes(x)),
+    situations: strList(meta.situations),
+    protein: str(meta.proteinPer100g),
     details: detailList(meta.details),
   };
 }
@@ -225,7 +220,3 @@ export function useCatalog() {
 /** Every option (all grades) of a product. */
 export const allOptions = (p: Product): ProductOption[] =>
   p.hasGradeCustomization ? Object.values(p.gradeOptions ?? {}).flat() : p.options;
-
-/** Cheapest in-catalog pack, for "From ₹410 (350 gm)" card lines. */
-export const fromOption = (p: Product): ProductOption | undefined =>
-  allOptions(p).reduce<ProductOption | undefined>((min, o) => (!min || o.price < min.price ? o : min), undefined);

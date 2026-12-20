@@ -1,9 +1,9 @@
-/* "How to Order" stacking cards (From Palasa to your door). Uses existing site tokens only. */
+/* "How to Order" — Clean editorial rising-path story flow ("From Palasa to your door.").
+   Top-left bold title & dynamic step text; monoline rising path with TO Box below;
+   house & person appear at the top-right layer only when reaching Step 04.
+   Works identically on mobile and desktop using existing site tokens only. */
 
 .og-section {
-  --og-step: 12px;
-  --og-top: calc(var(--nav-h, 68px) + 18px);
-  --og-card-h: min(76svh, 590px);
   --og-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: relative;
@@ -11,8 +11,8 @@
   color: var(--navy-deep);
   font-family: var(--sans);
   overflow-x: clip;
-  padding: calc(64px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
-    calc(64px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  overflow-anchor: none;
+  scroll-margin-top: var(--nav-h, 68px);
 }
 
 .og-section *,
@@ -21,388 +21,309 @@
   box-sizing: border-box;
 }
 
-.og-container {
-  max-width: 1160px;
-  margin: 0 auto;
+/* Unified scroll runway on both mobile and desktop so scrolling drives the rising path everywhere */
+.og-runway {
+  position: relative;
+  height: 480svh;
 }
 
-.og-header {
-  text-align: center;
-  margin-bottom: 36px;
+.og-sticky {
+  position: sticky;
+  top: var(--nav-h, 68px);
+  min-height: calc(100svh - var(--nav-h, 68px));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: calc(32px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
+    calc(28px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+}
+
+.og-container {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.2svh, 24px);
+}
+
+/* ── Top-Left Editorial Title & Dynamic Step Narrative ── */
+.og-top-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.og-editorial {
+  max-width: 560px;
+  text-align: left;
 }
 
 .og-eyebrow {
-  margin: 0 0 10px;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--gold-ink);
 }
 
 .og-heading {
-  margin: 0;
-  font-family: var(--display);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
-  font-size: clamp(1.8rem, 4vw, 2.8rem);
-  color: var(--navy-deep);
-}
-
-/* ── The stack ── */
-.og-stack {
-  position: relative;
-  padding-bottom: 4svh;
-}
-
-.og-card {
-  position: sticky;
-  top: calc(var(--og-top) + var(--og-i, 0) * var(--og-step));
-  height: var(--og-card-h);
-}
-
-.og-card + .og-card {
-  margin-top: 14svh;
-}
-
-.og-card-inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-rows: 36% minmax(0, 1fr);
-  border-radius: 22px;
-  overflow: hidden;
-  transform-origin: 50% 0;
-  will-change: transform;
-  box-shadow: 0 -8px 26px rgba(20, 33, 44, 0.12);
-}
-
-/* Brand tones: cream, gold tint, navy */
-.og-tone-cream .og-card-inner {
-  background: var(--cream);
-  color: var(--navy-deep);
-}
-
-.og-tone-gold .og-card-inner {
-  background: color-mix(in srgb, var(--gold) 34%, var(--cream));
-  color: var(--navy-deep);
-  outline: 1px solid rgba(201, 164, 85, 0.38);
-  outline-offset: -1px;
-}
-
-.og-tone-navy .og-card-inner {
-  background: var(--navy-soft);
-  color: var(--cream);
-  outline: 1px solid rgba(201, 164, 85, 0.45);
-  outline-offset: -1px;
-}
-
-/* ── Copy ── */
-.og-copy {
-  grid-row: 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 14px 18px 16px;
-  min-height: 0;
-}
-
-.og-meta {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.og-index {
-  font-variant-numeric: tabular-nums;
-}
-
-.og-tone-navy .og-index {
-  color: var(--gold);
-}
-
-.og-tone-cream .og-index,
-.og-tone-gold .og-index {
-  color: var(--gold-ink);
-}
-
-.og-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.og-name {
-  margin: 0;
+  margin: 0 0 12px;
   font-family: var(--display);
   font-weight: 700;
-  font-size: clamp(1.85rem, 7.6vw, 3.1rem);
-  line-height: 1.02;
   letter-spacing: -0.025em;
+  line-height: 1.05;
+  font-size: clamp(2rem, 4.5vw, 3.15rem);
+  color: var(--navy-deep);
 }
 
-.og-desc {
+/* Reserved min-height prevents vertical jumps as step text cross-fades */
+.og-step-copy {
+  min-height: 148px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-width: 38ch;
+  gap: 10px;
+  animation: og-copy-in 360ms var(--og-ease) both;
 }
 
-.og-body {
+.og-step-lead {
   margin: 0;
-  font-size: 0.94rem;
-  font-weight: 500;
+  font-size: clamp(1.06rem, 2.2vw, 1.32rem);
+  font-weight: 400;
   line-height: 1.5;
+  color: rgba(20, 33, 44, 0.84);
 }
 
-.og-subbody {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.48;
-  opacity: 0.85;
-}
-
-.og-inline-link {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.og-cta {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin-top: 2px;
-  font-size: 0.94rem;
-  font-weight: 600;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1.25px;
-}
-
-.og-cta:hover,
-.og-inline-link:hover {
+.og-step-accent {
+  font-weight: 700;
   color: var(--gold-ink);
 }
 
-.og-tone-navy .og-cta:hover,
-.og-tone-navy .og-inline-link:hover {
-  color: var(--gold);
+.og-step-sub {
+  margin: 0;
+  font-size: clamp(0.96rem, 1.5vw, 1.04rem);
+  line-height: 1.48;
+  color: rgba(20, 33, 44, 0.72);
 }
 
-.og-cta:focus-visible,
-.og-inline-link:focus-visible,
-.og-footer-btn:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
-
-/* ── Media panel (inset like reference) ── */
-.og-media {
-  grid-row: 1;
-  position: relative;
-  margin: 8px 8px 0;
-  border-radius: 16px;
-  background: var(--navy-deep);
+.og-step-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  gap: 10px;
+  margin-top: 4px;
 }
 
-.og-media-glow {
-  position: absolute;
-  width: 70%;
-  height: 80%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(201, 164, 85, 0.26) 0%, rgba(201, 164, 85, 0) 70%);
-  pointer-events: none;
-}
-
-.og-img {
-  position: relative;
-  height: 82%;
-  width: auto;
-  max-width: 72%;
-  object-fit: contain;
-  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.35));
-}
-
-.og-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-/* Dark-panel theme override for Card 4's embedded <DeliveryRoute /> */
-.og-media-route {
-  padding: 12px 14px;
-}
-
-.og-route-widget {
-  background: transparent !important;
-  border: none !important;
-  padding: 4px !important;
-  color: var(--cream);
-}
-
-.og-route-widget .dr-track-gold {
-  stroke: var(--gold);
-}
-
-.og-route-widget .dr-node-dot {
-  fill: var(--navy-deep);
-  stroke: var(--gold);
-}
-
-.og-route-widget .dr-node.is-reached .dr-node-dot {
-  fill: var(--gold);
-  stroke: var(--cream);
-}
-
-.og-route-widget .dr-node-label {
-  fill: var(--cream);
-}
-
-.og-route-widget .dr-node-sublabel {
-  fill: rgba(250, 247, 241, 0.7);
-}
-
-.og-route-widget .dr-line-primary {
-  color: var(--gold);
-}
-
-.og-route-widget .dr-line-secondary {
-  color: rgba(250, 247, 241, 0.8);
-}
-
-/* Darkens a card as the next one covers it (opacity only) */
-.og-dim {
-  position: absolute;
-  inset: 0;
-  background: var(--navy-deep);
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* ── Bottom CTA button below the stack ── */
-.og-footer {
-  margin-top: 40px;
-  display: flex;
-  justify-content: center;
-}
-
-.og-footer-btn {
+.og-cta-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 50px;
-  padding: 0 32px;
+  min-height: 46px;
+  padding: 0 24px;
   border-radius: 999px;
   background: var(--navy-deep);
   color: #ffffff;
-  border: 1px solid var(--navy-deep);
-  font-family: var(--sans);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  text-decoration: none;
+  transition: transform 220ms var(--og-ease), background-color 220ms var(--og-ease);
+}
+
+.og-cta-pill:hover {
+  background: var(--gold-ink);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* ── Rising Monoline Canvas + Bottom Axis Bar ── */
+.og-canvas-wrap {
+  position: relative;
+  width: calc(100% + 36px);
+  margin-inline: -18px;
+}
+
+.og-story-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 190px;
+  max-height: min(40svh, 300px);
+  overflow: visible;
+}
+
+/* Three layers on one spot: lines and box back, pouch and cashews (canvas), house and box front */
+.og-scene {
+  position: relative;
+}
+
+.og-scene-canvas {
+  position: absolute;
+  top: -160px; /* HEADROOM in PouchScene.tsx */
+  left: 0;
+  width: 100%;
+  height: calc(100% + 160px);
+  pointer-events: none;
+}
+
+.og-story-front {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+.og-axis-bar {
+  list-style: none;
+  margin: 8px 18px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.og-axis-item {
+  display: flex;
+  justify-content: center;
+}
+
+.og-axis-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 6px 4px;
+  min-height: 44px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  color: rgba(20, 33, 44, 0.42);
+  transition: color 240ms var(--og-ease), transform 240ms var(--og-ease);
+}
+
+.og-axis-btn.is-reached {
+  color: rgba(20, 33, 44, 0.78);
+}
+
+.og-axis-btn.is-current {
+  color: var(--navy-deep);
+  transform: translateY(-1px);
+}
+
+.og-axis-num {
+  font-family: var(--display);
+  font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.og-axis-btn.is-current .og-axis-num {
+  color: var(--gold-ink);
+}
+
+.og-axis-label {
+  font-size: clamp(0.78rem, 2vw, 0.88rem);
   font-weight: 600;
   letter-spacing: 0.02em;
-  text-decoration: none;
-  transition: transform 220ms var(--og-ease), background-color 220ms var(--og-ease), border-color 220ms var(--og-ease);
+  white-space: nowrap;
 }
 
-.og-footer-btn:hover {
-  background: #946C1E;
-  border-color: #946C1E;
-  color: #ffffff;
-  transform: translateY(-2px);
+.og-axis-btn:focus-visible,
+.og-cta-pill:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
-/* ── Desktop: text left, inset media right ── */
-@media (min-width: 900px) {
-  .og-section {
-    --og-step: 14px;
-    --og-top: calc(var(--nav-h, 68px) + 28px);
-    --og-card-h: min(68svh, 520px);
-    padding-top: calc(84px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-    padding-left: max(32px, env(safe-area-inset-left, 0px));
-    padding-right: max(32px, env(safe-area-inset-right, 0px));
+@keyframes og-copy-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.og-svg-item-in {
+  animation: og-svg-drop 420ms var(--og-ease) both;
+}
+
+@keyframes og-svg-drop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ── Desktop spacious editorial proportions ── */
+@media (min-width: 960px) {
+  .og-runway {
+    height: 520svh;
   }
 
-  .og-header {
-    margin-bottom: 48px;
+  .og-sticky {
+    justify-content: center;
+    padding: 20px max(36px, env(safe-area-inset-right, 0px)) 24px
+      max(36px, env(safe-area-inset-left, 0px));
   }
 
-  .og-card-inner {
-    grid-template-rows: 1fr;
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-    border-radius: 24px;
+  .og-canvas-wrap {
+    width: 100%;
+    margin-inline: 0;
   }
 
-  .og-copy {
-    grid-row: 1;
-    grid-column: 1;
-    padding: 26px 30px 32px;
+  .og-story-svg {
+    min-height: 0;
+    max-height: min(37svh, 290px);
   }
 
-  .og-media {
-    grid-row: 1;
-    grid-column: 2;
-    margin: 10px;
+  .og-axis-bar {
+    margin: 6px 0 0;
   }
 
-  .og-bottom {
+  .og-step-copy {
+    min-height: 124px;
+  }
+
+  .og-axis-btn {
     flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 28px;
-  }
-
-  .og-title-block {
-    flex: 1 1 48%;
-    min-width: 0;
-  }
-
-  .og-name {
-    font-size: clamp(2.4rem, 4vw, 3.85rem);
-    line-height: 0.98;
-  }
-
-  .og-desc {
-    flex: 1 1 52%;
-    max-width: 34ch;
-    padding-bottom: 2px;
-  }
-
-  .og-body {
-    font-size: 0.98rem;
-  }
-
-  .og-subbody {
-    font-size: 0.93rem;
-  }
-
-  .og-footer {
-    margin-top: 52px;
+    gap: 8px;
   }
 }
 
+/* ── Reduced motion: show final delivered state statically with no scroll-pinning ── */
 @media (prefers-reduced-motion: reduce) {
-  .og-card-inner {
-    transform: none !important;
-    will-change: auto;
+  .og-runway {
+    height: auto;
   }
+
+  .og-sticky {
+    position: relative;
+    top: auto;
+    min-height: 0;
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  .og-step-copy,
+  .og-svg-item-in {
+    animation: none;
+  }
+}
+
+/* Phones: two buttons fit side by side; room for the longest step, so the drawing never moves */
+@media (max-width: 600px) {
+  .og-step-copy { min-height: 200px; }
+  .og-step-actions { gap: 8px; }
+  .og-step-actions :is(.cp-btn, .og-cta-pill) { padding: 0 14px; font-size: 14px; }
 }

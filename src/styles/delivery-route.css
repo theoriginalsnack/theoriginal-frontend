@@ -17,7 +17,7 @@
 .dr-mode-confirmation {
   margin-top: 8px;
   max-width: 460px;
-  padding: 20px 22px;
+  padding: 18px 14px;
   border-color: rgba(201, 164, 85, 0.4);
   background: var(--paper);
 }
@@ -45,13 +45,17 @@
   overflow: visible;
 }
 
-.dr-track-base {
-  stroke: var(--gold);
-  opacity: 0.28;
+.dr-road {
+  stroke: #4b5560;
+  stroke-width: 17;
+  stroke-linecap: round;
 }
 
-.dr-track-gold {
-  stroke: var(--gold-soft);
+.dr-road-line {
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-dasharray: 9 8;
+  opacity: 0.85;
 }
 
 .dr-node-dot {
@@ -89,23 +93,15 @@
   opacity: 1;
 }
 
-.dr-pouch-dot {
-  fill: var(--gold);
-  stroke: var(--navy-deep);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.dr-pouch-seal {
-  stroke: var(--navy-deep);
-  stroke-width: 1.1;
-  stroke-linecap: round;
-}
-
-.dr-pouch-window {
-  fill: var(--navy-deep);
-  opacity: 0.75;
-}
+.dr-truck-chassis { stroke: #14212c; stroke-width: 4; }
+.dr-truck-box { fill: var(--gold); stroke: var(--navy-deep); stroke-width: 1.4; }
+.dr-truck-name { font-family: var(--display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; fill: var(--navy-deep); }
+.dr-truck-cab { fill: var(--navy-deep); }
+.dr-truck-glass { fill: #cfe3ee; }
+.dr-truck-light { fill: #ffe9a8; }
+.dr-truck-tyre { fill: #14212c; stroke: #fff; stroke-width: 0.8; }
+.dr-truck-hub { fill: #d9dde1; }
+.dr-truck-spoke { stroke: #6b7681; stroke-width: 0.9; }
 
 .dr-copy {
   margin-top: 6px;

@@ -1,0 +1,47 @@
+/* Product card (home, shop, "Try another size"): a big photo, then everything needed to buy. Four in a row, filled from the left. */
+.pc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(28px, 3vw, 44px) clamp(14px, 2vw, 28px); }
+.pc-grid > li { display: grid; min-width: 0; }
+
+.pc { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; color: var(--navy-deep); }
+.pc-photo { position: relative; display: block; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: #f0e8da; }
+/* Multiply: a photo on plain white takes the card's own colour, so every pack sits on the same background. */
+.pc-photo .card-media { position: absolute; inset: 0; background: inherit; }
+.pc-photo .card-media > img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; transition: opacity 0.35s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .pc:hover .card-media > img { transform: scale(1.04); } }
+
+.pc-name { margin: 16px 0 0; font-family: var(--display); font-size: 1.35rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; }
+.pc-name a { color: inherit; text-decoration: none; }
+.pc-hook { margin: 4px 0 0; font-size: 0.95rem; line-height: 1.4; color: rgba(20, 33, 44, 0.7); }
+.pc-buy { display: grid; gap: 12px; margin-top: auto; padding-top: 10px; }
+.pc-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pc-sizes { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-sizes button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; border: 1.5px solid rgba(20, 33, 44, 0.2); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 0.95rem; white-space: nowrap; cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease; }
+.pc-sizes button:hover { border-color: var(--navy-deep); }
+.pc-sizes button[aria-pressed='true'] { border-color: var(--navy-deep); background: #fff; font-weight: 600; box-shadow: inset 0 0 0 0.5px var(--navy-deep); }
+.pc-add { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--navy-deep); color: var(--cream); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+.pc-add:hover:not(:disabled) { background: var(--gold); color: var(--navy-deep); }
+.pc-add:disabled { background: rgba(20, 33, 44, 0.1); color: rgba(20, 33, 44, 0.7); cursor: default; }
+.pc :is(a, button):focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
+
+/* TO Box strip under the products on the shop page */
+.pc-box { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; box-sizing: border-box; margin: clamp(36px, 4vw, 56px) auto 0; padding: clamp(24px, 3.4vw, 40px); border-radius: 22px; background: var(--navy-deep); color: var(--cream); }
+.pc-box h2 { margin: 0; font-family: var(--display); font-size: clamp(1.6rem, 3vw, 2.6rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.025em; color: var(--gold); }
+.pc-box p { margin: 8px 0 0; line-height: 1.45; }
+.pc-box a { flex: none; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 30px; border-radius: 999px; background: var(--gold); color: var(--navy-deep); font-weight: 600; text-align: center; text-decoration: none; transition: background 0.2s ease; }
+.pc-box a:hover { background: var(--cream); }
+.pc-box a:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+
+@media (max-width: 960px) {
+  .pc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .pc-grid { gap: 32px 14px; }
+  .pc-photo, .pc-box { border-radius: 18px; }
+  .pc-box { flex-direction: column; align-items: stretch; text-align: center; }
+  .pc-name { margin-top: 12px; font-size: 1.15rem; }
+  .pc-hook { font-size: 0.9rem; }
+  .pc-price { font-size: 1.15rem; }
+  .pc-sizes { gap: 6px; }
+  .pc-sizes button { padding: 0 4px; font-size: 0.9rem; }
+  .pc-add { min-height: 48px; }
+}

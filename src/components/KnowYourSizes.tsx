@@ -6,13 +6,14 @@ import {
   KNOW_YOUR_SIZES_COPY,
   OTHER_TYPE_KEYS,
   SIZES,
-  SLOTH_LINES,
-  TOTAL_GRAMS,
   TRAY_CONFIG,
   WHOLE_SIZE_KEYS,
   type SizeKey,
+  sizeKeyFor,
   type WholeSizeKey,
+  type WholeSizeSpec,
 } from '../config/sizes.config';
+import { useCatalog } from '../data/catalog';
 import '../styles/know-your-sizes.css';
 
 interface CashewPlacement {
@@ -151,17 +152,8 @@ function buildTrayLayout(
   return placements;
 }
 
-export interface KnowYourSizesProps {
-  /** Embedded mode for Cashew School Lesson 1: 450 gm tray + W180/W240/W320 toggles + ±10 count. */
-  embedded?: boolean;
-  /** Large headline shown over the tray in embedded mode (e.g. "Smaller number. Bigger nut."). */
-  embeddedHeadline?: string;
-}
-
-export default function KnowYourSizes({
-  embedded = false,
-  embeddedHeadline = 'Smaller number. Bigger nut.',
-}: KnowYourSizesProps = {}) {
+export default function KnowYourSizes() {
+  const { products } = useCatalog();
   const [reducedMotion, setReducedMotion] = useState<boolean>(getInitialReducedMotion);
   const [lowEnd] = useState<boolean>(getIsLowEndDevice);
 
@@ -172,7 +164,6 @@ export default function KnowYourSizes({
 
   const [inView, setInView] = useState<boolean>(() => getInitialReducedMotion());
   const [entryRunId, setEntryRunId] = useState<number>(0);
-  const [weightGrams, setWeightGrams] = useState<number>(() => (getInitialReducedMotion() ? TOTAL_GRAMS : 0));
   const [displayedCount, setDisplayedCount] = useState<number>(() =>
     getInitialReducedMotion() && SIZES.W180.group === 'whole' ? SIZES.W180.count : 0,
   );
@@ -202,7 +193,6 @@ export default function KnowYourSizes({
   const selectedRef = useRef<SizeKey>('W180');
   const displayedCountRef = useRef<number>(getInitialReducedMotion() ? 180 : 0);
   const traySettledRef = useRef<boolean>(getInitialReducedMotion());
-  const weightDoneRef = useRef<boolean>(getInitialReducedMotion());
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -233,8 +223,6 @@ export default function KnowYourSizes({
       if (e.matches) {
         isSectionActiveRef.current = true;
         setInView(true);
-        setWeightGrams(TOTAL_GRAMS);
-        weightDoneRef.current = true;
         traySettledRef.current = true;
         const spec = SIZES[selectedRef.current];
         if (spec.group === 'whole') {
@@ -287,7 +275,6 @@ export default function KnowYourSizes({
 
   // Automatically replay section animations whenever the visitor scrolls into #sizes,
   // and reset cleanly when the section scrolls fully out of view.
-  const weightElapsedRef = useRef<number>(0);
   const countAnimStateRef = useRef<{ from: number; to: number; elapsed: number; done: boolean }>({
     from: 0,
     to: getInitialReducedMotion() ? 180 : 0,
@@ -315,8 +302,6 @@ export default function KnowYourSizes({
               }
               trayElapsedRef.current = 0;
               traySettledRef.current = lowEnd;
-              weightElapsedRef.current = 0;
-              weightDoneRef.current = false;
               displayedCountRef.current = 0;
               countAnimStateRef.current = { from: 0, to: 0, elapsed: 0, done: false };
               if (!userTouchedSliderRef.current) {
@@ -325,7 +310,6 @@ export default function KnowYourSizes({
                 setSliderPct(50);
               }
               setCanvasFadingOut(false);
-              setWeightGrams(0);
               setDisplayedCount(0);
               setInView(true);
               setEntryRunId((n) => n + 1);
@@ -340,8 +324,6 @@ export default function KnowYourSizes({
               }
               trayElapsedRef.current = 0;
               traySettledRef.current = false;
-              weightElapsedRef.current = 0;
-              weightDoneRef.current = false;
               displayedCountRef.current = 0;
               countAnimStateRef.current = { from: 0, to: 0, elapsed: 0, done: false };
               const canvas = canvasRef.current;
@@ -352,7 +334,6 @@ export default function KnowYourSizes({
               }
               setInView(false);
               setCanvasFadingOut(false);
-              setWeightGrams(0);
               setDisplayedCount(0);
               setSplitsParted(false);
             }
@@ -365,44 +346,7 @@ export default function KnowYourSizes({
     return () => obs.disconnect();
   }, [lowEnd, reducedMotion]);
 
-  // 1) Weight count-up: 0 -> 450 gm synchronized with tray fill on every scroll entry & Whole Size selection
-  useEffect(() => {
-    if (
-      !inView ||
-      canvasFadingOut ||
-      SIZES[selected].group !== 'whole' ||
-      weightDoneRef.current ||
-      reducedMotion ||
-      typeof window === 'undefined'
-    ) {
-      return;
-    }
-
-    let raf = 0;
-    let lastTs: number | null = null;
-    const tick = (ts: number) => {
-      if (isTabHiddenRef.current) {
-        lastTs = null;
-        return;
-      }
-      if (lastTs !== null) {
-        weightElapsedRef.current += Math.min(48, ts - lastTs);
-      }
-      lastTs = ts;
-      const p = Math.min(1, weightElapsedRef.current / TRAY_CONFIG.weightCountMs);
-      setWeightGrams(Math.round(easeOutQuart(p) * TOTAL_GRAMS));
-      if (p >= 1) {
-        weightDoneRef.current = true;
-        setWeightGrams(TOTAL_GRAMS);
-        return;
-      }
-      raf = window.requestAnimationFrame(tick);
-    };
-    raf = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(raf);
-  }, [canvasFadingOut, entryRunId, inView, reducedMotion, selected, tabVisibleTick]);
-
-  // 2) Count block animation: smoothly counts 0 -> N synchronized with tray fill & 450 gm on entry and size switches
+  // 2) Count block animation: smoothly counts 0 -> N synchronized with tray fill on entry and size switches
   useEffect(() => {
     const spec = SIZES[selected];
     if (spec.group !== 'whole') return;
@@ -692,9 +636,6 @@ export default function KnowYourSizes({
         trayElapsedRef.current = 0;
         traySettledRef.current = reducedMotion || lowEnd;
         if (!reducedMotion) {
-          weightElapsedRef.current = 0;
-          weightDoneRef.current = false;
-          setWeightGrams(0);
           displayedCountRef.current = 0;
           countAnimStateRef.current = { from: 0, to: nextSpec.count, elapsed: 0, done: false };
           setDisplayedCount(0);
@@ -705,14 +646,11 @@ export default function KnowYourSizes({
         return;
       }
 
-      // Fade old tray, 450 gm & count softly out in 300ms, then fill & count 0 -> 450 gm & 0 -> N together
+      // Fade old tray & count softly out in 300ms, then fill & count 0 -> N together
       setCanvasFadingOut(true);
       swapTimerRef.current = window.setTimeout(() => {
         trayElapsedRef.current = 0;
         traySettledRef.current = false;
-        weightElapsedRef.current = 0;
-        weightDoneRef.current = false;
-        setWeightGrams(0);
         displayedCountRef.current = 0;
         countAnimStateRef.current = { from: 0, to: nextSpec.count, elapsed: 0, done: false };
         setDisplayedCount(0);
@@ -754,27 +692,21 @@ export default function KnowYourSizes({
   const isWhole = activeSpec.group === 'whole';
   const isSkinny = selected === 'Skinny';
   const isSplits = selected === 'Splits';
+  const product = products.find((p) => sizeKeyFor(p.gradeKey) === selected);
 
   const content = (
     <div className="kys-layout">
       {/* Stage column (Left on desktop 1024px+, order 2 on mobile between toggles & count block) */}
       <div className="kys-stage-col">
-        {embedded && (
-          <p className="kys-embedded-rule">{embeddedHeadline}</p>
-        )}
         <div ref={stageRef} className="kys-stage">
-            {/* STAGE MODE A: WHOLE SIZES (450 gm display + gold hairline tray with corner ticks + exact N canvas) */}
+            {/* STAGE MODE A: the pound being counted (count-up + gold hairline tray + exact N canvas) */}
             <div
               className={`kys-stage-mode${isWhole ? ' is-active' : ''}`}
               aria-hidden={!isWhole}
             >
-              <div
-                className={`kys-weight-wrap${canvasFadingOut ? ' is-fading-out' : ''}${
-                  weightGrams < TOTAL_GRAMS ? ' is-counting' : ''
-                }`}
-              >
-                <span className="kys-weight-glow" aria-hidden="true" />
-                <span className="kys-weight-digits">{weightGrams} gm</span>
+              <div className={`kys-weight-wrap${canvasFadingOut ? ' is-fading-out' : ''}`} aria-hidden="true">
+                <span className="kys-weight-digits">{displayedCount} <small>cashews</small></span>
+                <span className="kys-weight-label">{KNOW_YOUR_SIZES_COPY.pound}</span>
               </div>
 
               <div ref={trayRef} className="kys-tray-frame">
@@ -795,7 +727,7 @@ export default function KnowYourSizes({
               </div>
             </div>
 
-            {/* STAGE MODE B: SKINNY REVEAL SLIDER (no W number, no 450 gm, no tray) */}
+            {/* STAGE MODE B: SKINNY REVEAL SLIDER (no W number, no tray) */}
             <div
               className={`kys-stage-mode${isSkinny ? ' is-active' : ''}`}
               aria-hidden={!isSkinny}
@@ -938,124 +870,86 @@ export default function KnowYourSizes({
 
         {/* Right column on desktop (display: contents on mobile so head sits above stage & details sit below) */}
         <div className="kys-right-col">
-          <div className="kys-head-group">
-            {!embedded && (
-              <header className="kys-header">
-                <p className="kys-tagline">{KNOW_YOUR_SIZES_COPY.tagline}</p>
-                <h2 id="kys-heading" className="kys-heading">
-                  {KNOW_YOUR_SIZES_COPY.heading}
-                </h2>
-                <p className="kys-subline">{KNOW_YOUR_SIZES_COPY.subline}</p>
-              </header>
-            )}
-
-            <div className="kys-toggles">
-              <div className="kys-toggle-group" role="group" aria-labelledby={embedded ? 'kys-school-grp-whole' : 'kys-grp-whole'}>
-                <p id={embedded ? 'kys-school-grp-whole' : 'kys-grp-whole'} className="kys-group-label">
-                  {KNOW_YOUR_SIZES_COPY.wholeGroupLabel}
-                </p>
-                <div className="kys-pill-row">
-                  {WHOLE_SIZE_KEYS.map((key, idx) => (
-                    <button
-                      key={key}
-                      ref={(el) => {
-                        wholeBtnRefs.current[idx] = el;
-                      }}
-                      type="button"
-                      className="kys-pill"
-                      aria-pressed={selected === key}
-                      onClick={() => handleSelect(key)}
-                      onKeyDown={(e) => handleGroupKeyDown(e, 'whole', idx)}
-                    >
-                      {key}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {!embedded && (
-                <div className="kys-toggle-group" role="group" aria-labelledby="kys-grp-other">
-                  <p id="kys-grp-other" className="kys-group-label">
-                    {KNOW_YOUR_SIZES_COPY.otherGroupLabel}
-                  </p>
-                  <div className="kys-pill-row">
-                    {OTHER_TYPE_KEYS.map((key, idx) => (
-                      <button
-                        key={key}
-                        ref={(el) => {
-                          otherBtnRefs.current[idx] = el;
-                        }}
-                        type="button"
-                        className="kys-pill"
-                        aria-pressed={selected === key}
-                        onClick={() => handleSelect(key)}
-                        onKeyDown={(e) => handleGroupKeyDown(e, 'other', idx)}
-                      >
-                        {key}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          <header className="kys-head-group">
+            <h2 id="kys-heading" className="kys-heading">{KNOW_YOUR_SIZES_COPY.heading}</h2>
+            <p className="kys-subline">{KNOW_YOUR_SIZES_COPY.subline}</p>
+          </header>
 
           <div className="kys-detail-group">
-            {/* Count block (Whole Sizes) or clean Type indicator (Skinny/Splits) inside reserved height */}
-            <div className={`kys-count-slot${canvasFadingOut && isWhole ? ' is-fading-out' : ''}`} aria-live="polite" aria-atomic="true">
-              {activeSpec.group === 'whole' ? (
-                <>
-                  <div className="kys-count-figure-row">
-                    <span className="kys-count-number">{displayedCount}</span>
-                    <span className="kys-count-tol">±{activeSpec.tolerance}</span>
-                  </div>
-                  <p className="kys-count-label">{KNOW_YOUR_SIZES_COPY.countLabel}</p>
-                </>
-              ) : (
-                <p key={selected} className="kys-type-note">
-                  {selected === 'Skinny'
-                    ? KNOW_YOUR_SIZES_COPY.skinnyTypeLabel
-                    : KNOW_YOUR_SIZES_COPY.splitsTypeLabel}
-                </p>
-              )}
+            <div className="kys-sizes" role="group" aria-label={KNOW_YOUR_SIZES_COPY.wholeGroupLabel}>
+              {WHOLE_SIZE_KEYS.map((key, idx) => {
+                const size = SIZES[key] as WholeSizeSpec;
+                return (
+                  <button
+                    key={key}
+                    ref={(el) => {
+                      wholeBtnRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    className="kys-size"
+                    aria-pressed={selected === key}
+                    onClick={() => handleSelect(key)}
+                    onKeyDown={(e) => handleGroupKeyDown(e, 'whole', idx)}
+                  >
+                    <span className="kys-size-pic">
+                      {/* Real proportion: length follows the cube root of the weight */}
+                      <img
+                        src={`${KNOW_YOUR_SIZES_ASSETS.basePath}/${size.file}`}
+                        alt=""
+                        width={CASHEW_DIMENSIONS[key].width}
+                        height={CASHEW_DIMENSIONS[key].height}
+                        loading="lazy"
+                        decoding="async"
+                        style={{ height: `${Math.round(Math.cbrt(size.gramsEach / (SIZES.W180 as WholeSizeSpec).gramsEach) * 100)}%` }}
+                      />
+                    </span>
+                    <span className="kys-size-count"><b>{size.count} cashews</b><small>{size.detail}</small></span>
+                    <span className="kys-size-eq" aria-hidden="true">=</span>
+                    <span className="kys-size-name">{key}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="kys-rule">{KNOW_YOUR_SIZES_COPY.rule}</p>
+
+            <div className="kys-others" role="group" aria-labelledby="kys-grp-other">
+              <p id="kys-grp-other" className="kys-group-label">{KNOW_YOUR_SIZES_COPY.otherGroupLabel}</p>
+              <div className="kys-pill-row">
+                {OTHER_TYPE_KEYS.map((key, idx) => (
+                  <button
+                    key={key}
+                    ref={(el) => {
+                      otherBtnRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    className="kys-pill"
+                    aria-pressed={selected === key}
+                    onClick={() => handleSelect(key)}
+                    onKeyDown={(e) => handleGroupKeyDown(e, 'other', idx)}
+                  >
+                    {key}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {!embedded && (
-              <>
-                {/* Sloth one-liner per selection */}
-                <p key={`sloth-${selected}`} className="kys-sloth-line">
-                  “{SLOTH_LINES[selected]}”
-                </p>
+            <div className="kys-card" aria-live="polite" aria-atomic="true">
+              <div key={selected} className="kys-card-inner">
+                {activeSpec.group === 'type' && <p className="kys-card-line">{activeSpec.line}</p>}
+                <p className="kys-card-detail">{activeSpec.best}</p>
+              </div>
+            </div>
 
-                {/* Text card with reserved min-height + 300ms crossfade + aria-live="polite" */}
-                <div className="kys-card" aria-live="polite" aria-atomic="true">
-                  <div key={selected} className="kys-card-inner">
-                    <p className="kys-card-line">{activeSpec.line}</p>
-                    <p className="kys-card-detail">{activeSpec.detail}</p>
-                    <p className="kys-card-best">{activeSpec.best}</p>
-                  </div>
-                </div>
-
-                <div className="kys-footer-actions">
-                  <Link to={KNOW_YOUR_SIZES_COPY.shopUrl} className="kys-cta">
-                    {KNOW_YOUR_SIZES_COPY.ctaLabel}
-                  </Link>
-                  <p className="kys-footnote">{KNOW_YOUR_SIZES_COPY.footnote}</p>
-                </div>
-              </>
-            )}
+            <div className="kys-footer-actions">
+              <Link to={product ? `/products/${product.id}` : KNOW_YOUR_SIZES_COPY.shopUrl} className="kys-cta">
+                {product ? `Shop ${selected}` : KNOW_YOUR_SIZES_COPY.ctaLabel}
+              </Link>
+              <p className="kys-footnote">{KNOW_YOUR_SIZES_COPY.footnote}</p>
+            </div>
           </div>
         </div>
       </div>
   );
-
-  if (embedded) {
-    return (
-      <div ref={sectionRef} className="kys-section kys-embedded">
-        {content}
-      </div>
-    );
-  }
 
   return (
     <section

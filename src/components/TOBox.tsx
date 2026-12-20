@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   BOX,
-  PRODUCTS,
   buildBoxWhatsAppUrl,
   canFitPack,
   computeBoxTotals,
@@ -13,8 +12,12 @@ import {
   type BoxProduct,
   type PackSizeGm,
 } from '../config/box.config';
-import { useCatalog, allOptions } from '../data/catalog';
+import { useCatalog } from '../data/catalog';
+import { packSizesOf, toBoxProducts } from '../data/boxProducts';
+import { deliveryNote, taxNote, useStoreSettings } from '../data/storeSettings';
 import { useShop } from '../context/ShopContext';
+import CardMedia from './CardMedia';
+import Was from './Was';
 import '../styles/to-box.css';
 
 /* ── Runtime motion / device guards (SSR-safe) ── */
@@ -31,13 +34,14 @@ function getIsLowEnd(): boolean {
 }
 
 /* ── Subcomponent: <PouchImage /> ─────────────────────────────────────────────
- * Renders the real transparent WebP pouch when present in /public/to-box/.
- * If the image is missing or fails to load, displays a refined navy + gold CSS
- * pouch silhouette. 500 gm renders ~1.15x larger than 350 gm for real size feel.
+ * The pouch that flies into the box and stands in it. (Shelf cards show the product's own photos.)
+ * A smaller pack is drawn a little smaller than the biggest one on sale.
  */
 interface PouchImageProps {
   product: BoxProduct;
   packGm: PackSizeGm;
+  /** Biggest pack on sale, drawn at full size. */
+  maxGm: PackSizeGm;
   compact?: boolean;
   decorative?: boolean;
   className?: string;
@@ -46,74 +50,35 @@ interface PouchImageProps {
 export function PouchImage({
   product,
   packGm,
+  maxGm,
   compact = false,
   decorative = false,
   className = '',
 }: PouchImageProps) {
-  const src = product.pouch[packGm];
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-
-  const hasSrc = Boolean(src) && failedSrc !== src;
-  const isLoaded = Boolean(src) && loadedSrc === src;
-  const sizeClass = packGm === 500 ? 'is-size-500' : 'is-size-350';
-
   return (
     <span
-      className={`tb-pouch-visual ${sizeClass}${compact ? ' is-compact' : ''}${isLoaded ? ' has-photo' : ''}${className ? ` ${className}` : ''}`}
+      className={`tb-pouch-visual${compact ? ' is-compact' : ''}${className ? ` ${className}` : ''}`}
+      style={{ transform: `scale(${Math.pow(packGm / maxGm, 0.4).toFixed(3)})` }}
       data-pack-gm={packGm}
       aria-hidden={decorative ? 'true' : undefined}
     >
-      {/* Clean navy-and-gold standing pouch silhouette fallback */}
-      <span className="tb-pouch-placeholder" aria-hidden="true">
-        <span className="tb-pouch-tear" />
-        <span className="tb-pouch-zip" />
-        <span className="tb-pouch-brand">TO</span>
-        <span className="tb-pouch-grade">{product.name}</span>
-        <span className="tb-pouch-window">
-          <span className="tb-pouch-window-sheen" />
-        </span>
-        <span className="tb-pouch-weight">{product.prices ? `${packGm} gm` : product.tag}</span>
-      </span>
-
-      {hasSrc && src && (
-        <img
-          src={src}
-          alt={decorative ? '' : `${product.name} ${packGm} gm pouch`}
-          width={packGm === 500 ? 220 : 192}
-          height={packGm === 500 ? 286 : 249}
-          loading="lazy"
-          decoding="async"
-          className={`tb-pouch-img${isLoaded ? ' is-loaded' : ''}`}
-          onLoad={() => setLoadedSrc(src)}
-          onError={() => setFailedSrc(src)}
-        />
-      )}
+      <img
+        src="/assets/pouch-cutout-lg.webp"
+        alt={decorative ? '' : `${product.name} ${packGm} gm pouch`}
+        width={470}
+        height={676}
+        loading="lazy"
+        decoding="async"
+        className="tb-pouch-img"
+      />
     </span>
   );
 }
 
-/* ── Subcomponent: <CartonLayerImage /> ───────────────────────────────────────
- * Attempts to load optional transparent carton WebP layers from /public/to-box/.
- * If absent, returns null so the crisp CSS carton shows seamlessly underneath.
- */
-function CartonLayerImage({ src, className }: { src: string; className: string }) {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  if (failed || !src) return null;
+/** One layer of the box picture. All three layers share the same 900x675 canvas. */
+function CartonLayer({ src, name }: { src: string; name: 'open' | 'front' | 'closed' }) {
   return (
-    <img
-      src={src}
-      alt=""
-      aria-hidden="true"
-      width={900}
-      height={675}
-      loading="lazy"
-      decoding="async"
-      className={`${className}${loaded ? ' is-loaded' : ''}`}
-      onLoad={() => setLoaded(true)}
-      onError={() => setFailed(true)}
-    />
+    <img src={src} alt="" aria-hidden="true" width={900} height={675} loading="lazy" decoding="async" className={`tb-carton-img tb-carton-${name}`} />
   );
 }
 
@@ -132,6 +97,7 @@ interface FlyingClone {
   id: string;
   product: BoxProduct;
   packGm: PackSizeGm;
+  maxGm: PackSizeGm;
   startRect: { left: number; top: number; width: number; height: number };
   endRect: { left: number; top: number; width: number; height: number };
 }
@@ -143,7 +109,7 @@ export interface TOBoxProps {
   onBuyNow?: (lines: BoxCartLine[]) => void | Promise<void>;
   /** Optional config override (defaults to BOX from src/config/box.config.ts). */
   config?: BoxConfig;
-  /** Optional product list override (defaults to PRODUCTS from src/config/box.config.ts). */
+  /** Optional product list override (defaults to Admin → Products). */
   products?: readonly BoxProduct[];
 }
 
@@ -151,13 +117,20 @@ export default function TOBox({
   onAddBoxToCart,
   onBuyNow,
   config = BOX,
-  products = PRODUCTS,
+  products: productsProp,
 }: TOBoxProps) {
   const navigate = useNavigate();
   const { addToCart, openCartDrawer } = useShop();
-  const { products: catalogProducts } = useCatalog();
+  const { products: catalogProducts, isLoading } = useCatalog();
+  const settings = useStoreSettings();
+  const products = useMemo(() => productsProp ?? toBoxProducts(catalogProducts), [productsProp, catalogProducts]);
+  const packSizes = useMemo(() => packSizesOf(products), [products]);
+  const maxPackGm = packSizes[packSizes.length - 1] ?? 1;
+  const priceNote = [taxNote(settings), deliveryNote(settings)].filter(Boolean).join(' · ');
 
-  const [selectedPack, setSelectedPack] = useState<PackSizeGm>(config.defaultPack);
+  const [pickedPack, setSelectedPack] = useState<PackSizeGm | null>(null);
+  // Biggest pack first, and whenever the picked size is no longer on sale.
+  const selectedPack = pickedPack !== null && packSizes.includes(pickedPack) ? pickedPack : maxPackGm;
   const [isSwappingSize, setIsSwappingSize] = useState<boolean>(false);
   const [entries, setEntries] = useState<BoxEntry[]>([]);
   const [flyingClones, setFlyingClones] = useState<FlyingClone[]>([]);
@@ -281,7 +254,7 @@ export default function TOBox({
 
   const canFitSelectedPack = canFitPack(totals.totalGrams, selectedPack, config.maxGrams);
   const isBoxFullForSelected = !canFitSelectedPack;
-  const isBoxAtCapacity = !config.packSizes.some((sz) => canFitPack(totals.totalGrams, sz, config.maxGrams));
+  const isBoxAtCapacity = !packSizes.some((sz) => canFitPack(totals.totalGrams, sz, config.maxGrams));
   const weightPercent = Math.min(100, (totals.totalGrams / Math.max(1, config.maxGrams)) * 100);
   const isClosingOrFlying = boxAnimPhase !== 'open';
 
@@ -337,9 +310,9 @@ export default function TOBox({
   // Add one pouch of product at `packGm` into the box (with flight animation when source element is provided)
   const handleAddPack = useCallback(
     (product: BoxProduct, packGm: PackSizeGm, sourceEl?: HTMLElement | null) => {
-      if (!product.prices || isClosingOrFlying) return;
-      const unitPrice = product.prices[packGm];
-      if (typeof unitPrice !== 'number') return;
+      const pack = product.packs.find((k) => k.gm === packGm);
+      if (!pack?.inStock || isClosingOrFlying) return;
+      const unitPrice = pack.price;
 
       if (!canFitPack(totals.totalGrams, packGm, config.maxGrams)) {
         triggerCartonShake();
@@ -388,6 +361,7 @@ export default function TOBox({
           id: uid,
           product,
           packGm,
+          maxGm: maxPackGm,
           startRect: { left: sRect.left, top: sRect.top, width: sRect.width, height: sRect.height },
           endRect: { left: tRect.left, top: tRect.top, width: tRect.width, height: tRect.height },
         };
@@ -409,6 +383,7 @@ export default function TOBox({
       config.maxGrams,
       isClosingOrFlying,
       lowEnd,
+      maxPackGm,
       reducedMotion,
       schedule,
       selectedPack,
@@ -460,7 +435,7 @@ export default function TOBox({
     [activeEntries, handleRemoveEntry],
   );
 
-  /* ── Default cart integration (wired to project ShopContext + Catalog with clean stub fallback) ── */
+  /* ── Default cart integration: each pack carries its own catalog variant id ── */
   const dispatchAddBoxToCart = useCallback(
     (boxLines: BoxCartLine[]) => {
       if (onAddBoxToCart) {
@@ -468,38 +443,14 @@ export default function TOBox({
         return;
       }
 
-      // Match each TO Box line to a live catalog variantId when available, then add via ShopContext.addToCart
-      const matched: Array<{ variantId: string; quantity: number }> = [];
-      for (const line of boxLines) {
-        const catalogProduct = catalogProducts.find(
-          (cp) =>
-            cp.id.toLowerCase() === line.productId.toLowerCase() ||
-            cp.gradeKey.toLowerCase().includes(line.productId.toLowerCase()) ||
-            cp.name.toLowerCase().includes(line.productId.toLowerCase()),
-        );
-        const opt = catalogProduct
-          ? allOptions(catalogProduct).find((o) => o.size.replace(/\s+/g, '').includes(`${line.packGm}`))
-          : undefined;
-        if (opt) {
-          matched.push({ variantId: opt.variantId, quantity: line.quantity });
+      void (async () => {
+        for (const line of boxLines) {
+          const pack = productById.get(line.productId)?.packs.find((k) => k.gm === line.packGm);
+          if (pack) await addToCart(pack.variantId, line.quantity, false);
         }
-      }
-
-      if (matched.length > 0) {
-        void (async () => {
-          for (const item of matched) {
-            await addToCart(item.variantId, item.quantity, false);
-          }
-        })();
-      } else {
-        // UI-first stub: catalog API offline or placeholder IDs not mapped yet.
-        // Connect your custom cart handler via the `onAddBoxToCart(lines)` prop or here.
-        if (typeof window !== 'undefined') {
-          (window as Window & { __lastTOBoxCartLines?: BoxCartLine[] }).__lastTOBoxCartLines = boxLines;
-        }
-      }
+      })();
     },
-    [addToCart, catalogProducts, onAddBoxToCart],
+    [addToCart, onAddBoxToCart, productById],
   );
 
   // Run the parallel box close -> gold seal -> fly-to-header-cart animation, then reset & confirm
@@ -622,7 +573,6 @@ export default function TOBox({
   const visibleBoxEntries = entries.slice(0, config.maxVisiblePouches);
   const extraPouchCount = Math.max(0, activeEntries.length - config.maxVisiblePouches);
   const needMoreHref = buildBoxWhatsAppUrl(config.copy.needMoreMessage, config.whatsapp);
-  const skinnyHref = buildBoxWhatsAppUrl(config.copy.skinnyMessage, config.whatsapp);
   const showMobileBar = sectionInView && (lines.length > 0 || confirmationVisible);
 
   return (
@@ -658,14 +608,8 @@ export default function TOBox({
                 data-box-phase={boxAnimPhase}
               >
                 <div className="tb-carton">
-                  {/* Layer 1: Back & open interior */}
-                  <div className="tb-carton-back" aria-hidden="true">
-                    <span className="tb-flap tb-flap-left" />
-                    <span className="tb-flap tb-flap-right" />
-                    <span className="tb-flap tb-flap-back" />
-                    <span className="tb-carton-interior" />
-                    <CartonLayerImage src={config.carton.open} className="tb-carton-img tb-carton-img-open" />
-                  </div>
+                  {/* Layer 1: Open box, inside and lid */}
+                  <CartonLayer src={config.carton.open} name="open" />
 
                   {/* Layer 2: Packed pouches fan inside the carton */}
                   <div ref={dropZoneRef} className="tb-carton-pouches" aria-label="Pouches inside your TO Box">
@@ -674,8 +618,8 @@ export default function TOBox({
                       if (!product) return null;
                       const count = Math.max(1, visibleBoxEntries.length);
                       const norm = count === 1 ? 0 : (idx / (count - 1)) * 2 - 1; // -1 .. +1
-                      const spreadPct = count <= 4 ? 26 : 17;
-                      const offsetX = norm * Math.min(44, (count - 1) * spreadPct * 0.62);
+                      // % of one pouch's width; the fan never grows wider than the box opening.
+                      const offsetX = norm * Math.min(78, (count - 1) * 34);
                       const tiltDeg = norm * Math.min(8, count * 1.6) + (entry.justLanded ? 2 : 0);
                       const offsetY = Math.abs(norm) * 4;
 
@@ -694,29 +638,17 @@ export default function TOBox({
                           aria-label={`Remove one ${product.name} ${entry.packGm} gm from box`}
                           title={`Tap to remove ${product.name} ${entry.packGm} gm`}
                         >
-                          <PouchImage product={product} packGm={entry.packGm} compact decorative />
+                          <PouchImage product={product} packGm={entry.packGm} maxGm={maxPackGm} compact decorative />
                         </button>
                       );
                     })}
                   </div>
 
-                  {/* Layer 3: Front carton panel overlapping lower half of pouches */}
-                  <div className="tb-carton-front" aria-hidden="true">
-                    <span className="tb-carton-front-frame">
-                      <span className="tb-carton-monogram">TO</span>
-                      <span className="tb-carton-label">THE ORIGINAL · PALASA</span>
-                    </span>
-                    <CartonLayerImage src={config.carton.front} className="tb-carton-img tb-carton-img-front" />
-                  </div>
+                  {/* Layer 3: Front panel, over the lower half of the pouches */}
+                  <CartonLayer src={config.carton.front} name="front" />
 
-                  {/* Layer 4: Closable lid + gold hairline seal */}
-                  <div className="tb-carton-lid" aria-hidden="true">
-                    <span className="tb-lid-panel">
-                      <span className="tb-lid-mark">TO BOX</span>
-                    </span>
-                    <CartonLayerImage src={config.carton.lid} className="tb-carton-img tb-carton-img-lid" />
-                  </div>
-                  <span className="tb-carton-seal" aria-hidden="true" />
+                  {/* Layer 4: Closed box, fades in on checkout */}
+                  <CartonLayer src={config.carton.lid} name="closed" />
 
                   {/* Overflow chip when more than 8 pouches are packed */}
                   {extraPouchCount > 0 && (
@@ -795,7 +727,7 @@ export default function TOBox({
                     </div>
                   )}
 
-                  <p className="tb-gst-note">{config.copy.gstNote}</p>
+                  <p className="tb-gst-note">{priceNote}</p>
                 </div>
 
                 {confirmationVisible ? (
@@ -834,9 +766,9 @@ export default function TOBox({
                   href={needMoreHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="tb-need-more"
+                  className="cp-btn cp-btn-line tb-need-more"
                 >
-                  {config.copy.needMoreLabel} &rarr;
+                  {config.copy.needMoreLabel}
                 </a>
               </div>
             </div>
@@ -850,7 +782,7 @@ export default function TOBox({
                 Pack size
               </span>
               <div className="tb-segmented" role="group" aria-labelledby="tb-pack-size-label">
-                {config.packSizes.map((size) => {
+                {packSizes.map((size) => {
                   const active = selectedPack === size;
                   return (
                     <button
@@ -860,7 +792,7 @@ export default function TOBox({
                       aria-pressed={active}
                       onClick={() => handleSelectPack(size)}
                     >
-                      {size} gm
+                      {formatBoxWeight(size)}
                     </button>
                   );
                 })}
@@ -868,38 +800,13 @@ export default function TOBox({
             </div>
 
             {/* 2-column shelf of pouch cards */}
+            {products.length === 0 && <p className="tb-empty-hint">{isLoading ? 'Loading our cashews…' : 'Our cashews will be back soon.'}</p>}
             <div className={`tb-shelf-grid${isSwappingSize ? ' is-swapping' : ''}`}>
               {products.map((product) => {
-                const isSkinny = product.prices === null;
-                const price = product.prices ? product.prices[selectedPack] : null;
+                const pack = product.packs.find((k) => k.gm === selectedPack);
                 const totalCount = productCounts.totalByProduct.get(product.id) ?? 0;
                 const sizeCount = productCounts.currentSizeByProduct.get(product.id) ?? 0;
-                const addDisabled = isSkinny || !canFitSelectedPack || isClosingOrFlying;
-
-                if (isSkinny) {
-                  return (
-                    <article key={product.id} className="tb-card tb-card-skinny" data-product-id={product.id}>
-                      <div className="tb-card-media">
-                        <PouchImage product={product} packGm={selectedPack} />
-                      </div>
-                      <div className="tb-card-meta">
-                        <div className="tb-card-name-row">
-                          <span className="tb-card-name">{product.name}</span>
-                          <span className="tb-card-tag">{product.tag}</span>
-                        </div>
-                        <span className="tb-card-price tb-card-price-muted">{config.copy.skinnyPriceLabel}</span>
-                      </div>
-                      <a
-                        href={skinnyHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="tb-skinny-wa"
-                      >
-                        {config.copy.skinnyCtaLabel} &rarr;
-                      </a>
-                    </article>
-                  );
-                }
+                const addDisabled = !pack?.inStock || !canFitSelectedPack || isClosingOrFlying;
 
                 return (
                   <article
@@ -928,7 +835,7 @@ export default function TOBox({
                     <button
                       type="button"
                       className="tb-card-btn"
-                      aria-label={`Add ${product.name} ${selectedPack} gm to box, rupees ${price}`}
+                      aria-label={pack ? `Add ${product.name} ${selectedPack} gm to box, rupees ${pack.price}` : `${product.name}, no ${selectedPack} gm pack`}
                       disabled={addDisabled}
                       onClick={() => handleAddPack(product, selectedPack, pouchNodeRefs.current.get(product.id))}
                     >
@@ -939,16 +846,15 @@ export default function TOBox({
                           else pouchNodeRefs.current.delete(product.id);
                         }}
                       >
-                        <PouchImage product={product} packGm={selectedPack} decorative />
+                        <CardMedia product={product} />
                       </span>
 
                       <span className="tb-card-footer">
                         <span className="tb-card-meta">
                           <span className="tb-card-name-row">
                             <span className="tb-card-name">{product.name}</span>
-                            <span className="tb-card-tag">{product.tag}</span>
                           </span>
-                          <span className="tb-card-price">{formatBoxInr(price!)}</span>
+                          <span className="tb-card-price">{!pack ? 'Not in this size' : pack.inStock ? <>{formatBoxInr(pack.price)} <Was price={pack.price} mrp={pack.mrp} /></> : 'Back soon'}</span>
                         </span>
                         <span className="tb-card-plus" aria-hidden="true">
                           +
@@ -979,9 +885,9 @@ export default function TOBox({
                 href={needMoreHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="tb-need-more"
+                className="cp-btn cp-btn-line tb-need-more"
               >
-                {config.copy.needMoreLabel} &rarr;
+                {config.copy.needMoreLabel}
               </a>
             </div>
           </div>
@@ -1022,7 +928,7 @@ export default function TOBox({
                     </span>
                   )}
                 </div>
-                <span className="tb-mobile-gst">{config.copy.gstNote}</span>
+                <span className="tb-mobile-gst">{priceNote}</span>
               </div>
               <div className="tb-mobile-btns">
                 <button
@@ -1210,7 +1116,7 @@ function FlyingPouchSprite({
         height: `${clone.startRect.height}px`,
       }}
     >
-      <PouchImage product={clone.product} packGm={clone.packGm} decorative />
+      <PouchImage product={clone.product} packGm={clone.packGm} maxGm={clone.maxGm} decorative />
     </div>
   );
 }

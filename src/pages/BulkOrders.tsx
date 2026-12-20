@@ -119,7 +119,7 @@ export default function BulkOrders() {
             ['Payment', '50% advance before dispatch.'],
             ['Delivery time', 'Within 7 days of order. Depends on location.'],
             ['Delivery area', 'Pan India. Charges and time as per actual location.'],
-            ['GST', `${settings.pricesIncludeGst ? `Prices include ${settings.gstRate}% GST.` : `${settings.gstRate}% GST added at billing.`} GST invoice on every order.`],
+            ['GST', `${settings.pricesIncludeGst ? 'Prices include GST.' : 'GST added at billing.'} GST invoice on every order.`],
             ['Minimum order', 'Ask us. It depends on the grade and city.'],
           ]}
         />

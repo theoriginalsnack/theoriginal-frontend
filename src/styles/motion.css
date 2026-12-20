@@ -27,14 +27,14 @@
 .hero-lead-text,
 .hero-actions-row { animation: none; }
 
-.title-row { overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.title-row { overflow: hidden; padding-bottom: 0.26em; margin-bottom: -0.26em; }
 .title-mask { display: inline-block; animation: mask-up 1.15s var(--ease-out-expo) both; }
 .title-row.gold .title-mask { animation-delay: 0.12s; }
 .hero-lead-text { animation: rise 1s var(--ease-out-expo) 0.25s both; }
 .hero-actions-row { animation: rise 1s var(--ease-out-expo) 0.38s both; }
 
 @keyframes mask-up {
-  from { transform: translateY(105%) rotate(2.5deg); }
+  from { transform: translateY(130%) rotate(2.5deg); }
   to { transform: none; }
 }
 @keyframes rise {
@@ -162,25 +162,6 @@
    (Brushed-gold scroll progress, editorial reveals, staggered
     cascades, tactile sheen & Palasa provenance micro-motion)
    ═══════════════════════════════════════════════════════════ */
-
-/* 1. Razor-thin brushed-gold scroll progress hairline under the active navbar */
-.nav-scroll-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--gold-soft), #e4c579 55%, var(--gold));
-  transform-origin: left center;
-  transform: scaleX(var(--scroll-p, 0));
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
-}
-
-.nav-header.nav-active .nav-scroll-progress {
-  opacity: 0.92;
-}
 
 /* Subtle nav link underline glide */
 .nav-link {

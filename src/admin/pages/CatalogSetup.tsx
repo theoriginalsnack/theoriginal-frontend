@@ -71,7 +71,7 @@ function Categories() {
   return (
     <section className="adm-card">
       <div className="adm-row-between"><h2>Categories</h2><button type="button" className="adm-btn adm-btn-primary" onClick={() => setEditing('new')}>Add category</button></div>
-      <p className="adm-muted">The storefront's shop tabs use these names (e.g. Cashews, Flavours &amp; Mixes, Gifting).</p>
+      <p className="adm-muted">The shop shows a tab for each category once you have more than one.</p>
       <DataTable
         rows={flat}
         isLoading={list.isPending}

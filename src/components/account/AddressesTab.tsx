@@ -1,11 +1,19 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useAddresses, formatAddress, type Address } from '../../data/account';
 import { errorMessage } from '../../lib/api';
 import AddressForm from './AddressForm';
 
 export default function AddressesTab() {
   const { addresses, isLoading, create, update, remove } = useAddresses();
-  const [editing, setEditing] = useState<Address | 'new' | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [picked, setPicked] = useState<Address | null>(null);
+  // "New" lives in the address bar, so the progress ring can open this form.
+  const editing: Address | 'new' | null = picked ?? (params.get('edit') === '1' ? 'new' : null);
+  const setEditing = (next: Address | 'new' | null) => {
+    setPicked(next === 'new' ? null : next);
+    setParams(next === 'new' ? { tab: 'addresses', edit: '1' } : { tab: 'addresses' }, { replace: true });
+  };
   const [error, setError] = useState('');
 
   const handleRemove = async (id: string) => {

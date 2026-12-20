@@ -2,13 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage } from '../../lib/api';
+import Was from '../../components/Was';
 import { inr } from '../../lib/format';
 import { mediaUrl } from '../../lib/env';
 import { ActionButton, Badge, DataTable, Field, FormDialog, PageHeader, type FormValues } from '../kit';
 import { useAdminAction } from '../data';
 
 interface Variant {
-  id: string; sku: string; name: string | null; isActive: boolean; isDefault: boolean; isCodAllowed: boolean; isRtAllowed: boolean;
+  id: string; sku: string; name: string | null; isActive: boolean; isDefault: boolean; isRtAllowed: boolean;
   discountedPrice: string | null; maxPurchaseQty: number | null; metadata: { size?: string; grade?: string } | null;
   prices: { id: string; amount: string }[];
   inventory: { id: string; available: number; backorderAllowed: boolean }[];
@@ -30,6 +31,7 @@ const TEXT_FIELDS: { key: string; label: string; hint?: string; long?: boolean }
   { key: 'hook', label: 'Hook line', hint: 'One line under the title, e.g. "The everyday one."' },
   { key: 'cardLine', label: 'Card line', hint: 'Short line on shop cards.' },
   { key: 'origin', label: 'Origin', hint: 'Shown next to the FSSAI badge, e.g. "Palasa origin". Leave empty to hide.' },
+  { key: 'proteinPer100g', label: 'Protein per 100 gm', hint: 'From the pack label, e.g. 21. Used by the Pack Calculator; empty means the value in Settings → Nutrition facts.' },
   { key: 'whyHeading', label: '“Why” heading', hint: 'e.g. "Perfectly sized."' },
   { key: 'whyBody', label: '“Why” text', long: true },
   { key: 'slothLine', label: 'Sloth line', hint: 'Fun one-liner shown after “Best for”.' },
@@ -38,13 +40,6 @@ const TEXT_FIELDS: { key: string; label: string; hint?: string; long?: boolean }
   { key: 'imageAlt', label: 'Photo description (alt text)', hint: 'Describes photo 1 for screen readers and Google.' },
   { key: 'bestForSlide', label: 'Photo 4 description (alt text)' },
 ];
-
-const PURPOSES = [
-  ['snacking', 'Snacking'],
-  ['cooking', 'Cooking'],
-  ['gifting', 'Gifting'],
-  ['mix', 'A bit of everything'],
-] as const;
 
 const MAX_PHOTOS = 8;
 // ponytail: inline so this page doesn't need admin.css changes.
@@ -124,7 +119,7 @@ function DetailsForm({ product, reference }: { product?: ProductDetail; referenc
   const [faqs, setFaqs] = useState<Faq[]>(() =>
     Array.isArray(meta.faqs) ? (meta.faqs as Faq[]).filter((f) => f && typeof f.q === 'string').map((f) => ({ q: f.q, a: str(f.a) })) : [],
   );
-  const [calculatorFor, setCalculatorFor] = useState<string[]>(strList(meta.calculatorFor));
+  const [situations, setSituations] = useState(strList(meta.situations).join('\n'));
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -144,7 +139,7 @@ function DetailsForm({ product, reference }: { product?: ProductDetail; referenc
     metadata.bestFor = bestFor.split('\n').map((l) => l.trim()).filter(Boolean);
     metadata.details = linesToDetails(details);
     metadata.faqs = faqs.map((f) => ({ q: f.q.trim(), a: f.a.trim() })).filter((f) => f.q && f.a);
-    metadata.calculatorFor = calculatorFor;
+    metadata.situations = situations.split('\n').map((l) => l.trim()).filter(Boolean);
     const body = { name: name.trim(), description: description.trim(), categoryIds: [categoryId], brandId, metadata };
     setBusy(true);
     try {
@@ -209,21 +204,9 @@ function DetailsForm({ product, reference }: { product?: ProductDetail; referenc
           />
         </Field>
       </div>
-      <fieldset style={FIELDSET}>
-        <legend>Pack Calculator: suggest this product for</legend>
-        <div className="adm-actions adm-actions-left">
-          {PURPOSES.map(([k, label]) => (
-            <label key={k} className="adm-check">
-              <input
-                type="checkbox"
-                checked={calculatorFor.includes(k)}
-                onChange={(e) => setCalculatorFor((c) => (e.target.checked ? [...c, k] : c.filter((x) => x !== k)))}
-              />{' '}
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <Field label="Pack Calculator: when to eat it" hint="One per line, 2 to 4 words, e.g. Evening chai snack. Customers pick from these. If every product is empty, the first “Best for” line is used.">
+        <textarea value={situations} onChange={(e) => setSituations(e.target.value)} rows={2} />
+      </Field>
       <fieldset style={FIELDSET}>
         <legend>Questions (shown on the product page)</legend>
         {faqs.map((f, i) => (
@@ -275,7 +258,6 @@ function VariantsSection({ product, reference }: { product: ProductDetail; refer
       body: {
         discountedPrice: newPrice < newMrp ? newPrice : null,
         isActive: Boolean(values.isActive),
-        isCodAllowed: Boolean(values.isCodAllowed),
         isRtAllowed: Boolean(values.isRtAllowed),
         maxPurchaseQty: values.maxPurchaseQty === undefined ? null : Number(values.maxPurchaseQty),
       },
@@ -337,7 +319,7 @@ function VariantsSection({ product, reference }: { product: ProductDetail; refer
           { header: 'Pack', cell: (v) => <>{label(v)} {v.isDefault && <Badge tone="info">default</Badge>}</> },
           { header: 'SKU', cell: (v) => <code className="adm-code">{v.sku}</code> },
           { header: 'MRP', cell: (v) => inr(mrp(v)), className: 'adm-num' },
-          { header: 'Price', cell: (v) => inr(selling(v)), className: 'adm-num' },
+          { header: 'Price', cell: (v) => <>{inr(selling(v))} <Was price={selling(v)} mrp={mrp(v)} /></>, className: 'adm-num' },
           { header: 'In stock', cell: (v) => v.inventory[0]?.available ?? 0, className: 'adm-num' },
           { header: 'Status', cell: (v) => (v.isActive ? <Badge tone="good">selling</Badge> : <Badge>hidden</Badge>) },
           {
@@ -361,16 +343,14 @@ function VariantsSection({ product, reference }: { product: ProductDetail; refer
             stock: editing.inventory[0]?.available ?? 0,
             maxPurchaseQty: editing.maxPurchaseQty ?? undefined,
             isActive: editing.isActive,
-            isCodAllowed: editing.isCodAllowed,
             isRtAllowed: editing.isRtAllowed,
           }}
           fields={[
-            { name: 'mrp', label: 'MRP (₹)', type: 'number', required: true, step: '0.01' },
-            { name: 'price', label: 'Selling price (₹)', type: 'number', required: true, step: '0.01' },
+            { name: 'mrp', label: 'Full price / MRP (₹)', type: 'number', required: true, step: '0.01', hint: 'The price before any discount.' },
+            { name: 'price', label: 'Selling price (₹)', type: 'number', required: true, step: '0.01', hint: 'For a discount, type a lower price here. The shop crosses out the full price in red and shows the % off. No discount: same as the full price.' },
             { name: 'stock', label: 'Units in stock', type: 'number', hint: 'Sets the on-hand quantity (orders already placed stay reserved).' },
             { name: 'maxPurchaseQty', label: 'Max per order', type: 'number' },
             { name: 'isActive', label: 'Selling (visible in store)', type: 'checkbox' },
-            { name: 'isCodAllowed', label: 'Cash on delivery allowed', type: 'checkbox' },
             { name: 'isRtAllowed', label: 'Returns allowed', type: 'checkbox' },
           ]}
           onSubmit={(values) => saveVariant(editing, values)}
@@ -381,10 +361,10 @@ function VariantsSection({ product, reference }: { product: ProductDetail; refer
         <FormDialog
           title="Add pack size"
           fields={[
-            { name: 'size', label: 'Size', required: true, hint: 'e.g. 250g, 500g, 1kg' },
+            { name: 'size', label: 'Size', required: true, hint: 'e.g. 350 gm, 500 gm, 1 kg' },
             { name: 'grade', label: 'Grade (only for grade-customisable products)', hint: 'e.g. W180' },
-            { name: 'mrp', label: 'MRP (₹)', type: 'number', required: true, step: '0.01' },
-            { name: 'price', label: 'Selling price (₹)', type: 'number', required: true, step: '0.01' },
+            { name: 'mrp', label: 'Full price / MRP (₹)', type: 'number', required: true, step: '0.01', hint: 'The price before any discount.' },
+            { name: 'price', label: 'Selling price (₹)', type: 'number', required: true, step: '0.01', hint: 'For a discount, type a lower price here. The shop crosses out the full price in red and shows the % off. No discount: same as the full price.' },
             { name: 'stock', label: 'Opening stock', type: 'number', required: true },
             { name: 'photo', label: 'Pack photo *', type: 'file', accept: 'image/png,image/jpeg,image/webp', hint: 'PNG, JPG or WEBP up to 5 MB' },
           ]}

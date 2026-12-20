@@ -28,7 +28,7 @@ Once the pack is with the courier, it cannot be recalled.`} />
       <Section title="How refunds work">
         <Bullets
           items={[
-            'Approved refunds go back to the way you paid. Cash on delivery orders are refunded to your bank account or UPI.',
+            'Approved refunds go back to the way you paid.',
             'We start the refund within 5–7 business days of approval. Your bank may take 3–5 more business days to show it.',
             'Money taken but no order confirmed? The payment gateway reverses it automatically within 5–7 business days. Still missing after that? Send us the bank reference (UTR).',
             'If a parcel comes back because of a wrong address or nobody was available, we can send it again. The extra delivery charge is yours.',

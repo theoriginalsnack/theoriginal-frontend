@@ -8,6 +8,7 @@ import { api, errorMessage } from '../lib/api';
 import { inr } from '../lib/format';
 import { useShop } from '../context/ShopContext';
 import { useAuth } from '../context/AuthContext';
+import { useCoinRules } from '../data/coins';
 import { usePageMeta } from '../usePageMeta';
 
 interface PaymentResult {
@@ -16,6 +17,7 @@ interface PaymentResult {
   orderStatus: string;
   transactionId?: string | null;
   totalAmount?: number;
+  coins?: { used: number; toEarn: number; balance: number } | null;
 }
 
 /**
@@ -26,14 +28,16 @@ export default function PaymentStatusPage() {
   usePageMeta('Payment status');
   const [params] = useSearchParams();
   const merchantOrderId = params.get('merchantOrderId');
-  const { refreshCart } = useShop();
+  const { refreshCart, clearCart } = useShop();
+  const coinRules = useCoinRules();
   const { isLoggedIn, isLoading: authLoading, openLoginModal } = useAuth();
   const qc = useQueryClient();
 
   const result = useQuery({
-    queryKey: ['payment-status', merchantOrderId],
-    queryFn: () => api<PaymentResult>('/orders/payment/callback', { query: { merchantOrderId } }),
-    enabled: Boolean(merchantOrderId) && isLoggedIn,
+    queryKey: ['payment-status', merchantOrderId, isLoggedIn],
+    queryFn: () => api<PaymentResult>(isLoggedIn ? '/orders/payment/callback' : '/orders/guest/payment', { query: { merchantOrderId } }),
+    enabled: Boolean(merchantOrderId) && !authLoading,
+    retry: 1,
     // Banks sometimes take a moment: poll while the gateway still reports PENDING.
     refetchInterval: (q) => (q.state.data?.status === 'PENDING' ? 4000 : false),
   });
@@ -41,10 +45,13 @@ export default function PaymentStatusPage() {
   const status = result.data?.status;
   useEffect(() => {
     if (status === 'SUCCESS') {
-      void refreshCart();
+      // The server empties an account's bag itself; a guest's bag lives in this browser.
+      if (isLoggedIn) void refreshCart();
+      else void clearCart();
+      void qc.invalidateQueries({ queryKey: ['coins'] });
       void qc.invalidateQueries({ queryKey: ['orders'] });
     }
-  }, [status, refreshCart, qc]);
+  }, [status, isLoggedIn, refreshCart, clearCart, qc]);
 
   if (!merchantOrderId) {
     return (
@@ -54,16 +61,16 @@ export default function PaymentStatusPage() {
     );
   }
 
-  if (!authLoading && !isLoggedIn) {
+  if (authLoading || result.isPending || status === 'PENDING') {
+    return <AuthCard title="Confirming your payment…" subtitle="Please don't close this page. This usually takes a few seconds." ><div className="page-loader-spinner" aria-hidden="true" /></AuthCard>;
+  }
+
+  if (result.error && !isLoggedIn) {
     return (
-      <AuthCard title="Sign in to see your payment" subtitle="Your payment is safe. Sign in with the account you ordered from to see the result.">
+      <AuthCard title="Sign in to see your payment" subtitle="Your payment is safe. If you ordered with your account, sign in to see the result.">
         <button type="button" className="btn-primary auth-submit" onClick={() => openLoginModal('sign-in')}>Sign in</button>
       </AuthCard>
     );
-  }
-
-  if (authLoading || result.isPending || status === 'PENDING') {
-    return <AuthCard title="Confirming your payment…" subtitle="Please don't close this page. This usually takes a few seconds." ><div className="page-loader-spinner" aria-hidden="true" /></AuthCard>;
   }
 
   if (result.error) {
@@ -101,7 +108,24 @@ export default function PaymentStatusPage() {
           destinationState={destState}
           destinationCity={destCity}
         />
-        <Link to="/profile?tab=orders" className="btn-primary auth-submit">View my order</Link>
+        {result.data!.coins && (result.data!.coins.used > 0 || result.data!.coins.toEarn > 0) && (
+          <p className="auth-card-sub">
+            {result.data!.coins.used > 0 && <>You used {result.data!.coins.used} TO Coins. </>}
+            {result.data!.coins.toEarn > 0 && <>You’ll earn {result.data!.coins.toEarn} when this order is delivered. </>}
+            Balance: {result.data!.coins.balance}.
+          </p>
+        )}
+        {isLoggedIn ? (
+          <Link to="/profile?tab=orders" className="btn-primary auth-submit">View my order</Link>
+        ) : (
+          <>
+            <p className="auth-card-sub">
+              We’ve sent the details to your email. Create an account with the same email to track this order
+              {coinRules.enabled && coinRules.welcomeCoins > 0 ? `. Complete your profile to get ${coinRules.welcomeCoins} TO Coins.` : '.'}
+            </p>
+            <button type="button" className="btn-primary auth-submit" onClick={() => openLoginModal('sign-up')}>Create account</button>
+          </>
+        )}
         <Link to="/products" className="auth-link-btn">Keep shopping</Link>
       </AuthCard>
     );

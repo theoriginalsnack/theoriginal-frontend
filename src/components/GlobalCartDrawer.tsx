@@ -1,9 +1,12 @@
 import { inr } from '../lib/format';
+import Was from './Was';
 import { BoxTaxRows, BoxNudge, GstIncludedNote, FreeDeliveryNudge, deliveryLabel } from './BoxTaxRows';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useShop } from '../context/ShopContext';
-import { useCatalog, type ProductOption } from '../data/catalog';
+import { useCatalog } from '../data/catalog';
+import { TO_BOX_RATE, TO_BOX_SIZE } from '../lib/toBox';
+import '../styles/cart-drawer.css';
 
 export default function GlobalCartDrawer() {
   const {
@@ -21,7 +24,6 @@ export default function GlobalCartDrawer() {
   } = useShop();
 
   const { products } = useCatalog();
-  const drawerScrollRef = useRef<HTMLDivElement>(null);
   const [selectedCardSizes, setSelectedCardSizes] = useState<Record<string, number>>({});
 
   // Close drawer on ESC key
@@ -49,247 +51,122 @@ export default function GlobalCartDrawer() {
 
   if (!isCartDrawerOpen) return null;
 
-  const grandTotal = payable;
-
   // Filter out products already in cart for recommendations
   const cartProductIds = new Set(cart.map((c) => c.productId));
   const candidates = products.filter((p) => !cartProductIds.has(p.id));
   const recommendedProducts = candidates.length > 0 ? candidates : products;
 
-  const handleAddRecommended = (opt: ProductOption) => {
-    void addToCart(opt.variantId, 1);
-  };
-
   return (
-    <div className="global-drawer-overlay" onClick={closeCartDrawer} role="dialog" aria-modal="true">
-      <aside className="global-drawer-panel" onClick={(e) => e.stopPropagation()}>
-        {/* Drawer Header */}
-        <div className="global-drawer-header">
-          <div className="global-drawer-title-group">
-            <span className="global-drawer-eyebrow">YOUR HARVEST BAG</span>
-            <h2 className="global-drawer-title">
-              Cart <span className="global-drawer-count">({cartCount} {cartCount === 1 ? 'item' : 'items'})</span>
-            </h2>
-          </div>
-          <button
-            type="button"
-            className="global-drawer-close-btn"
-            onClick={closeCartDrawer}
-            aria-label="Close cart drawer"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
+    <div className="cd-overlay" onClick={closeCartDrawer} role="dialog" aria-modal="true" aria-label="Your bag">
+      <aside className="cd-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="cd-head">
+          <h2 className="cd-title">
+            Your bag
+            {cartCount > 0 && <span>{cartCount} {cartCount === 1 ? 'pack' : 'packs'}</span>}
+          </h2>
+          <button type="button" className="cd-close" onClick={closeCartDrawer}>Close</button>
         </div>
 
-        {/* Drawer Dispatch Sub-strip */}
-        <div className="global-drawer-strip">
-          <span>⚡ EXPRESS PAN-INDIA DISPATCH DIRECT FROM PALASA</span>
-        </div>
-
-        {/* Drawer Body */}
-        {cart.length === 0 ? (
-          <div className="global-drawer-empty">
-            <div className="global-drawer-empty-icon">🛒</div>
-            <h3 className="global-empty-heading">Nothing here yet.</h3>
-            <p className="global-empty-sub">Pick a grade.</p>
-            <Link to="/products" onClick={closeCartDrawer} className="btn-drawer-browse">
-              Shop cashews
-            </Link>
-          </div>
-        ) : (
-          <>
-            <div className="global-drawer-items">
+        <div className="cd-scroll">
+          {cart.length === 0 ? (
+            <div className="cd-empty">
+              <img src="/know-sizes/cashew_w180.webp" alt="" loading="lazy" decoding="async" style={{ width: 74 }} />
+              <h3>Nothing here yet.</h3>
+              <p>Pick a pack and it will show up here.</p>
+              <Link to="/products" onClick={closeCartDrawer} className="cp-btn cp-btn-primary">Shop cashews</Link>
+            </div>
+          ) : (
+            <ul className="cd-items">
               {cart.map((item) => (
-                <div key={item.variantId} className="global-drawer-item">
-                  <div className="global-item-thumb-box">
-                    <img loading="lazy" decoding="async" src={item.image} alt={item.name} className="global-item-thumb" />
+                <li key={item.variantId} className="cd-item">
+                  <div className="cd-item-photo">
+                    <img loading="lazy" decoding="async" src={item.image} alt={item.name} />
                   </div>
-
-                  <div className="global-item-info">
-                    <div className="global-item-top-row">
-                      <h4 className="global-item-name">{item.name}</h4>
-                      <button
-                        type="button"
-                        className="global-item-remove-btn"
-                        onClick={() => removeFromCart(item.variantId)}
-                        aria-label={`Remove ${item.name} from bag`}
-                      >
-                        ✕
-                      </button>
+                  <div>
+                    <div className="cd-item-top">
+                      <span>{item.name}</span>
+                      <strong>{inr(item.price * item.quantity)}</strong>
                     </div>
-
-                    <div className="global-item-meta-row">
-                      <span className="global-item-size">{item.size}</span>
-                      <span className="global-item-single-price">₹{item.price} each</span>
-                    </div>
-
-                    <div className="global-item-bottom-row">
-                      <div className="global-drawer-stepper">
+                    <p className="cd-item-meta">{item.size} · {inr(item.price)} each <Was price={item.price} mrp={item.mrp} /></p>
+                    <div className="cd-item-row">
+                      <div className="cd-stepper">
                         <button
                           type="button"
-                          className="drawer-stepper-btn"
-                          onClick={() => {
-                            if (item.quantity === 1) {
-                              removeFromCart(item.variantId);
-                            } else {
-                              updateCartQty(item.variantId, item.quantity - 1);
-                            }
-                          }}
-                          aria-label="Decrease quantity"
+                          onClick={() => (item.quantity === 1 ? removeFromCart(item.variantId) : updateCartQty(item.variantId, item.quantity - 1))}
+                          aria-label={`One less ${item.name}`}
                         >
                           −
                         </button>
-                        <span className="drawer-stepper-val">{item.quantity}</span>
-                        <button
-                          type="button"
-                          className="drawer-stepper-btn"
-                          onClick={() => updateCartQty(item.variantId, item.quantity + 1)}
-                          aria-label="Increase quantity"
-                        >
+                        <span>{item.quantity}</span>
+                        <button type="button" onClick={() => updateCartQty(item.variantId, item.quantity + 1)} aria-label={`One more ${item.name}`}>
                           +
                         </button>
                       </div>
-
-                      <span className="global-item-total-price">
-                        ₹{(item.price * item.quantity).toLocaleString('en-IN')}
-                      </span>
+                      <button type="button" className="cd-remove" onClick={() => removeFromCart(item.variantId)} aria-label={`Remove ${item.name}`}>
+                        Remove
+                      </button>
                     </div>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
+          )}
 
-            {/* Recommendations Row (shown ONLY when exactly 1 item is in cart) */}
-            {cart.length === 1 && recommendedProducts.length > 0 && (
-              <div className="drawer-rec-section">
-                <div className="drawer-rec-header">
-                  <div className="drawer-rec-title-wrap">
-                    <span className="drawer-rec-title">YOU MAY ALSO LIKE</span>
-                    <span className="drawer-rec-sub">Swipe to add more</span>
-                  </div>
-                  <div className="drawer-rec-nav">
-                    <button
-                      type="button"
-                      className="drawer-arrow-btn"
-                      onClick={() => drawerScrollRef.current?.scrollBy({ left: -160, behavior: 'smooth' })}
-                      aria-label="Previous items"
-                      title="Previous items"
-                    >
-                      ‹
+          <div className="cd-side">
+            <h3 className="cd-side-title">You may also like</h3>
+            <ul className="cd-cards">
+              {recommendedProducts.map((prod) => {
+                const sizeIdx = selectedCardSizes[prod.id] ?? 0;
+                const opt = prod.options[sizeIdx] ?? prod.options[0];
+                if (!opt) return null;
+                return (
+                  <li key={prod.id} className="cd-card">
+                    <Link to={`/products/${prod.id}`} onClick={closeCartDrawer} className="cd-card-photo">
+                      <img loading="lazy" decoding="async" src={prod.image} alt={prod.name} />
+                    </Link>
+                    <p className="cd-card-name">{prod.name}</p>
+                    <p className="cd-card-price">{inr(opt.price)} <Was price={opt.price} mrp={opt.mrp} /></p>
+                    <div className="cd-sizes">
+                      {prod.options.map((o, i) => (
+                        <button
+                          key={o.variantId}
+                          type="button"
+                          aria-pressed={i === sizeIdx}
+                          onClick={() => setSelectedCardSizes((prev) => ({ ...prev, [prod.id]: i }))}
+                        >
+                          {o.size}
+                        </button>
+                      ))}
+                    </div>
+                    <button type="button" className="cd-add" disabled={!opt.inStock} onClick={() => void addToCart(opt.variantId, 1)} aria-label={`Add ${prod.name}, ${opt.size}`}>
+                      {opt.inStock ? 'Add' : 'Sold out'}
                     </button>
-                    <button
-                      type="button"
-                      className="drawer-arrow-btn"
-                      onClick={() => drawerScrollRef.current?.scrollBy({ left: 160, behavior: 'smooth' })}
-                      aria-label="Next items"
-                      title="Next items"
-                    >
-                      ›
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  ref={drawerScrollRef}
-                  className="drawer-rec-carousel"
-                >
-                  {recommendedProducts.map((prod) => {
-                    const selectedOptIdx = selectedCardSizes[prod.id] || 0;
-                    const currentOpt = prod.options[selectedOptIdx] || prod.options[0];
-
-                    return (
-                      <div key={prod.id} className="drawer-rec-card">
-                        <div className="drawer-rec-media">
-                          <span className="drawer-rec-badge">₹{currentOpt.price}</span>
-                          <img loading="lazy" decoding="async" src={prod.image} alt={prod.name} className="drawer-rec-img" />
-                          <button
-                            type="button"
-                            className="drawer-rec-plus-btn"
-                            onClick={() => handleAddRecommended(currentOpt)}
-                            aria-label={`Add ${prod.name} (${currentOpt.size}) to cart`}
-                            title={`Add ${currentOpt.size} · ₹${currentOpt.price}`}
-                          >
-                            +
-                          </button>
-                        </div>
-                        <div className="drawer-rec-info">
-                          <span className="drawer-rec-name" title={prod.name}>
-                            {prod.name}
-                          </span>
-                          <div className="drawer-rec-size-row">
-                            {prod.options.map((opt, oIdx) => (
-                              <button
-                                key={opt.size}
-                                type="button"
-                                className={`drawer-size-pill ${selectedOptIdx === oIdx ? 'active' : ''}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedCardSizes((prev) => ({ ...prev, [prod.id]: oIdx }));
-                                }}
-                              >
-                                {opt.size}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Drawer Footer / Summary & Actions */}
-            <div className="global-drawer-footer">
-              <div className="global-drawer-summary-box">
-                <div className="drawer-summary-row">
-                  <span>Subtotal</span>
-                  <span>₹{cartTotal.toLocaleString('en-IN')}</span>
-                </div>
-                {discount > 0 && (
-                  <div className="drawer-summary-row">
-                    <span>Coupon discount</span>
-                    <span>−₹{discount.toLocaleString('en-IN')}</span>
-                  </div>
-                )}
-                <BoxTaxRows rowClass="drawer-summary-row" />
-                <div className="drawer-summary-row">
-                  <span>Delivery</span>
-                  <span>{deliveryLabel(freeDelivery)}</span>
-                </div>
-                <div className="drawer-summary-divider"></div>
-                <div className="drawer-summary-row total">
-                  <span>Total</span>
-                  <span>{inr(grandTotal)}</span>
-                </div>
-                <GstIncludedNote />
-                <BoxNudge />
-                <FreeDeliveryNudge />
-              </div>
-
-              {/* Fast Action Buttons */}
-              <div className="global-drawer-actions">
-                <Link
-                  to="/checkout"
-                  onClick={closeCartDrawer}
-                  className="btn-global-drawer-checkout"
-                >
-                  PROCEED TO CHECKOUT · {inr(grandTotal)}
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={closeCartDrawer}
-                  className="btn-global-drawer-keep-shopping btn-continue-shopping-full"
-                >
-                  CONTINUE SHOPPING
-                </button>
-              </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="cd-box">
+              <p>Any {TO_BOX_SIZE} packs in a box, {Math.round(TO_BOX_RATE * 100)}% off.</p>
+              <Link to="/to-box" onClick={closeCartDrawer} className="cp-btn">Build a TO Box</Link>
             </div>
-          </>
+          </div>
+        </div>
+
+        {cart.length > 0 && (
+          <div className="cd-foot">
+            <div className="cd-row"><span>Subtotal</span><span>{inr(cartTotal)}</span></div>
+            {discount > 0 && <div className="cd-row"><span>Coupon discount</span><span>−{inr(discount)}</span></div>}
+            <BoxTaxRows rowClass="cd-row" />
+            <div className="cd-row"><span>Delivery</span><span>{deliveryLabel(freeDelivery)}</span></div>
+            <div className="cd-row total"><span>Total</span><span>{inr(payable)}</span></div>
+            <GstIncludedNote />
+            <BoxNudge />
+            <FreeDeliveryNudge />
+            <div className="cd-actions">
+              <button type="button" onClick={closeCartDrawer} className="cp-btn cp-btn-line">Keep shopping</button>
+              <Link to="/checkout" onClick={closeCartDrawer} className="cp-btn cp-btn-primary">Checkout · {inr(payable)}</Link>
+            </div>
+          </div>
         )}
       </aside>
     </div>

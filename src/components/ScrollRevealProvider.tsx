@@ -32,9 +32,6 @@ export default function ScrollRevealProvider({ children }: { children: ReactNode
 
   useEffect(() => {
     const html = document.documentElement;
-    // Reset scroll progress cleanly on route navigation.
-    const max = Math.max(1, html.scrollHeight - window.innerHeight);
-    html.style.setProperty('--scroll-p', Math.max(0, Math.min(1, window.scrollY / max)).toFixed(4));
 
     // Respect prefers-reduced-motion: reveal everything immediately.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

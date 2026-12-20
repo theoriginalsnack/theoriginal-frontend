@@ -1,7 +1,11 @@
 import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useCatalog, fromOption, type Product } from '../data/catalog';
+import { useCatalog, type Product } from '../data/catalog';
+import ProductCard from './ProductCard';
+import Was from './Was';
+import { soldByWeight } from '../data/boxProducts';
 import { useWishlist } from '../data/account';
+import PackPlanner from './PackPlanner';
 import ProductReviews from './ProductReviews';
 import { Faq } from './content/Blocks';
 import { usePageMeta } from '../usePageMeta';
@@ -11,15 +15,6 @@ import { BRAND } from '../content/site';
 import '../styles/product.css';
 
 // Clean Real SVG Vector Icons (Eliminating AI-generated / emoji look)
-function RealLocationPinIcon({ size = 16, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" fill="#DC2626" fillOpacity="0.12" stroke="#DC2626"></path>
-      <circle cx="12" cy="10" r="3" fill="#DC2626" stroke="#DC2626"></circle>
-    </svg>
-  );
-}
-
 // Authentic FSSAI Food Safety Insignia
 function FssaiOfficialBadge({ licNo }: { licNo: string }) {
   return (
@@ -101,7 +96,6 @@ export default function ProductDetailClient({ product }: { product: Product }) {
     <div className="pdp-page">
       {toastMessage && (
         <div className="shop-toast" role="status">
-          <span className="toast-check">✓</span>
           <span>{toastMessage}</span>
         </div>
       )}
@@ -152,7 +146,6 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               </div>
               {product.origin && (
                 <div className="guarantee-item">
-                  <span className="guarantee-vector-icon location-color"><RealLocationPinIcon size={16} /></span>
                   <span className="guarantee-text">{product.origin}</span>
                 </div>
               )}
@@ -178,8 +171,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
             <div className="pdp-price-box">
               <div className="pdp-price-line">
                 <span className="pdp-current-price">₹{currentOpt.price}</span>
-                {currentOpt.mrp > currentOpt.price && <span className="pdp-mrp-price">₹{currentOpt.mrp}</span>}
-                {currentOpt.save && <span className="pdp-save-badge">{currentOpt.save}</span>}
+                <Was price={currentOpt.price} mrp={currentOpt.mrp} />
               </div>
               <span className="pdp-tax-note">{[taxNote(settings), deliveryNote(settings)].filter(Boolean).join(' · ')}</span>
             </div>
@@ -217,7 +209,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     onClick={() => setSelectedOptIdx(idx)}
                   >
                     <span className="size-btn-weight">{opt.size}</span>
-                    <span className="size-btn-price">₹{opt.price}</span>
+                    <span className="size-btn-price">₹{opt.price}<Was price={opt.price} mrp={opt.mrp} /></span>
                   </button>
                 ))}
               </div>
@@ -246,16 +238,23 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 aria-pressed={inWishlist}
                 aria-label={inWishlist ? 'Remove from wishlist' : 'Save to wishlist'}
               >
-                {inWishlist ? '♥' : '♡'}
+                {inWishlist ? 'Saved' : 'Save'}
               </button>
             </div>
 
-            <p className="pdp-box-hint">
-              <Link to="/to-box">TO Box:</Link> pick any 4 packs and save 10% more.
-            </p>
+            <div className="cp-ask pdp-box-hint">
+              <span>Pick any 4 packs and save 10% more.</span>
+              <Link to="/to-box" className="cp-btn cp-btn-line">Build a TO Box</Link>
+            </div>
           </div>
         </div>
       </section>
+
+      {soldByWeight([product]).length > 0 && (
+        <section className="pdp-planner" id="pack-calculator" aria-label="Pack calculator">
+          <div className="pdp-container"><PackPlanner only={product} /></div>
+        </section>
+      )}
 
       {(product.whyHeading || product.whyBody || product.bestFor.length > 0) && (
         <section className="pdp-story">
@@ -304,18 +303,8 @@ export default function ProductDetailClient({ product }: { product: Product }) {
         <section className="pdp-others">
           <div className="pdp-container">
             <h2 className="pdp-h2">Try another size.</h2>
-            <div className="pdp-others-grid">
-              {others.map((item) => {
-                const from = fromOption(item);
-                return (
-                  <Link key={item.id} to={`/products/${item.id}`} className="pdp-other-card">
-                    <img loading="lazy" decoding="async" src={item.image} alt={item.imageAlt} className="pdp-other-img" />
-                    <span className="pdp-other-name">{item.shortName}</span>
-                    {item.hook && <span className="pdp-other-hook">{item.hook}</span>}
-                    {from && <span className="pdp-other-price">From ₹{from.price} ({from.size})</span>}
-                  </Link>
-                );
-              })}
+            <div className="pc-grid pdp-others-grid">
+              {others.map((item) => <ProductCard key={item.id} product={item} />)}
             </div>
           </div>
         </section>

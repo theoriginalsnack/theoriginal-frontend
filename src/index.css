@@ -1709,7 +1709,7 @@ button:focus-visible {
 /* 3-Column Seamless Grid (No white boxes, no card borders) */
 .products-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 32px;
   max-width: 1220px;
   margin: 0 auto;
@@ -8482,7 +8482,7 @@ button:focus-visible {
 }
 
 .cart-summary-title {
-  font-family: 'Cinzel', serif;
+  font-family: var(--display);
   font-size: 16px;
   font-weight: 700;
   color: var(--navy-deep);
@@ -8976,7 +8976,7 @@ button:focus-visible {
 }
 
 .checkout-success-title {
-  font-family: 'Cinzel', serif;
+  font-family: var(--display);
   font-size: 28px;
   font-weight: 700;
   color: var(--navy-deep);

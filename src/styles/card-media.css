@@ -1,0 +1,14 @@
+/* Card photo + hover photo (CardMedia). Hover swap is opacity-only; touch devices keep photo 1. */
+.card-media { position: relative; display: grid; width: 100%; height: 100%; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.card-media > img { grid-area: 1 / 1; width: 88%; height: 100%; object-fit: contain; transition: opacity 0.35s ease; }
+.card-media > .card-media-alt { opacity: 0; }
+@media (hover: hover) {
+  :is(.pc, .tb-card):hover .card-media.has-alt > img:first-child { opacity: 0; }
+  :is(.pc, .tb-card):hover .card-media.has-alt > .card-media-alt { opacity: 1; }
+}
+/* Touch screens have no hover: pressing the photo shows the second one */
+@media (hover: none) {
+  .pc-photo:active .card-media.has-alt > img:first-child { opacity: 0; }
+  .pc-photo:active .card-media.has-alt > .card-media-alt { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .card-media > img { transition: none; } }

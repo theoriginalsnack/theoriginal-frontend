@@ -149,7 +149,6 @@ export default function Nav() {
             </button>
           </div>
         </div>
-        <span className="nav-scroll-progress" aria-hidden="true" />
       </header>
 
       {/* Mobile backdrop */}
@@ -213,25 +212,25 @@ export default function Nav() {
                   className="mobile-menu-sublink"
                   onClick={() => setMenuOpen(false)}
                 >
-                  📦 Order History
+                  Order History
                 </Link>
                 <Link
                   to="/wishlist"
                   className="mobile-menu-sublink"
                   onClick={() => setMenuOpen(false)}
                 >
-                  ♡ Wishlist
+                  Wishlist
                 </Link>
                 <Link
                   to="/profile?tab=security"
                   className="mobile-menu-sublink"
                   onClick={() => setMenuOpen(false)}
                 >
-                  🔒 Sign-in &amp; Security
+                  Sign-in &amp; Security
                 </Link>
                 {canAccessAdmin && (
                   <Link to="/admin" className="mobile-menu-sublink" onClick={() => setMenuOpen(false)}>
-                    ⚙ Admin panel
+                    Admin panel
                   </Link>
                 )}
                 <Link
@@ -239,7 +238,7 @@ export default function Nav() {
                   className="mobile-menu-sublink"
                   onClick={() => setMenuOpen(false)}
                 >
-                  📍 Saved Addresses
+                  Saved Addresses
                 </Link>
               </div>
 

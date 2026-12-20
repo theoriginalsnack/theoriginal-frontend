@@ -5,6 +5,7 @@ import PageLoader from '../components/PageLoader';
 import { useCatalog, allOptions } from '../data/catalog';
 import { useWishlist } from '../data/account';
 import { useShop } from '../context/ShopContext';
+import Was from '../components/Was';
 import { inr } from '../lib/format';
 import { usePageMeta } from '../usePageMeta';
 
@@ -45,7 +46,7 @@ export default function WishlistPage() {
                 <div className="wishlist-card-body">
                   <Link to={`/products/${product.id}`} className="wishlist-card-name">{product.name}</Link>
                   <span className="wishlist-card-size">{[grade, option.size].filter(Boolean).join(' · ')}</span>
-                  <span className="wishlist-card-price">{inr(option.price)} {option.mrp > option.price && <s>{inr(option.mrp)}</s>}</span>
+                  <span className="wishlist-card-price">{inr(option.price)} <Was price={option.price} mrp={option.mrp} /></span>
                   <div className="form-actions">
                     <button type="button" className="btn-primary" disabled={!option.inStock} onClick={() => void addToCart(option.variantId, 1)}>
                       {option.inStock ? 'Add to bag' : 'Out of stock'}

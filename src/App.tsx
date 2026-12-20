@@ -1,5 +1,5 @@
 import { useEffect, type ComponentType } from 'react';
-import { createBrowserRouter, isRouteErrorResponse, Navigate, Outlet, RouterProvider, ScrollRestoration, useRouteError } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/query';
 import ScrollRevealProvider from './components/ScrollRevealProvider';
@@ -8,6 +8,7 @@ import { AuthProvider } from './context/AuthContext';
 import GlobalCartDrawer from './components/GlobalCartDrawer';
 import LoginModal from './components/LoginModal';
 import Home from './pages/Home';
+import RouteError from './components/RouteError';
 import NotFound from './pages/NotFound';
 
 // Scroll positions: in-app navigation uses React Router's per-entry keys. Full page loads all share the
@@ -54,27 +55,6 @@ const page = (load: () => Promise<{ default: ComponentType }>) => async () => {
     throw err;
   }
 };
-
-/** Shown instead of React Router's developer screen when something unexpected breaks. */
-function RouteError() {
-  const error = useRouteError();
-  const notFound = isRouteErrorResponse(error) && error.status === 404;
-  return (
-    <main className="not-found-page">
-      <div className="cart-empty-state not-found-state">
-        <span className="not-found-tag">{notFound ? '404 • Page not found' : 'Something went wrong'}</span>
-        <h1 className="cart-empty-title">{notFound ? 'Nothing found here' : 'This page didn’t load'}</h1>
-        <p className="cart-empty-sub">
-          {notFound ? 'The page you are looking for does not exist or has moved.' : 'Please reload. If it keeps happening, check your connection or try again in a minute.'}
-        </p>
-        <div className="hero-actions-row">
-          <button type="button" className="btn-primary" onClick={() => window.location.reload()}>Reload</button>
-          <a href="/" className="btn-ghost">Back to the store</a>
-        </div>
-      </div>
-    </main>
-  );
-}
 
 // Smooth-scroll same-page "#id" links (Back to top, #reviews, ...). Global CSS smooth scrolling
 // would also animate every route change, so it's done here instead.
@@ -142,6 +122,8 @@ const router = createBrowserRouter([
       { path: '/gifting', element: <Navigate to="/bulk-orders" replace /> },
       { path: '/bulk-orders', lazy: page(() => import('./pages/BulkOrders')) },
       { path: '/cashew-school', lazy: page(() => import('./pages/CashewSchool')) },
+      // Printed on the back of the pack; not linked from the site on purpose.
+      { path: '/manufacturers', lazy: page(() => import('./pages/Manufacturers')) },
       { path: '/pack-calculator', lazy: page(() => import('./pages/PackCalculator')) },
       { path: '/to-box', lazy: page(() => import('./pages/ToBox')) },
       { path: '/to-coins', lazy: page(() => import('./pages/ToCoins')) },
@@ -157,6 +139,7 @@ const router = createBrowserRouter([
       { path: '/wishlist', lazy: page(() => import('./pages/Wishlist')) },
       { path: '/two-factor', lazy: page(() => import('./pages/TwoFactor')) },
       { path: '/reset-password', lazy: page(() => import('./pages/ResetPassword')) },
+      ...(import.meta.env.DEV ? [{ path: '/payment/test', lazy: page(() => import('./pages/TestPayment')) }] : []),
       { path: '/payment/status', lazy: page(() => import('./pages/PaymentStatus')) },
       { path: '/admin/*', lazy: page(() => import('./admin/AdminApp')) },
       { path: '*', element: <NotFound /> },

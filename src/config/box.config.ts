@@ -1,10 +1,11 @@
 /**
  * Editable configuration for <TOBox />.
- * Every limit, pack size, price, discount rule, WhatsApp number, and display string lives here.
- * Prices are per pack in INR, excluding GST. Never invent or alter prices outside this config.
+ * Box limit, discount rule, WhatsApp number and display strings live here.
+ * Products, pack sizes, prices and stock come from Admin → Products (see src/data/boxProducts.ts).
  */
 
-export type PackSizeGm = 350 | 500;
+/** Pack weight in grams. */
+export type PackSizeGm = number;
 
 export interface BoxDiscountRule {
   type: 'minGrams' | 'minPacks';
@@ -20,9 +21,6 @@ export interface BoxDiscountConfig {
 
 export interface BoxConfig {
   maxGrams: number;
-  packSizes: readonly PackSizeGm[];
-  defaultPack: PackSizeGm;
-  gstPercent: number;
   discount: BoxDiscountConfig;
   whatsapp: string;
   maxVisiblePouches: number;
@@ -35,13 +33,9 @@ export interface BoxConfig {
     eyebrow: string;
     title: string;
     subline: string;
-    gstNote: string;
     boxFullMessage: string;
     needMoreLabel: string;
     needMoreMessage: string;
-    skinnyPriceLabel: string;
-    skinnyCtaLabel: string;
-    skinnyMessage: string;
     confirmationText: string;
     viewCartLabel: string;
     addToCartLabel: string;
@@ -50,12 +44,22 @@ export interface BoxConfig {
   };
 }
 
+export interface BoxPack {
+  gm: PackSizeGm;
+  price: number;
+  /** Price before a discount (same as price when there is none). */
+  mrp: number;
+  variantId: string;
+  inStock: boolean;
+}
+
 export interface BoxProduct {
   id: string;
   name: string;
-  tag: string;
-  prices: Record<PackSizeGm, number> | null;
-  pouch: Partial<Record<PackSizeGm, string>>;
+  /** Photos and their description, from Admin → Products. */
+  gallery: string[];
+  imageAlt: string;
+  packs: BoxPack[];
 }
 
 export interface BoxCartLine {
@@ -67,9 +71,6 @@ export interface BoxCartLine {
 
 export const BOX: BoxConfig = {
   maxGrams: 2000, // PLACEHOLDER — confirm real box weight limit
-  packSizes: [350, 500], // gm, one toggle applies to the whole shelf
-  defaultPack: 500,
-  gstPercent: 5,
   discount: {
     enabled: false,
     percent: 15,
@@ -87,13 +88,9 @@ export const BOX: BoxConfig = {
     eyebrow: 'TO BOX',
     title: 'Pack your own TO Box.',
     subline: 'Pick your pouches. Watch them drop in.',
-    gstNote: '+ 5% GST added at billing. Delivery extra.',
     boxFullMessage: 'Box full',
     needMoreLabel: 'Need more? Ask on WhatsApp',
     needMoreMessage: 'Hi, I want a bigger TO Box',
-    skinnyPriceLabel: 'Price on request',
-    skinnyCtaLabel: 'Ask on WhatsApp',
-    skinnyMessage: 'Hi, I want to order Skinny cashews',
     confirmationText: 'Your TO Box is in the cart.',
     viewCartLabel: 'View cart',
     addToCartLabel: 'Add to cart',
@@ -101,44 +98,6 @@ export const BOX: BoxConfig = {
     emptyBoxHint: 'Tap a pouch to start packing your box.',
   },
 };
-
-export const PRODUCTS: readonly BoxProduct[] = [
-  {
-    id: 'w180',
-    name: 'W180',
-    tag: 'Jumbo',
-    prices: { 500: 730, 350: 510 },
-    pouch: { 500: '/to-box/pouch-w180-500.webp', 350: '/to-box/pouch-w180-350.webp' },
-  },
-  {
-    id: 'w240',
-    name: 'W240',
-    tag: 'Medium',
-    prices: { 500: 600, 350: 420 },
-    pouch: { 500: '/to-box/pouch-w240-500.webp', 350: '/to-box/pouch-w240-350.webp' },
-  },
-  {
-    id: 'w320',
-    name: 'W320',
-    tag: 'Regular',
-    prices: { 500: 580, 350: 410 },
-    pouch: { 500: '/to-box/pouch-w320-500.webp', 350: '/to-box/pouch-w320-350.webp' },
-  },
-  {
-    id: 'splits',
-    name: '2 Splits',
-    tag: 'Splits',
-    prices: { 500: 590, 350: 410 },
-    pouch: { 500: '/to-box/pouch-splits-500.webp', 350: '/to-box/pouch-splits-350.webp' },
-  },
-  {
-    id: 'skinny',
-    name: 'Skinny',
-    tag: 'With skin',
-    prices: null,
-    pouch: {},
-  },
-];
 
 /** Format grams cleanly: show kg once 1000 gm or more (e.g. 1.35 kg, 2 kg), otherwise gm (e.g. 500 gm). */
 export function formatBoxWeight(grams: number): string {

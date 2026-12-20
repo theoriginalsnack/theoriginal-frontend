@@ -1,28 +1,18 @@
-# `/public/to-box/` — Product Pouch & Carton Assets
+# `/public/to-box/`: box images for `<TOBox />`
 
-Drop real transparent WebP images into this folder to automatically replace the built-in CSS placeholders in `<TOBox />`. No code changes are required if you keep the filenames below.
+## Box (in use)
 
-## Expected Filenames
+Three transparent WebP layers, 900 x 675, on the same canvas so they line up:
 
-### Pouches (transparent WebP)
-- `pouch-w180-500.webp` — W180 500 gm pouch
-- `pouch-w180-350.webp` — W180 350 gm pouch
-- `pouch-w240-500.webp` — W240 500 gm pouch
-- `pouch-w240-350.webp` — W240 350 gm pouch
-- `pouch-w320-500.webp` — W320 500 gm pouch
-- `pouch-w320-350.webp` — W320 350 gm pouch
-- `pouch-splits-500.webp` — 2 Splits 500 gm pouch
-- `pouch-splits-350.webp` — 2 Splits 350 gm pouch
+- `carton-open.webp`: open box, inside and lid (behind the pouches)
+- `carton-front.webp`: front panel (in front of the pouches, so they sit inside the box)
+- `carton-lid.webp`: closed box, fades in on **Buy now** / **Add to cart**
 
-*(Optional)* If you add a visual for Skinny, set `pouch` paths on the `skinny` entry in `src/config/box.config.ts`.
+These are computer renders, not photos of the real TO Box. To use real photos, shoot the box open and closed from one fixed camera, cut out the background, and replace all three files. Keep the names and the 900 x 675 canvas.
 
-### Carton Layers (transparent WebP, 4:3 ratio)
-- `carton-open.webp` — Back wall and open interior of the carton (renders behind the packed pouches)
-- `carton-front.webp` — Front panel of the carton (renders in front of the pouches so they sit inside the box)
-- `carton-lid.webp` — Top lid that slides/fades closed when clicking **Buy now** or **Add to cart**
+## Pouches
 
-## Recommended Specs
-- **Format:** Transparent WebP (`lossy` quality ~82–88 or lossless alpha).
-- **Pouches:** Upright, straight front-facing, consistent camera angle and studio lighting across all grades and sizes, minimal transparent padding around the pouch edges.
-- **Carton:** `4:3` aspect ratio, **max 900 px wide** (e.g. `900 × 675`), all three layers (`open`, `front`, `lid`) exported on the exact same canvas so they register cleanly on top of each other.
-- **File size:** Keep every file **under 150 KB**.
+Every grade shows the shared pouch (`/assets/pouch-cutout-lg.webp`) with that grade's real cashew from `/know-sizes/`.
+The cashew is picked by the product's grade key in Admin.
+
+Keep every file under 150 KB.

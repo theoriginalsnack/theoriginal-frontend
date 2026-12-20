@@ -1,0 +1,68 @@
+/* Sign in / create account window: the pack photo and one quiet form. */
+.lm-overlay { position: fixed; inset: 0; z-index: 2000; display: flex; padding: 16px; overflow-y: auto; background: rgba(7, 19, 29, 0.66); animation: lm-fade 0.22s ease; }
+.lm { display: grid; grid-template-columns: 0.82fr 1fr; width: 100%; max-width: 880px; min-height: min(600px, calc(100svh - 32px)); margin: auto; border-radius: 24px; overflow: hidden; background: #fff; color: var(--navy-deep); box-shadow: 0 30px 70px rgba(7, 19, 29, 0.36); animation: lm-in 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes lm-fade { from { opacity: 0; } }
+@keyframes lm-in { from { opacity: 0; transform: translateY(18px); } }
+
+.lm-photo { position: relative; overflow: hidden; background: #0c0c0c; }
+.lm-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 60%; transform: scale(1.28); transform-origin: 56% 62%; }
+
+/* Why sign in: sits on the dark lower part of the photo. */
+.lm-photo:not(.is-plain) img { top: -21%; }
+.lm-photo:not(.is-plain)::after { content: ''; position: absolute; inset: 30% 0 0; background: linear-gradient(to bottom, rgba(12, 12, 12, 0), rgba(12, 12, 12, 0.94) 42%); }
+.lm-perks { position: absolute; z-index: 1; inset: auto 30px 28px; display: grid; margin: 0; padding: 0; list-style: none; color: #fff; }
+.lm-perks li { padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.lm-perks li:first-child { border-top: 0; }
+.lm-perks strong { display: block; font: 600 16px/1.3 var(--sans); }
+.lm-perks li:first-child strong { font-family: var(--display); font-size: 25px; font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; color: #ecc878; }
+.lm-perks span { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.4; color: rgba(255, 255, 255, 0.76); }
+
+.lm-side { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 60px 48px 32px; }
+.lm-side h2 { margin: 0 0 6px; font-family: var(--display); font-size: 32px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.lm-sub { margin: 0 0 26px; font-size: 15px; line-height: 1.5; color: rgba(20, 33, 44, 0.7); }
+.lm-close { position: absolute; top: 18px; right: 18px; min-height: 38px; padding: 0 16px; border: 1px solid rgba(20, 33, 44, 0.2); border-radius: 999px; background: transparent; color: inherit; font: 600 13px/1 var(--sans); cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+.lm-close:hover { background: var(--navy-deep); color: #fff; }
+
+.lm-form { display: flex; flex-direction: column; gap: 18px; }
+.lm-field { position: relative; display: flex; flex-direction: column; }
+.lm-field label { margin-bottom: 7px; font-size: 14px; font-weight: 600; }
+.lm-field input { width: 100%; height: 50px; padding: 0 16px; border: 1px solid rgba(20, 33, 44, 0.22); border-radius: 12px; background: #fff; color: inherit; font: 500 16px/1 var(--sans); outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.lm-field input:hover { border-color: rgba(20, 33, 44, 0.45); }
+.lm-field input:focus { border-color: var(--navy-deep); box-shadow: 0 0 0 1px var(--navy-deep); }
+.lm-field small { margin-top: 6px; font-size: 13px; color: rgba(20, 33, 44, 0.66); }
+.lm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -6px; }
+.lm-remember { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.lm-remember input { width: 18px; height: 18px; margin: 0; accent-color: var(--navy-deep); cursor: pointer; }
+.lm-forgot { min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--cream); color: inherit; font: 600 12.5px/1 var(--sans); cursor: pointer; }
+.lm-forgot:hover { background: var(--navy-deep); color: #fff; }
+.lm-error { margin: -4px 0 0; font-size: 14px; color: var(--danger); }
+.lm-submit { width: 100%; min-height: 52px; margin-top: 2px; }
+.lm-form .google-btn { min-height: 50px; margin-top: -8px; border: 1px solid rgba(20, 33, 44, 0.22); }
+
+.lm-switch { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 22px; font-size: 14.5px; color: rgba(20, 33, 44, 0.74); }
+.lm-switch .cp-btn { min-height: 40px; padding: 0 18px; font-size: 14px; }
+.lm-terms { margin: 20px 0 0; text-align: center; font-size: 12.5px; line-height: 1.5; color: rgba(20, 33, 44, 0.64); }
+.lm-terms a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.lm-notice p { margin: 8px 0 24px; font-size: 15.5px; line-height: 1.55; color: rgba(20, 33, 44, 0.76); }
+.lm :is(button, a):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+@media (max-width: 719px) {
+  .lm { display: block; max-width: 440px; min-height: 0; border-radius: 20px; }
+  .lm-photo { display: flex; align-items: center; min-height: 150px; }
+  .lm-photo img { object-position: 50% 62%; transform: none; }
+  .lm-photo:not(.is-plain) img { top: 0; left: auto; right: 0; width: 56%; }
+  .lm-photo:not(.is-plain)::after { inset: 0; background: linear-gradient(to right, #0c0c0c 46%, rgba(12, 12, 12, 0.1)); }
+  .lm-perks { position: relative; inset: auto; padding: 16px 22px; }
+  .lm-perks li { padding: 4px 0; border: 0; }
+  .lm-perks strong { font-size: 14.5px; }
+  .lm-perks li:first-child strong { font-size: 21px; }
+  .lm-perks span { display: none; }
+  .lm-perks li:first-child span { display: block; max-width: 190px; margin: 2px 0 4px; font-size: 12.5px; }
+  .lm-side { position: static; padding: 24px 22px 22px; }
+  .lm { position: relative; }
+  .lm-close { top: 12px; right: 12px; border: 0; background: #fff; color: var(--navy-deep); }
+  .lm-side h2 { font-size: 27px; }
+  .lm-sub { margin-bottom: 20px; }
+  .lm-form { gap: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .lm-overlay, .lm { animation: none; } }

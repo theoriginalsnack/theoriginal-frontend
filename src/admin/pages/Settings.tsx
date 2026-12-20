@@ -5,12 +5,13 @@ import { formatDateTime } from '../../lib/format';
 import { ActionButton, Badge, Field, PageHeader } from '../kit';
 import { mediaUrl } from '../../lib/env';
 import { STORE_SETTINGS_KEY } from '../../data/storeSettings';
+import type { Nutrition, NutritionFact } from '../../lib/packPlan';
 import '../../styles/settings.css';
 import { useAdminAction } from '../data';
 
 interface ShippingSettings {
   shippingFeeMode: 'FREE' | 'COURIER_RATE'; provider: string | null; pickupLocation: string; autoShip: boolean;
-  gstRate: number; pricesIncludeGst: boolean; freeShippingAbove: number; images: Record<string, string | null>;
+  gstRate: number; pricesIncludeGst: boolean; freeShippingAbove: number; nutrition?: Nutrition; images: Record<string, string | null>;
 }
 interface ShippingHealth { configured: boolean; pickup?: { name: string; pincode: string; city: string }; needsAttention?: number; waiting?: number }
 interface SystemConfig { status: 'ACTIVE' | 'LOCKED' | string; reason: string | null; updatedAt: string; orderWhatsappEnabled: boolean; orderEmailEnabled: boolean }
@@ -93,6 +94,7 @@ export default function Settings() {
       </section>
 
       {shipping.data && <PricingSettings key={JSON.stringify([shipping.data.gstRate, shipping.data.pricesIncludeGst, shipping.data.freeShippingAbove])} s={shipping.data} />}
+      {shipping.data?.nutrition && <NutritionSettings key={JSON.stringify(shipping.data.nutrition)} s={shipping.data.nutrition} />}
       {shipping.data && <SiteImages images={shipping.data.images} />}
 
       <section className="adm-card">
@@ -132,7 +134,7 @@ function PricingSettings({ s }: { s: ShippingSettings }) {
           <Field label="GST rate (%)" hint="Applied to the goods value after TO Box and coupon discounts.">
             <input type="number" min={0} max={28} step="0.01" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
           </Field>
-          <Field label="Free delivery on orders from (₹)" hint="0 = no free-delivery threshold. Below it, the shipping setting above applies.">
+          <Field label="Free delivery on orders from (₹)" hint="Counts the items only, so a coupon, TO Box or TO Coins never takes free delivery away. 0 = no free delivery. Below it, the shipping setting above applies.">
             <input type="number" min={0} step="1" inputMode="numeric" value={freeAbove} onChange={(e) => setFreeAbove(e.target.value)} />
           </Field>
         </div>
@@ -154,6 +156,58 @@ function PricingSettings({ s }: { s: ShippingSettings }) {
           />
         </div>
         <p className="adm-muted adm-footnote">Orders already placed keep the GST rule they were placed under.</p>
+      </div>
+    </section>
+  );
+}
+
+/** Pack label facts behind the Pack Calculator. */
+function NutritionSettings({ s }: { s: Nutrition }) {
+  const qc = useQueryClient();
+  const [daily, setDaily] = useState(String(s.dailyGm));
+  const [rows, setRows] = useState(s.facts.map((f) => ({ name: f.name, per100: String(f.per100), unit: f.unit })));
+  const save = useAdminAction((nutrition: Nutrition) => ['/shipping/settings', { method: 'PUT', body: { nutrition } }]);
+  const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const names = rows.map((r) => r.name.trim().toLowerCase());
+  const problem =
+    !(Number.isInteger(Number(daily)) && Number(daily) >= 5 && Number(daily) <= 200) ? 'The daily handful must be a whole number from 5 to 200 gm.'
+    : rows.some((r) => !r.name.trim() || r.per100.trim() === '' || !(Number(r.per100) >= 0)) ? 'Every row needs a name and an amount.'
+    : new Set(names).size !== names.length ? 'Two rows have the same name.'
+    : !names.includes('protein') ? 'Keep a row called “Protein”: the calculator shows it in large.'
+    : null;
+  return (
+    <section className="adm-card">
+      <h2>Nutrition facts (Pack Calculator)</h2>
+      <p className="adm-muted">Copy these from your pack label, for 100 gm. The calculator works out the amounts for each person and for the packs they need.</p>
+      <div className="adm-form">
+        <Field label="One person eats in a day (gm)" hint="The serving on your label is 25 gm. This also decides how many packs the calculator suggests.">
+          <input type="number" min={5} max={200} step={1} inputMode="numeric" value={daily} onChange={(e) => setDaily(e.target.value)} />
+        </Field>
+        <ul className="adm-facts">
+          {rows.map((r, i) => (
+            <li key={i}>
+              <input aria-label="Name" value={r.name} maxLength={40} onChange={(e) => set(i, { name: e.target.value })} />
+              <input aria-label={`${r.name || 'Amount'} in 100 gm`} type="number" min={0} step="0.01" inputMode="decimal" value={r.per100} onChange={(e) => set(i, { per100: e.target.value })} />
+              <select aria-label={`${r.name || 'Row'} unit`} value={r.unit} onChange={(e) => set(i, { unit: e.target.value as NutritionFact['unit'] })}>
+                <option value="kcal">kcal</option><option value="gm">gm</option><option value="mg">mg</option>
+              </select>
+              <button type="button" className="adm-btn" disabled={rows.length === 1} aria-label={`Remove ${r.name || 'row'}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>
+            </li>
+          ))}
+        </ul>
+        {problem && <p className="adm-error" role="alert">{problem}</p>}
+        <div className="adm-actions adm-actions-left">
+          <button type="button" className="adm-btn" disabled={rows.length >= 20} onClick={() => setRows([...rows, { name: '', per100: '', unit: 'gm' }])}>Add a row</button>
+          <ActionButton
+            label="Save nutrition facts"
+            tone="primary"
+            disabled={Boolean(problem)}
+            run={async () => {
+              await save.mutateAsync({ dailyGm: Number(daily), facts: rows.map((r) => ({ name: r.name.trim(), per100: Number(r.per100), unit: r.unit })) });
+              await qc.invalidateQueries({ queryKey: STORE_SETTINGS_KEY });
+            }}
+          />
+        </div>
       </div>
     </section>
   );

@@ -1,0 +1,23 @@
+/* Profile progress ring (account header, on navy) */
+.pm { display: flex; align-items: center; gap: 16px; padding: 14px 20px 14px 14px; border: 1px solid rgba(201, 164, 85, .35); border-radius: 18px; background: rgba(250, 247, 241, .05); color: #faf7f1; animation: pm-in .4s ease both; }
+.pm-ring { position: relative; flex-shrink: 0; width: 76px; height: 76px; }
+.pm-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.pm-ring circle { fill: none; stroke-width: 7; }
+.pm-track { stroke: rgba(250, 247, 241, .14); }
+.pm-fill { stroke: var(--gold); stroke-linecap: round; transition: stroke-dashoffset .9s cubic-bezier(.22, 1, .36, 1); }
+.pm-ring strong { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.pm.is-done { background: rgba(201, 164, 85, .16); }
+.pm.is-done .pm-ring strong { color: var(--gold); font-size: 20px; }
+.pm-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 15px; }
+.pm-text span { font-size: 13.5px; opacity: .8; }
+.pm-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.pm-steps button { min-height: 36px; padding: 7px 15px; border: 0; border-radius: 999px; background: var(--gold); color: var(--navy-deep); font: 600 13px var(--sans); cursor: pointer; }
+.pm-steps button:hover { background: #dcb967; }
+.pm-steps button:focus-visible { outline: 2px solid #faf7f1; outline-offset: 2px; }
+@keyframes pm-in { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 768px) { .pm { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .pm { animation: none; } .pm-fill { transition: none; } }
+
+/* My profile: email state and its button */
+.profile-email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+.profile-ok { font-size: 0.92rem; font-weight: 600; color: var(--success); }

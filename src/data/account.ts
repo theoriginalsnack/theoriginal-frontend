@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import type { OrderCoins } from './coins';
 import { useAuth } from '../context/AuthContext';
 
 /** Customer account data: addresses, orders, returns, cancellations, wishlist. */
@@ -43,7 +44,10 @@ export function useAddresses() {
     },
     enabled: isLoggedIn,
   });
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['addresses'] });
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ['coins'] }); // an address can complete the profile
+    return qc.invalidateQueries({ queryKey: ['addresses'] });
+  };
   const create = useMutation({ mutationFn: (body: AddressInput) => api<Address>('/addresses', { method: 'POST', body }), onSuccess: invalidate });
   const update = useMutation({
     mutationFn: ({ id, ...body }: Partial<AddressInput> & { id: string }) => api<Address>(`/addresses/${id}`, { method: 'PUT', body }),
@@ -102,6 +106,7 @@ export interface Order {
   createdAt: string;
   trackingUrl: string | null;
   coupon: { code: string } | null;
+  coins?: OrderCoins | null;
   shipments: Shipment[];
 }
 

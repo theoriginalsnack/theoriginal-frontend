@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, type MouseEvent, type WheelEvent } from 'r
 import { Link, useNavigate } from 'react-router';
 import { useShop, type CartLine } from '../context/ShopContext';
 import Nav from './Nav';
+import Was from './Was';
 import Footer from './Footer';
 import PageLoader from './PageLoader';
 import { useCatalog, allOptions, type Product, type ProductOption } from '../data/catalog';
@@ -172,6 +173,7 @@ export default function CartPageClient() {
                           <h3 className="luxury-card-name">{item.name}</h3>
                           <span className="luxury-card-price">
                             ₹ {(item.price * item.quantity).toLocaleString('en-IN')}
+                            <Was price={item.price * item.quantity} mrp={item.mrp * item.quantity} />
                           </span>
                         </div>
 
@@ -317,7 +319,7 @@ export default function CartPageClient() {
                               <Link to={`/products/${prod.id}`} className="luxury-prod-name-link">
                                 <h3 className="luxury-prod-name">{prod.name}</h3>
                               </Link>
-                              <span className="luxury-prod-price">₹ {currentOpt.price}</span>
+                              <span className="luxury-prod-price">₹ {currentOpt.price}<Was price={currentOpt.price} mrp={currentOpt.mrp} /></span>
                             </div>
                             <span className="luxury-prod-sub">
                               {(prod.grade || prod.categoryLabel || 'PALASA CASHEW').toUpperCase()}
@@ -380,12 +382,12 @@ export default function CartPageClient() {
                 <div className="cart-summary-rows">
                   <div className="cart-summary-row">
                     <span>Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})</span>
-                    <span>₹{cartTotal.toLocaleString('en-IN')}</span>
+                    <span>{inr(cartTotal + savings)}</span>
                   </div>
                   {savings > 0 && (
                     <div className="cart-summary-row savings">
-                      <span>You save</span>
-                      <span>−₹{savings.toLocaleString('en-IN')}</span>
+                      <span>Discount</span>
+                      <span>−{inr(savings)}</span>
                     </div>
                   )}
                   {discount > 0 && (
@@ -416,18 +418,9 @@ export default function CartPageClient() {
 
                 <div className="cart-trust-row">
                   <span className="cart-trust-item">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                    </svg>
                     Secure checkout
                   </span>
                   <span className="cart-trust-item">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="1" y="3" width="15" height="13" rx="2"></rect>
-                      <path d="M16 8h4l3 5v4h-7V8z"></path>
-                      <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                      <circle cx="18.5" cy="18.5" r="2.5"></circle>
-                    </svg>
                     Palasa dispatch
                   </span>
                 </div>
@@ -473,11 +466,10 @@ export default function CartPageClient() {
                   >
                     <div className="luxury-size-row-left">
                       <span className="luxury-size-label">{opt.size}</span>
-                      {opt.save && <span className="luxury-size-save">{opt.save}</span>}
                     </div>
                     <div className="luxury-size-row-right">
                       <span className="luxury-size-price">₹{opt.price}</span>
-                      {opt.mrp && <span className="luxury-size-mrp">₹{opt.mrp}</span>}
+                      <Was price={opt.price} mrp={opt.mrp} />
                     </div>
                   </button>
                 ))}
@@ -489,7 +481,6 @@ export default function CartPageClient() {
         {/* Floating Quick Toast */}
         {toastMsg && (
           <div className="cart-quick-toast" role="status" aria-live="polite">
-            <span className="toast-icon">✓</span>
             <span>{toastMsg}</span>
           </div>
         )}

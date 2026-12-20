@@ -1,20 +1,9 @@
 /**
  * Pack Calculator maths (website content doc, section 6). Nothing here knows about specific products:
- * pack sizes and the suggested products come from the live catalog.
+ * pack sizes come from the live catalog.
  * Fewest packs that cover the total; biggest pack first, topped up with the next size; on a tie, less extra wins.
- * Protein / energy from the pack label: 21 gm protein and 587 kcal per 100 gm.
+ * Nutrition comes from the pack label facts in Admin → Settings; a product's own protein value (Admin → Products) wins over the label's.
  */
-import type { Purpose } from '../data/catalog';
-
-export type { Purpose };
-
-export const PURPOSE_LABEL: Record<Purpose, string> = {
-  snacking: 'Snacking',
-  cooking: 'Cooking',
-  gifting: 'Gifting',
-  mix: 'A bit of everything',
-};
-
 /** "500 gm" → 500, "1 kg" → 1000; null when the label has no weight. */
 export function gramsOf(label: string): number | null {
   const m = /(\d+(?:\.\d+)?)\s*(kg|gms?|g)\b/i.exec(label);
@@ -33,12 +22,49 @@ export function planPacks(totalGm: number, sizes: number[] = [500, 350]): { big:
   return { big, small, gm: big * bigGm + small * smallGm, bigGm, smallGm };
 }
 
+export interface NutritionFact { name: string; /** Amount in 100 gm. */ per100: number; unit: 'kcal' | 'gm' | 'mg' }
+export interface Nutrition { /** Cashew one person eats in a day. */ dailyGm: number; facts: NutritionFact[] }
+
+/** The printed pack label: used until Admin → Settings answers. */
+export const LABEL_NUTRITION: Nutrition = {
+  dailyGm: 25,
+  facts: [
+    { name: 'Energy', per100: 587, unit: 'kcal' },
+    { name: 'Protein', per100: 21, unit: 'gm' },
+    { name: 'Carbohydrates', per100: 22.3, unit: 'gm' },
+    { name: 'Total sugars', per100: 0, unit: 'gm' },
+    { name: 'Total fat', per100: 46, unit: 'gm' },
+    { name: 'Dietary fibre', per100: 3.8, unit: 'gm' },
+    { name: 'Cholesterol', per100: 0, unit: 'gm' },
+    { name: 'Iron', per100: 5.8, unit: 'mg' },
+    { name: 'Sodium', per100: 9, unit: 'mg' },
+    { name: 'Calcium', per100: 45, unit: 'mg' },
+  ],
+};
+
+const isProtein = (f: NutritionFact) => f.name.trim().toLowerCase() === 'protein';
+
+/** The label facts with this product's own protein ("21", "21 gm", "21.5g"), when it has a sensible one. */
+export function factsFor(facts: NutritionFact[], productProtein: string): NutritionFact[] {
+  const n = parseFloat(productProtein);
+  return n > 0 && n <= 100 ? facts.map((f) => (isProtein(f) ? { ...f, per100: n } : f)) : facts;
+}
+
+export const proteinOf = (facts: NutritionFact[]) => facts.find(isProtein);
+
+/** A fact for `grams` of cashew: "6.3 gm", "1.7 mg", "21,132 kcal"; big amounts move up a unit ("1.3 gm", "1.7 kg"). */
+export function amountIn(f: NutritionFact, grams: number): string {
+  let n = (f.per100 * grams) / 100;
+  let unit: string = f.unit;
+  if (unit === 'mg' && n >= 1000) { n /= 1000; unit = 'gm'; }
+  if (unit === 'gm' && n >= 1000) { n /= 1000; unit = 'kg'; }
+  const digits = unit === 'kcal' || (n >= 100 && unit !== 'kg') ? 0 : unit === 'kg' ? 2 : 1;
+  return `${Number(n.toFixed(digits)).toLocaleString('en-IN')} ${unit}`;
+}
+
 export function plan(people: number, dailyGm: number, days: number, sizes?: number[]) {
   const totalGm = people * dailyGm * days;
-  const packs = planPacks(totalGm, sizes);
-  const perPerson = { protein: Math.round(dailyGm * 0.21 * 10) / 10, kcal: Math.round(dailyGm * 5.87) };
-  const home = { protein: Math.round(people * dailyGm * 0.21 * 10) / 10, kcal: Math.round(people * dailyGm * 5.87) };
-  return { totalGm, packs, perPerson, home };
+  return { totalGm, packs: planPacks(totalGm, sizes) };
 }
 
 /** Pack list (big first) split across the suggested products: half each, the extra pack to the first. */
@@ -53,24 +79,4 @@ export function splitPacks(packs: { big: number; small: number; bigGm: number; s
     out.set(key, row);
   });
   return [...out.values()];
-}
-
-/**
- * Products to suggest for a purpose, from what the owner tagged in Admin → Products ("Pack Calculator: suggest for").
- * 'mix': up to two tagged mix, else the first snacking + first cooking product. Others: the first tagged product.
- * Nothing tagged: the cheapest in-stock product(s).
- */
-export function suggest<T extends { id: string; calculatorFor: Purpose[]; minPrice: number; inStock: boolean }>(items: T[], purpose: Purpose): T[] {
-  const tagged = (p: Purpose) => items.filter((i) => i.calculatorFor.includes(p));
-  const want = purpose === 'mix' ? 2 : 1;
-  let picked: T[];
-  if (purpose === 'mix') {
-    picked = tagged('mix').slice(0, 2);
-    if (!picked.length) picked = [tagged('snacking')[0], tagged('cooking')[0]].filter((x): x is T => Boolean(x));
-  } else {
-    picked = tagged(purpose).slice(0, 1);
-  }
-  picked = picked.filter((p, i) => picked.findIndex((q) => q.id === p.id) === i);
-  if (picked.length) return picked;
-  return [...items].sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.minPrice - b.minPrice).slice(0, want);
 }
