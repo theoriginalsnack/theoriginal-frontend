@@ -200,20 +200,27 @@ export function useCatalog() {
     queryKey: CATALOG_QUERY_KEY,
     queryFn: async () => (await api<ApiProduct[]>('/publicproduct/catalog')).map(toProduct),
     staleTime: 5 * 60_000,
+    // After the retries fail, a component mounting must not start the whole cycle again (an endless
+    // spinner while the API is down); the page offers "Try again" instead.
+    retryOnMount: false,
   });
-  const products = useMemo(() => query.data ?? [], [query.data]);
+  const { data, isPending, error, isError, refetch } = query;
+  const products = useMemo(() => data ?? [], [data]);
   return useMemo(
     () => ({
       products,
-      isLoading: query.isPending,
-      error: query.error,
+      isLoading: isPending,
+      error,
+      /** The catalog couldn't be loaded at all (nothing cached to show). */
+      unavailable: isError && !data,
+      retry: () => void refetch(),
       getById: (slug: string | undefined) => (slug ? products.find((p) => p.id === slug.toLowerCase()) ?? null : null),
       /** Lookup by any of a product's variant ids (cart lines are keyed by variant). */
       getByVariantId: (variantId: string) =>
         products.find((p) => [...p.options, ...Object.values(p.gradeOptions ?? {}).flat()].some((o) => o.variantId === variantId)) ?? null,
       recommendedFor: (slug: string, limit = 3) => products.filter((p) => p.id !== slug).slice(0, limit),
     }),
-    [products, query.isPending, query.error],
+    [products, isPending, error, isError, data, refetch],
   );
 }
 

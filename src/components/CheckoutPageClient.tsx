@@ -18,6 +18,8 @@ import { useCoinQuote, useCoinRules } from '../data/coins';
 import { billAfterCoins, coinsForBag } from '../lib/coins';
 import { EMPTY_GUEST, guestErrors, type GuestDetails, type GuestErrors } from '../lib/guestDetails';
 import PageLoader from './PageLoader';
+import ShopUnavailable from './ShopUnavailable';
+import { useCatalog } from '../data/catalog';
 import Nav from './Nav';
 import Footer from './Footer';
 import { LAST_ORDER_DEST_KEY } from '../config/order.config';
@@ -55,6 +57,7 @@ interface ShippingQuote {
 export default function CheckoutPageClient() {
   const { cart, cartTotal, discount, payable, gst, gstIncluded, gstRate, freeDelivery, appliedCoupon, cartId, refreshCart, guardOrder, isCartLoading } = useShop();
   const { isLoggedIn, isLoading, openLoginModal } = useAuth();
+  const catalog = useCatalog();
   const { addresses, isLoading: addressesLoading, create: createAddress } = useAddresses();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -120,6 +123,7 @@ export default function CheckoutPageClient() {
   const grandTotal = Math.round((billed.payable + shippingFee) * 100) / 100;
 
   if (isLoading || isCartLoading) return <PageLoader label="Preparing checkout…" />;
+  if (catalog.unavailable) return <ShopUnavailable onRetry={catalog.retry} />;
 
   if (cart.length === 0) {
     return (

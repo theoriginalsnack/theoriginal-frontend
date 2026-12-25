@@ -4,14 +4,15 @@ import Footer from '../components/Footer';
 import ProductDetailClient from '../components/ProductDetailClient';
 import { useCatalog } from '../data/catalog';
 import PageLoader from '../components/PageLoader';
+import ShopUnavailable from '../components/ShopUnavailable';
 import NotFound from './NotFound';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const { getById, isLoading } = useCatalog();
+  const { getById, isLoading, unavailable, retry } = useCatalog();
   const product = getById(id);
 
-  if (!product) return isLoading ? <PageLoader /> : <NotFound />;
+  if (!product) return isLoading ? <PageLoader /> : unavailable ? <ShopUnavailable onRetry={retry} /> : <NotFound />;
 
   return (
     <>

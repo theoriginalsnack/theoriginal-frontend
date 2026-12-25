@@ -7,11 +7,12 @@ import Nav from './Nav';
 import Was from './Was';
 import Footer from './Footer';
 import PageLoader from './PageLoader';
+import ShopUnavailable from './ShopUnavailable';
 import { useCatalog, allOptions, type Product, type ProductOption } from '../data/catalog';
 
 export default function CartPageClient() {
   const { cart, removeFromCart, updateCartQty, addToCart, guardOrder, cartTotal, cartCount, discount, payable, freeDelivery, openCartDrawer, isCartLoading } = useShop();
-  const { products, getById: getProductById } = useCatalog();
+  const { products, getById: getProductById, unavailable, retry } = useCatalog();
   const navigate = useNavigate();
   const [toastMsg, setToastMsg] = useState('');
   const [editingItem, setEditingItem] = useState<CartLine | null>(null); // for size change modal
@@ -102,13 +103,15 @@ export default function CartPageClient() {
   // If cart is empty, redirect to products and open the clean side cart drawer
   // (User requirement: remove separate empty page, keep only the side drawer when empty)
   useEffect(() => {
-    if (!isCartLoading && cart.length === 0) {
+    if (!isCartLoading && !unavailable && cart.length === 0) {
       openCartDrawer();
       navigate('/products', { replace: true });
     }
-  }, [isCartLoading, cart.length, openCartDrawer, navigate]);
+  }, [isCartLoading, unavailable, cart.length, openCartDrawer, navigate]);
 
   if (isCartLoading) return <PageLoader label="Loading your bag…" />;
+  // Without the catalog a guest's bag looks empty: say so instead of sending them away.
+  if (unavailable) return <ShopUnavailable onRetry={retry} />;
   if (cart.length === 0) return null;
 
   return (
@@ -172,7 +175,7 @@ export default function CartPageClient() {
                         <div className="luxury-card-title-row">
                           <h3 className="luxury-card-name">{item.name}</h3>
                           <span className="luxury-card-price">
-                            ₹ {(item.price * item.quantity).toLocaleString('en-IN')}
+                            {inr(item.price * item.quantity)}
                             <Was price={item.price * item.quantity} mrp={item.mrp * item.quantity} />
                           </span>
                         </div>
@@ -393,7 +396,7 @@ export default function CartPageClient() {
                   {discount > 0 && (
                     <div className="cart-summary-row savings">
                       <span>Coupon discount</span>
-                      <span>−₹{discount.toLocaleString('en-IN')}</span>
+                      <span>−{inr(discount)}</span>
                     </div>
                   )}
                   <BoxTaxRows rowClass="cart-summary-row" />
