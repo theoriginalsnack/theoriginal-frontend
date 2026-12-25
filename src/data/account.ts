@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { itemsOf, type ListReply } from '../lib/listReply';
 import type { OrderCoins } from './coins';
 import { useAuth } from '../context/AuthContext';
 
@@ -132,6 +133,9 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
 /** A shipment or item that is PENDING has been received and is waiting to be packed (not unpaid). */
 export const SHIPMENT_STATUS_LABEL: Record<string, string> = { ...ORDER_STATUS_LABEL, PENDING: 'Order received' };
 
+/** A return or cancellation request that is PENDING is waiting for the store to review it (not unpaid). */
+export const REQUEST_STATUS_LABEL: Record<string, string> = { ...ORDER_STATUS_LABEL, PENDING: 'Under review' };
+
 export function useMyOrders() {
   const { isLoggedIn, user } = useAuth();
   return useQuery({
@@ -199,13 +203,11 @@ export interface CancellationRequest {
   orderItem?: { productVariant?: { name: string | null; product?: { name: string; slug: string } } };
 }
 
-const itemsOf = <T,>(res: T[] | Page<T>) => (Array.isArray(res) ? res : res.items);
-
 export function useMyReturns() {
   const { isLoggedIn, user } = useAuth();
   return useQuery({
     queryKey: ['returns', user?.id],
-    queryFn: async () => itemsOf(await api<ReturnRequest[] | Page<ReturnRequest>>('/returns/my', { query: { limit: 50 } })),
+    queryFn: async () => itemsOf(await api<ListReply<ReturnRequest, 'returns'>>('/returns/my', { query: { limit: 50 } }), 'returns'),
     enabled: isLoggedIn,
   });
 }
@@ -214,7 +216,7 @@ export function useMyCancellations() {
   const { isLoggedIn, user } = useAuth();
   return useQuery({
     queryKey: ['cancellations', user?.id],
-    queryFn: async () => itemsOf(await api<CancellationRequest[] | Page<CancellationRequest>>('/cancellations/my', { query: { limit: 50 } })),
+    queryFn: async () => itemsOf(await api<ListReply<CancellationRequest, 'cancellations'>>('/cancellations/my', { query: { limit: 50 } }), 'cancellations'),
     enabled: isLoggedIn,
   });
 }
