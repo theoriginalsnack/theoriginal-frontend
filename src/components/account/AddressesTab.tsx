@@ -35,6 +35,8 @@ export default function AddressesTab() {
 
       {editing && (
         <AddressForm
+          // A fresh form per address: switching from one "Edit" to another must not keep the first one's fields.
+          key={editing === 'new' ? 'new' : editing.id}
           initial={editing === 'new' ? undefined : editing}
           onCancel={() => setEditing(null)}
           onSubmit={async (input) => {
