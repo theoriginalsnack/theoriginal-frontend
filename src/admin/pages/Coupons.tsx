@@ -25,7 +25,7 @@ const FIELDS: FormFieldSpec[] = [
   { name: 'maxDiscountValue', label: 'Maximum discount (₹)', type: 'number', hint: 'Caps percentage coupons' },
   { name: 'minCartValue', label: 'Minimum order value (₹)', type: 'number' },
   { name: 'validFrom', label: 'Valid from', type: 'date', required: true },
-  { name: 'validUntil', label: 'Valid until', type: 'date', required: true },
+  { name: 'validUntil', label: 'Valid until', type: 'date', required: true, endOfDay: true },
   { name: 'usageLimit', label: 'Total uses allowed', type: 'number' },
   { name: 'perUserLimit', label: 'Uses per customer', type: 'number' },
   { name: 'firstOrderOnly', label: "Only for a customer's first order", type: 'checkbox' },
