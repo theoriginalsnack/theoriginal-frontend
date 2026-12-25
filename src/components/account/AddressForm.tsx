@@ -3,12 +3,13 @@ import { usePincodePlace } from '../../lib/pincode';
 import type { Address, AddressInput } from '../../data/account';
 import { errorMessage } from '../../lib/api';
 import { INDIAN_STATES } from '../../data/states';
+import { mobileInput } from '../../lib/phone';
 
 type Fields = { name: string; phone: string; line1: string; line2: string; city: string; state: string; zipCode: string };
 
 const fromAddress = (a?: Partial<Address>): Fields => ({
   name: a?.name ?? '',
-  phone: (a?.phoneNumber ?? '').replace(/^\+91/, ''),
+  phone: mobileInput(a?.phoneNumber ?? ''),
   line1: a?.line1 ?? '',
   line2: a?.line2 ?? '',
   city: a?.city ?? '',
@@ -77,7 +78,7 @@ export default function AddressForm({
           <span>Mobile number</span>
           <div className="form-prefix-input">
             <span aria-hidden="true">+91</span>
-            <input value={f.phone} onChange={(e) => setF((p) => ({ ...p, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))} inputMode="numeric" autoComplete="tel-national" aria-label="10-digit mobile number" />
+            <input value={f.phone} onChange={(e) => setF((p) => ({ ...p, phone: mobileInput(e.target.value) }))} inputMode="numeric" autoComplete="tel-national" aria-label="10-digit mobile number" />
           </div>
         </label>
         <label className="form-field form-field-wide">

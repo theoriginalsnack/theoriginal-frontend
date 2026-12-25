@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { authClient, siteUrl } from '../../lib/auth-client';
 import { useAuth } from '../../context/AuthContext';
+import { mobileInput } from '../../lib/phone';
 
 /** Name, mobile number and email. Email changes are confirmed from the current inbox first. */
 export default function ProfileTab() {
@@ -13,7 +14,7 @@ export default function ProfileTab() {
   const editing = params.get('edit') === '1';
   const setEditing = (on: boolean) => setParams(on ? { tab: 'profile', edit: '1' } : { tab: 'profile' }, { replace: true });
   const [name, setName] = useState(user?.name ?? '');
-  const [phone, setPhone] = useState((user?.phoneNumber ?? '').replace(/^\+91/, ''));
+  const [phone, setPhone] = useState(mobileInput(user?.phoneNumber ?? ''));
   const [newEmail, setNewEmail] = useState('');
   const [changingEmail, setChangingEmail] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -62,7 +63,7 @@ export default function ProfileTab() {
           <label className="form-field"><span>Name</span><input required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} /></label>
           <label className="form-field">
             <span>Mobile number</span>
-            <div className="form-prefix-input"><span aria-hidden="true">+91</span><input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" autoComplete="tel-national" aria-label="Mobile number" required /></div>
+            <div className="form-prefix-input"><span aria-hidden="true">+91</span><input value={phone} onChange={(e) => setPhone(mobileInput(e.target.value))} inputMode="numeric" autoComplete="tel-national" aria-label="Mobile number" required /></div>
           </label>
           <div className="form-actions">
             <button type="button" className="btn-secondary" onClick={() => setEditing(false)}>Cancel</button>

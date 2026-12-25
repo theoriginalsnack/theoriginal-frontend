@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { INDIAN_STATES } from '../data/states';
 import { usePincodePlace } from '../lib/pincode';
 import type { GuestDetails, GuestErrors } from '../lib/guestDetails';
+import { mobileInput } from '../lib/phone';
 
 /** Contact + delivery fields for ordering without an account. The checkout page owns the values and the errors. */
 export default function GuestDetailsForm({ value, errors, onChange }: { value: GuestDetails; errors: GuestErrors; onChange: (next: GuestDetails) => void }) {
@@ -34,7 +35,7 @@ export default function GuestDetailsForm({ value, errors, onChange }: { value: G
           <span>Mobile number</span>
           <div className="form-prefix-input">
             <span aria-hidden="true">+91</span>
-            <input {...props('phone')} onChange={(e) => set('phone', digits(e.target.value.replace(/^\+91/, ''), 10))} inputMode="numeric" autoComplete="tel-national" aria-label="10-digit mobile number" />
+            <input {...props('phone')} onChange={(e) => set('phone', mobileInput(e.target.value))} inputMode="numeric" autoComplete="tel-national" aria-label="10-digit mobile number" />
           </div>
           {err('phone')}
         </label>
