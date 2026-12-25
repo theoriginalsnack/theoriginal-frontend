@@ -229,7 +229,13 @@ export default function CheckoutPageClient() {
       // The pay page closing says nothing about the result; the status page asks the backend.
       navigate(`/payment/status?merchantOrderId=${encodeURIComponent(result.merchantOrderId)}`);
     } catch (err) {
-      setError(errorMessage(err, 'We couldn’t place your order. Please try again.'));
+      if (isLoggedIn && err instanceof ApiError && err.status === 401) {
+        // The sign-in ended while on this page: sign in again here, the bag and address are kept.
+        setError('Your sign-in has expired. Please sign in again, then tap Pay.');
+        openLoginModal('sign-in');
+      } else {
+        setError(errorMessage(err, 'We couldn’t place your order. Please try again.'));
+      }
       idempotencyKey.current = crypto.randomUUID();
       setCoinsWanted(0);
       void qc.invalidateQueries({ queryKey: ['coins'] });
