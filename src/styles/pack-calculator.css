@@ -141,3 +141,7 @@
   .pk-bump, .pk-photo img { animation: none; }
   .pk-facts summary::after { transition: none; }
 }
+
+/* Homepage: the calculator as a section after the TO Box (not a full-height page). */
+.home-pack { background: var(--cream); padding: clamp(40px, 6vw, 88px) 0; scroll-margin-top: var(--nav-h, 68px); }
+.home-pack .pk { min-height: 0; }

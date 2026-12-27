@@ -6,6 +6,7 @@ import OurGrades from '../components/OurGrades';
 import Products from '../components/Products';
 import ToCoinsSection from '../components/ToCoinsSection';
 import TOBox from '../components/TOBox';
+import PackPlanner from '../components/PackPlanner';
 import Footer from '../components/Footer';
 import ScrollText from '../components/ScrollText';
 import PalasaOriginMap from '../components/PalasaOriginMap';
@@ -53,6 +54,10 @@ So we fixed it. One grade in every pack. No broken pieces. Packaging that finall
         <ToCoinsSection />
 
         <TOBox />
+
+        <section id="pack-calculator" className="home-pack" aria-label="Pack calculator">
+          <PackPlanner embedded />
+        </section>
 
         <Section title="Protein, the lazy way." tone="navy">
           {/* ponytail: sloth photo not supplied yet (alt: "Brown sloth holding a cashew"). */}

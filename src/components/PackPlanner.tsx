@@ -39,7 +39,8 @@ function Pick<T extends string | number>({ id, title, value, options, onChange, 
  * The pack calculator. On its own page it asks for the occasion and picks the cashew;
  * with `only` (a product page) it plans packs of that cashew and opens the bag there.
  */
-export default function PackPlanner({ only }: { only?: Product }) {
+/** `embedded`: on a page that already has its h1 (the homepage), so the title is an h2. */
+export default function PackPlanner({ only, embedded }: { only?: Product; embedded?: boolean }) {
   const { products, isLoading } = useCatalog();
   const { addToCart, openCartDrawer } = useShop();
   const settings = useStoreSettings();
@@ -90,6 +91,8 @@ export default function PackPlanner({ only }: { only?: Product }) {
       <div>
         {only ? (
           <h2 className="pk-title">How many packs does your home need?</h2>
+        ) : embedded ? (
+          <h2 className="pk-title">How much cashew does your home need?</h2>
         ) : (
           <h1 className="pk-title">How much cashew does your home need?</h1>
         )}

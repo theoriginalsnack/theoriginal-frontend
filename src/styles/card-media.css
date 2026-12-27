@@ -1,4 +1,4 @@
-/* Card photo + hover photo (CardMedia). Hover swap is opacity-only; touch devices keep photo 1. */
+/* Card photo + hover photo (CardMedia). Hover swap is opacity-only; touch devices alternate the two photos. */
 .card-media { position: relative; display: grid; width: 100%; height: 100%; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
 .card-media > img { grid-area: 1 / 1; width: 88%; height: 100%; object-fit: contain; transition: opacity 0.35s ease; }
 .card-media > .card-media-alt { opacity: 0; }
@@ -6,9 +6,11 @@
   :is(.pc, .tb-card):hover .card-media.has-alt > img:first-child { opacity: 0; }
   :is(.pc, .tb-card):hover .card-media.has-alt > .card-media-alt { opacity: 1; }
 }
-/* Touch screens have no hover: pressing the photo shows the second one */
-@media (hover: none) {
-  .pc-photo:active .card-media.has-alt > img:first-child { opacity: 0; }
-  .pc-photo:active .card-media.has-alt > .card-media-alt { opacity: 1; }
+/* Touch screens have no hover: the two photos take turns on their own (every few seconds). */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .card-media.has-alt > img:first-child { animation: card-media-swap 7s ease-in-out 1.5s infinite; }
+  .card-media.has-alt > .card-media-alt { animation: card-media-swap-in 7s ease-in-out 1.5s infinite; }
 }
+@keyframes card-media-swap { 0%, 40% { opacity: 1; } 50%, 90% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes card-media-swap-in { 0%, 40% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .card-media > img { transition: none; } }

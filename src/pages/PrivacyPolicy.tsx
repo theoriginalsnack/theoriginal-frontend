@@ -5,7 +5,7 @@ import Footer from '../components/Footer';
 export default function PrivacyPolicyPage() {
   usePageMeta(
     'Privacy Policy',
-    'Official Privacy Policy of The Original Cashews. Concrete information on personal data handling, zero payment card storage, Razorpay/Cashfree gateway integration, logistics data sharing, cookie policy, and user privacy rights under Indian law.',
+    'Official Privacy Policy of The Original Cashews. Concrete information on personal data handling, zero payment card storage, Cashfree gateway integration, logistics data sharing, cookie policy, and user privacy rights under Indian law.',
   );
   const dataCategories = [
     {
@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
     {
       num: '04',
       title: 'Zero Card / UPI Credential Storage',
-      desc: 'We strictly DO NOT collect, store, or hold access to your full credit/debit card numbers, CVVs, net banking credentials, or UPI MPINs. All online payments are handled directly by PCI-DSS Level 1 compliant gateway partners (Razorpay / Cashfree) over 256-bit encrypted SSL/HTTPS sessions. We receive only transaction authorization tokens and bank reference IDs.',
+      desc: 'We strictly DO NOT collect, store, or hold access to your full credit/debit card numbers, CVVs, net banking credentials, or UPI MPINs. All online payments are handled directly by PCI-DSS Level 1 compliant gateway partners (Cashfree) over 256-bit encrypted SSL/HTTPS sessions. We receive only transaction authorization tokens and bank reference IDs.',
     },
   ];
 
@@ -57,7 +57,7 @@ export default function PrivacyPolicyPage() {
     {
       num: '01',
       title: 'Data Sharing with Operational Third Parties',
-      desc: 'We never sell, rent, lease, or trade your personal data to any external advertising agencies or unrelated commercial entities. We disclose necessary data solely to: (1) Certified Payment Gateways (Razorpay / Cashfree) to authorize and settle your payments, and (2) Contracted National Courier Partners (Delhivery, Blue Dart, DTDC, India Post) exclusively to complete doorstep delivery.',
+      desc: 'We never sell, rent, lease, or trade your personal data to any external advertising agencies or unrelated commercial entities. We disclose necessary data solely to: (1) Certified Payment Gateways (Cashfree) to authorize and settle your payments, and (2) Contracted National Courier Partners (Delhivery, Blue Dart, DTDC, India Post) exclusively to complete doorstep delivery.',
     },
     {
       num: '02',

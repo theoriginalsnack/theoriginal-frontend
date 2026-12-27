@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { INDIAN_STATES } from '../data/states';
+import { usePincodePlace } from '../lib/pincode';
 import type { GuestDetails, GuestErrors } from '../lib/guestDetails';
 
 /** Contact + delivery fields for ordering without an account. The checkout page owns the values and the errors. */
@@ -12,6 +14,12 @@ export default function GuestDetailsForm({ value, errors, onChange }: { value: G
     'aria-invalid': errors[k] ? true : undefined,
     'aria-describedby': errors[k] ? `guest-${k}-error` : undefined,
   });
+  // PIN typed → fill the state, and the city if it's still empty.
+  const place = usePincodePlace(value.zipCode);
+  useEffect(() => {
+    if (place) onChange({ ...value, state: place.state || value.state, city: value.city.trim() ? value.city : place.city });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a new PIN resolves
+  }, [place]);
   const err = (k: keyof GuestDetails) => errors[k] && <span id={`guest-${k}-error`} className="co-field-error">{errors[k]}</span>;
 
   return (
@@ -48,6 +56,7 @@ export default function GuestDetailsForm({ value, errors, onChange }: { value: G
           <span>PIN code</span>
           <input {...props('zipCode')} onChange={(e) => set('zipCode', digits(e.target.value, 6))} inputMode="numeric" autoComplete="postal-code" />
           {err('zipCode')}
+          {place && !errors.zipCode && <small className="form-hint">{[place.city, place.state].filter(Boolean).join(', ')}</small>}
         </label>
         <label className="form-field">
           <span>City</span>

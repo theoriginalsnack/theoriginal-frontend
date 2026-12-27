@@ -250,8 +250,8 @@ export default function CheckoutPageClient() {
                 <div className="co-offer">
                   {coinRules.enabled ? (
                     <p>
-                      <strong>{coinRules.welcomeCoins > 0 ? `Sign in, complete your profile, get ${coinRules.welcomeCoins} TO Coins` : 'Sign in and earn TO Coins'}</strong>
-                      {earnIfSignedIn > 0 ? `Plus ${earnIfSignedIn} coins on this order. 1 coin = ₹1 off your next one.` : 'Earn coins on every order. 1 coin = ₹1 off your next one.'}
+                      <strong>{coinRules.welcomeCoins > 0 ? `Sign in to get ${coinRules.welcomeCoins} TO Coins worth ₹${coinRules.welcomeCoins}` : 'Sign in and earn TO Coins'}</strong>
+                      {coinRules.welcomeCoins > 0 ? 'Added when your profile is complete. ' : ''}{earnIfSignedIn > 0 ? `Plus ${earnIfSignedIn} coins on this order. 1 coin = ₹1 off your next one.` : 'Earn coins on every order. 1 coin = ₹1 off your next one.'}
                     </p>
                   ) : (
                     <p><strong>Have an account?</strong>Sign in to use your saved address.</p>

@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { usePincodePlace } from '../../lib/pincode';
 import type { Address, AddressInput } from '../../data/account';
 import { errorMessage } from '../../lib/api';
 import { INDIAN_STATES } from '../../data/states';
@@ -31,6 +32,11 @@ export default function AddressForm({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k: keyof Fields) => (e: { target: { value: string } }) => setF((prev) => ({ ...prev, [k]: e.target.value }));
+  // PIN typed → fill the state, and the city if it's still empty.
+  const place = usePincodePlace(f.zipCode);
+  useEffect(() => {
+    if (place) setF((p) => ({ ...p, state: place.state || p.state, city: p.city.trim() ? p.city : place.city }));
+  }, [place]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -96,6 +102,7 @@ export default function AddressForm({
         <label className="form-field">
           <span>PIN code</span>
           <input value={f.zipCode} onChange={(e) => setF((p) => ({ ...p, zipCode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} inputMode="numeric" autoComplete="postal-code" />
+          {place && <small className="form-hint">{[place.city, place.state].filter(Boolean).join(', ')}</small>}
         </label>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}

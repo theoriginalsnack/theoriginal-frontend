@@ -10,7 +10,7 @@ export default function TermsConditionsPage() {
   const coins = useCoinRules();
   usePageMeta(
     'Terms & Conditions',
-    'Official Terms and Conditions for The Original Cashews. Covers order acceptance, pricing, secure payment processing via Razorpay/Cashfree, shipping and refund references, intellectual property, user conduct, and FSSAI compliance.',
+    'Official Terms and Conditions for The Original Cashews. Covers order acceptance, pricing, secure payment processing via Cashfree, shipping and refund references, intellectual property, user conduct, and FSSAI compliance.',
   );
   const commercialPillars = [
     {
@@ -31,7 +31,7 @@ export default function TermsConditionsPage() {
     {
       num: '04',
       title: 'Secure Payment Gateway Authorization',
-      desc: 'All orders are paid online. All online monetary transactions on our storefront are processed through accredited, PCI-DSS compliant third-party payment gateway providers (including Razorpay and Cashfree). By providing payment information, you authorize our gateway partners to process the full transaction amount via your selected method (UPI, Debit/Credit Card, Net Banking, or Digital Wallet). The Original never stores, logs, or accesses your sensitive payment credentials.',
+      desc: 'All orders are paid online. All online monetary transactions on our storefront are processed through accredited, PCI-DSS compliant third-party payment gateway providers (including Cashfree). By providing payment information, you authorize our gateway partners to process the full transaction amount via your selected method (UPI, Debit/Credit Card, Net Banking, or Digital Wallet). The Original never stores, logs, or accesses your sensitive payment credentials.',
     },
     ...(coins.enabled
       ? [
