@@ -293,7 +293,7 @@ export default function CartPageClient() {
                         <article key={prod.id} className="luxury-product-card">
                           <div className="luxury-prod-media-box">
                             <span className="luxury-prod-intro-badge">
-                              HARVEST · ₹ {currentOpt.price}
+                              HARVEST · {inr(currentOpt.price)}
                             </span>
 
                             <Link to={`/products/${prod.id}`} className="luxury-prod-img-link">
@@ -322,7 +322,7 @@ export default function CartPageClient() {
                               <Link to={`/products/${prod.id}`} className="luxury-prod-name-link">
                                 <h3 className="luxury-prod-name">{prod.name}</h3>
                               </Link>
-                              <span className="luxury-prod-price">₹ {currentOpt.price}<Was price={currentOpt.price} mrp={currentOpt.mrp} /></span>
+                              <span className="luxury-prod-price">{inr(currentOpt.price)}<Was price={currentOpt.price} mrp={currentOpt.mrp} /></span>
                             </div>
                             <span className="luxury-prod-sub">
                               {(prod.grade || prod.categoryLabel || 'PALASA CASHEW').toUpperCase()}
