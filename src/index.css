@@ -10814,6 +10814,14 @@ button:focus-visible {
   color: #FFFFFF;
 }
 
+/* A sold-out size can't be added */
+.luxury-prod-plus-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: #FFFFFF;
+  color: var(--navy-deep, #14212C);
+}
+
 /* In-Card Size Selector (Directly on the card, zero modal popup) */
 .luxury-incard-size-overlay {
   position: absolute;

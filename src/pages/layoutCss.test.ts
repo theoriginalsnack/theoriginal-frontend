@@ -29,3 +29,10 @@ test('the closed phone menu is inert', () => {
   const nav = readFileSync(new URL('../components/Nav.tsx', import.meta.url), 'utf8');
   assert.match(nav, /className=\{`mobile-menu \$\{menuOpen \? 'open' : ''\}`\}[^>]*inert=\{!menuOpen\}/);
 });
+
+// The bag page offered a "+" on a sold-out suggestion (only a toast said no).
+test('bag page suggestions cannot add a sold-out size', () => {
+  const cart = readFileSync(new URL('../components/CartPageClient.tsx', import.meta.url), 'utf8');
+  const plus = cart.split('className="luxury-prod-plus-btn"')[1]?.split('<svg')[0] ?? '';
+  assert.match(plus, /disabled=\{!currentOpt\.inStock\}/);
+});
