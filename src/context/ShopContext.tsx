@@ -4,6 +4,7 @@ import { gramsOf } from '../lib/packPlan';
 import { useStoreSettings } from '../data/storeSettings';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORDERS_OPEN, ORDERS_PAUSED_MESSAGE, mediaUrl } from '../lib/env';
+import { limitMessage, maxPacks, packsThatFit } from '../lib/cartLimits';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from './AuthContext';
 import { useCatalog, allOptions } from '../data/catalog';
@@ -117,7 +118,7 @@ const CART_QUERY_KEY = ['cart'] as const;
 const ShopContext = createContext<ShopContextValue | null>(null);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
-  const { user, isLoggedIn } = useAuth();
+  const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const catalog = useCatalog();
   const queryClient = useQueryClient();
 
@@ -255,18 +256,27 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       if (isLoggedIn) {
         ok = await run(() => api<ServerCart>('/cart/items', { method: 'POST', body: { variantId, quantity } }));
       } else {
+        // The server checks stock and the pack maximum for an account's bag; a guest's bag is checked here.
+        const option = describe(variantId).option;
+        const inBag = localLines.find((l) => l.variantId === variantId)?.quantity ?? 0;
+        const fits = option ? packsThatFit(option, inBag, quantity) : quantity;
+        if (fits <= 0) {
+          showToast(option ? limitMessage(option) : 'This pack is no longer available.');
+          return false;
+        }
+        if (fits < quantity && option) showToast(`${limitMessage(option)} Your bag now has ${inBag + fits}.`);
         setLocalLines((prev) => {
           const existing = prev.find((l) => l.variantId === variantId);
           return existing
-            ? prev.map((l) => (l.variantId === variantId ? { ...l, quantity: l.quantity + quantity } : l))
-            : [...prev, { variantId, quantity }];
+            ? prev.map((l) => (l.variantId === variantId ? { ...l, quantity: l.quantity + fits } : l))
+            : [...prev, { variantId, quantity: fits }];
         });
       }
       const path = window.location.pathname;
       if (ok && openDrawer && !path.startsWith('/cart') && !path.startsWith('/checkout')) setIsCartDrawerOpen(true);
       return ok;
     },
-    [guardOrder, isLoggedIn, run],
+    [guardOrder, isLoggedIn, run, describe, localLines, showToast],
   );
 
   const updateCartQty = useCallback(
@@ -276,10 +286,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         const id = serverItemId(variantId);
         if (id) await run(() => api<ServerCart>(`/cart/items/${id}`, { method: 'PUT', body: { quantity: qty } }));
       } else {
-        setLocalLines((prev) => prev.map((l) => (l.variantId === variantId ? { ...l, quantity: qty } : l)));
+        const option = describe(variantId).option;
+        const max = option ? maxPacks(option) : qty;
+        if (option && qty > max) showToast(limitMessage(option));
+        const next = option ? Math.max(1, Math.min(qty, max)) : qty;
+        setLocalLines((prev) => prev.map((l) => (l.variantId === variantId ? { ...l, quantity: next } : l)));
       }
     },
-    [isLoggedIn, serverItemId, run],
+    [isLoggedIn, serverItemId, run, describe, showToast],
   );
 
   const removeFromCart = useCallback(
@@ -347,7 +361,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     payable,
     appliedCoupon: summary?.appliedCoupon ?? null,
     cartId: serverCart.data?.id ?? null,
-    isCartLoading: catalog.isLoading || (isLoggedIn && serverCart.isPending),
+    // Until the session is known a signed-in shopper looks like a guest with an empty bag.
+    isCartLoading: authLoading || catalog.isLoading || (isLoggedIn && serverCart.isPending),
     addToCart,
     updateCartQty,
     removeFromCart,

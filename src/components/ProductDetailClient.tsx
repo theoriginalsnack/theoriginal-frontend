@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useCatalog, type Product } from '../data/catalog';
+import { maxPacks } from '../lib/cartLimits';
 import ProductCard from './ProductCard';
 import Was from './Was';
 import { soldByWeight } from '../data/boxProducts';
@@ -206,7 +207,11 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     type="button"
                     className={`pdp-size-btn ${selectedOptIdx === idx ? 'active' : ''}`}
                     aria-pressed={selectedOptIdx === idx}
-                    onClick={() => setSelectedOptIdx(idx)}
+                    onClick={() => {
+                      setSelectedOptIdx(idx);
+                      // A quantity picked for one size may be more than the next size has.
+                      setQuantity((q) => Math.max(1, Math.min(q, maxPacks(opt))));
+                    }}
                   >
                     <span className="size-btn-weight">{opt.size}</span>
                     <span className="size-btn-price">₹{opt.price}<Was price={opt.price} mrp={opt.mrp} /></span>
@@ -223,7 +228,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               <div className="pdp-qty-stepper">
                 <button type="button" className="qty-btn" onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">−</button>
                 <span className="qty-value" aria-live="polite">{quantity}</span>
-                <button type="button" className="qty-btn" onClick={() => setQuantity((q) => Math.min(q + 1, currentOpt.maxQty ?? 20))} aria-label="Increase quantity">+</button>
+                <button type="button" className="qty-btn" onClick={() => setQuantity((q) => Math.max(1, Math.min(q + 1, maxPacks(currentOpt))))} aria-label="Increase quantity">+</button>
               </div>
               <button type="button" className="btn-pdp-cart" onClick={handleAddToCart} disabled={!currentOpt.inStock}>
                 <span>Add to cart</span>

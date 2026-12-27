@@ -3,12 +3,14 @@ import { usePincodePlace } from '../../lib/pincode';
 import type { Address, AddressInput } from '../../data/account';
 import { errorMessage } from '../../lib/api';
 import { INDIAN_STATES } from '../../data/states';
+import { mobileInput } from '../../lib/phone';
+import { addressProblem, type AddressFields } from '../../lib/addressProblem';
 
-type Fields = { name: string; phone: string; line1: string; line2: string; city: string; state: string; zipCode: string };
+type Fields = AddressFields;
 
 const fromAddress = (a?: Partial<Address>): Fields => ({
   name: a?.name ?? '',
-  phone: (a?.phoneNumber ?? '').replace(/^\+91/, ''),
+  phone: mobileInput(a?.phoneNumber ?? ''),
   line1: a?.line1 ?? '',
   line2: a?.line2 ?? '',
   city: a?.city ?? '',
@@ -31,6 +33,8 @@ export default function AddressForm({
   const [f, setF] = useState<Fields>(() => fromAddress(initial));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState<keyof Fields | null>(null);
+  const invalid = (k: keyof Fields) => ({ name: k, 'aria-invalid': bad === k || undefined, 'aria-describedby': bad === k ? 'address-form-error' : undefined });
   const set = (k: keyof Fields) => (e: { target: { value: string } }) => setF((prev) => ({ ...prev, [k]: e.target.value }));
   // PIN typed → fill the state, and the city if it's still empty.
   const place = usePincodePlace(f.zipCode);
@@ -41,12 +45,15 @@ export default function AddressForm({
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
-    if (f.name.trim().length < 2) return setError('Enter the recipient’s name.');
-    if (!/^[6-9]\d{9}$/.test(f.phone)) return setError('Enter a valid 10-digit mobile number.');
-    if (f.line1.trim().length < 3) return setError('Enter the house / street address.');
-    if (!f.city.trim()) return setError('Enter the city.');
-    if (!f.state) return setError('Choose the state.');
-    if (!/^[1-9]\d{5}$/.test(f.zipCode)) return setError('Enter a valid 6-digit PIN code.');
+    setBad(null);
+    const problem = addressProblem(f);
+    if (problem) {
+      // Say what's wrong and put the cursor in that field (keyboard and screen-reader users land on it).
+      setBad(problem.field);
+      setError(problem.message);
+      (e.currentTarget.elements.namedItem(problem.field) as HTMLElement | null)?.focus();
+      return;
+    }
     setBusy(true);
     try {
       await onSubmit({
@@ -71,41 +78,41 @@ export default function AddressForm({
       <div className="address-form-grid">
         <label className="form-field">
           <span>Full name</span>
-          <input value={f.name} onChange={set('name')} autoComplete="name" maxLength={120} />
+          <input {...invalid('name')} value={f.name} onChange={set('name')} autoComplete="name" maxLength={120} />
         </label>
         <label className="form-field">
           <span>Mobile number</span>
           <div className="form-prefix-input">
             <span aria-hidden="true">+91</span>
-            <input value={f.phone} onChange={(e) => setF((p) => ({ ...p, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))} inputMode="numeric" autoComplete="tel-national" aria-label="10-digit mobile number" />
+            <input {...invalid('phone')} value={f.phone} onChange={(e) => setF((p) => ({ ...p, phone: mobileInput(e.target.value) }))} inputMode="numeric" autoComplete="tel-national" aria-label="10-digit mobile number" />
           </div>
         </label>
         <label className="form-field form-field-wide">
           <span>House no., building, street</span>
-          <input value={f.line1} onChange={set('line1')} autoComplete="address-line1" maxLength={255} />
+          <input {...invalid('line1')} value={f.line1} onChange={set('line1')} autoComplete="address-line1" maxLength={255} />
         </label>
         <label className="form-field form-field-wide">
           <span>Area, landmark (optional)</span>
-          <input value={f.line2} onChange={set('line2')} autoComplete="address-line2" maxLength={255} />
+          <input name="line2" value={f.line2} onChange={set('line2')} autoComplete="address-line2" maxLength={255} />
         </label>
         <label className="form-field">
           <span>City</span>
-          <input value={f.city} onChange={set('city')} autoComplete="address-level2" maxLength={120} />
+          <input {...invalid('city')} value={f.city} onChange={set('city')} autoComplete="address-level2" maxLength={120} />
         </label>
         <label className="form-field">
           <span>State</span>
-          <select value={f.state} onChange={set('state')} autoComplete="address-level1">
+          <select {...invalid('state')} value={f.state} onChange={set('state')} autoComplete="address-level1">
             <option value="">Choose…</option>
             {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
         <label className="form-field">
           <span>PIN code</span>
-          <input value={f.zipCode} onChange={(e) => setF((p) => ({ ...p, zipCode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} inputMode="numeric" autoComplete="postal-code" />
+          <input {...invalid('zipCode')} value={f.zipCode} onChange={(e) => setF((p) => ({ ...p, zipCode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} inputMode="numeric" autoComplete="postal-code" />
           {place && <small className="form-hint">{[place.city, place.state].filter(Boolean).join(', ')}</small>}
         </label>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && <p className="form-error" role="alert" id="address-form-error">{error}</p>}
       <div className="form-actions">
         {onCancel && <button type="button" className="btn-secondary" onClick={onCancel}>Cancel</button>}
         <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Saving…' : submitLabel}</button>

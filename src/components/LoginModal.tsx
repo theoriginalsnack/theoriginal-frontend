@@ -5,9 +5,8 @@ import { authClient, captchaHeaders, siteUrl } from '../lib/auth-client';
 import { useCoinRules } from '../data/coins';
 import GoogleButton from './GoogleButton';
 import PasswordInput from './PasswordInput';
+import { loginProblem } from '../lib/loginProblem';
 import '../styles/login.css';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Better Auth error → a sentence a shopper can act on. */
 function authErrorMessage(error: { code?: string; message?: string; status?: number } | null | undefined, fallback: string) {
@@ -83,11 +82,11 @@ function LoginModalContent() {
     e.preventDefault();
     setError('');
     const mail = email.trim().toLowerCase();
-    if (!EMAIL_RE.test(mail)) return setError('Please enter a valid email address.');
-    if (mode !== 'forgot' && password.length < (mode === 'sign-up' ? 10 : 1)) {
-      return setError(mode === 'sign-up' ? 'Use at least 10 characters for your password.' : 'Please enter your password.');
+    const problem = loginProblem(mode, { name, email: mail, password });
+    if (problem) {
+      document.getElementById(problem.field)?.focus();
+      return setError(problem.message);
     }
-    if (mode === 'sign-up' && name.trim().length < 2) return setError('Please tell us your name.');
 
     setLoading(true);
     try {

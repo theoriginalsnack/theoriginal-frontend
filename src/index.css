@@ -2928,6 +2928,10 @@ button:focus-visible {
   margin-bottom: 70px;
 }
 
+.about-curator-explanation--two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .curator-card {
   background: var(--paper);
   border: 1px solid rgba(20, 33, 44, 0.08);
@@ -3198,7 +3202,8 @@ button:focus-visible {
     gap: 40px;
   }
 
-  .about-curator-explanation {
+  .about-curator-explanation,
+  .about-curator-explanation--two {
     grid-template-columns: 1fr;
   }
 
@@ -10809,6 +10814,14 @@ button:focus-visible {
   color: #FFFFFF;
 }
 
+/* A sold-out size can't be added */
+.luxury-prod-plus-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: #FFFFFF;
+  color: var(--navy-deep, #14212C);
+}
+
 /* In-Card Size Selector (Directly on the card, zero modal popup) */
 .luxury-incard-size-overlay {
   position: absolute;
@@ -13945,9 +13958,10 @@ button:focus-visible {
   .announce-bar { font-size: 11px; }
 }
 
-/* Global toast (orders paused etc.) sits above drawers and modals */
+/* Global toast (orders paused, stock limits, bag errors) sits above drawers (10000) and modals,
+   so a message about the bag is seen while the bag drawer is open. */
 .global-toast {
-  z-index: 5000;
+  z-index: 10002;
   max-width: calc(100vw - 32px);
   text-align: left;
 }

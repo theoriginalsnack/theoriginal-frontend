@@ -146,7 +146,7 @@ export default function TermsConditionsPage() {
             </p>
           </div>
 
-          <div className="about-curator-explanation" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          <div className="about-curator-explanation about-curator-explanation--two">
             {policyReferences.map((ref) => (
               <div key={ref.num} className="curator-card">
                 <div className="curator-card-icon">{ref.num}</div>

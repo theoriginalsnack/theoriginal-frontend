@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import Nav from './Nav';
 import Footer from './Footer';
 import PageLoader from './PageLoader';
+import ShopUnavailable from './ShopUnavailable';
 import { useShop } from '../context/ShopContext';
 import { useCatalog } from '../data/catalog';
 import { LAUNCH_OFFER } from '../content/site';
@@ -12,7 +13,7 @@ import '../styles/product.css';
 
 /** Shop page (website content doc section 3): one ready-to-buy card per grade, with the TO Box below. */
 export default function ProductsPageClient() {
-  const { products, isLoading } = useCatalog();
+  const { products, isLoading, unavailable, retry } = useCatalog();
   const { cartCount, openCartDrawer } = useShop();
   const settings = useStoreSettings();
   // Gift boxes live on their own page; everything else is listed.
@@ -26,6 +27,7 @@ export default function ProductsPageClient() {
   const shown = category === 'all' ? listing : listing.filter((p) => p.category === category);
 
   if (isLoading) return <PageLoader label="Loading the shop…" />;
+  if (unavailable) return <ShopUnavailable onRetry={retry} />;
 
   return (
     <main className="shop-page">
@@ -90,7 +92,7 @@ export default function ProductsPageClient() {
       </section>
 
       {cartCount > 0 && (
-        <button type="button" className="floating-cart-btn" onClick={openCartDrawer} aria-label={`View bag, ${cartCount} items`}>
+        <button type="button" className="floating-cart-btn" onClick={openCartDrawer} aria-label={`View bag, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}>
           <div className="cart-badge-count">{cartCount}</div>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="9" cy="21" r="1"></circle>

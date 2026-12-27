@@ -1,5 +1,6 @@
 import { API_URL } from './env';
 import { getRecaptchaToken } from './recaptcha';
+import { apiMessage } from './apiMessage';
 
 /** An error response from the backend (`{ success: false, message, code?, errors? }`). */
 export class ApiError extends Error {
@@ -72,6 +73,7 @@ export async function api<T>(path: string, { method = 'GET', body, query, signal
 
 /** Human-readable message for any thrown value. */
 export function errorMessage(err: unknown, fallback = 'Something went wrong. Please try again.') {
+  if (err instanceof ApiError) return apiMessage(err.message, err.fieldErrors) || fallback;
   if (err instanceof Error && err.message) return err.message;
   return fallback;
 }

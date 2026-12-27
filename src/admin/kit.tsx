@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { api, errorMessage } from '../lib/api';
 import { needsStepUp } from './data';
+import { dateFieldValue, toDateInput } from '../lib/dateInput';
 
 /** Admin UI primitives every admin page is built from (data hooks live in ./data). */
 
@@ -204,7 +205,9 @@ export function ActionButton({
 
 /** Generic create/edit form in a modal. Each field is a text/number/select/textarea/checkbox input. */
 export type FormFieldSpec =
-  | { name: string; label: string; type?: 'text' | 'number' | 'date' | 'email' | 'textarea'; required?: boolean; hint?: string; step?: string }
+  | { name: string; label: string; type?: 'text' | 'number' | 'email' | 'textarea'; required?: boolean; hint?: string; step?: string }
+  /** endOfDay: the date means "through this day" (e.g. valid until), so it is sent as the day's last moment. */
+  | { name: string; label: string; type: 'date'; required?: boolean; hint?: string; endOfDay?: boolean }
   | { name: string; label: string; type: 'select'; options: { value: string; label: string }[]; required?: boolean; hint?: string }
   | { name: string; label: string; type: 'checkbox'; hint?: string }
   | { name: string; label: string; type: 'file'; accept: string; hint?: string };
@@ -255,7 +258,8 @@ export function FormDialog({
         if (!Number.isFinite(n)) return setError(`${f.label} must be a number.`);
         out[f.name] = n;
       } else if (f.type === 'date') {
-        out[f.name] = new Date(s).toISOString();
+        // An untouched field still holds the saved instant: send the local day it shows, not its UTC date.
+        out[f.name] = dateFieldValue(s, f.endOfDay);
       } else {
         out[f.name] = s;
       }
@@ -292,7 +296,7 @@ export function FormDialog({
               </Field>
             );
           }
-          const value = raw === undefined || raw === null ? '' : f.type === 'date' ? String(raw).slice(0, 10) : String(raw);
+          const value = raw === undefined || raw === null ? '' : f.type === 'date' ? toDateInput(raw) : String(raw);
           return (
             <Field key={f.name} label={f.label + ('required' in f && f.required ? ' *' : '')} hint={f.hint}>
               {f.type === 'select' ? (

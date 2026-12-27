@@ -7,11 +7,12 @@ import Nav from './Nav';
 import Was from './Was';
 import Footer from './Footer';
 import PageLoader from './PageLoader';
+import ShopUnavailable from './ShopUnavailable';
 import { useCatalog, allOptions, type Product, type ProductOption } from '../data/catalog';
 
 export default function CartPageClient() {
   const { cart, removeFromCart, updateCartQty, addToCart, guardOrder, cartTotal, cartCount, discount, payable, freeDelivery, openCartDrawer, isCartLoading } = useShop();
-  const { products, getById: getProductById } = useCatalog();
+  const { products, getById: getProductById, unavailable, retry } = useCatalog();
   const navigate = useNavigate();
   const [toastMsg, setToastMsg] = useState('');
   const [editingItem, setEditingItem] = useState<CartLine | null>(null); // for size change modal
@@ -102,13 +103,15 @@ export default function CartPageClient() {
   // If cart is empty, redirect to products and open the clean side cart drawer
   // (User requirement: remove separate empty page, keep only the side drawer when empty)
   useEffect(() => {
-    if (!isCartLoading && cart.length === 0) {
+    if (!isCartLoading && !unavailable && cart.length === 0) {
       openCartDrawer();
       navigate('/products', { replace: true });
     }
-  }, [isCartLoading, cart.length, openCartDrawer, navigate]);
+  }, [isCartLoading, unavailable, cart.length, openCartDrawer, navigate]);
 
   if (isCartLoading) return <PageLoader label="Loading your bag…" />;
+  // Without the catalog a guest's bag looks empty: say so instead of sending them away.
+  if (unavailable) return <ShopUnavailable onRetry={retry} />;
   if (cart.length === 0) return null;
 
   return (
@@ -172,7 +175,7 @@ export default function CartPageClient() {
                         <div className="luxury-card-title-row">
                           <h3 className="luxury-card-name">{item.name}</h3>
                           <span className="luxury-card-price">
-                            ₹ {(item.price * item.quantity).toLocaleString('en-IN')}
+                            {inr(item.price * item.quantity)}
                             <Was price={item.price * item.quantity} mrp={item.mrp * item.quantity} />
                           </span>
                         </div>
@@ -290,7 +293,7 @@ export default function CartPageClient() {
                         <article key={prod.id} className="luxury-product-card">
                           <div className="luxury-prod-media-box">
                             <span className="luxury-prod-intro-badge">
-                              HARVEST · ₹ {currentOpt.price}
+                              HARVEST · {inr(currentOpt.price)}
                             </span>
 
                             <Link to={`/products/${prod.id}`} className="luxury-prod-img-link">
@@ -304,8 +307,9 @@ export default function CartPageClient() {
                                 e.stopPropagation();
                                 handleAddRecommendedWithSize(prod, currentOpt);
                               }}
-                              aria-label={`Add ${prod.name} (${currentOpt.size}) to bag`}
-                              title={`Add ${currentOpt.size} · ₹${currentOpt.price}`}
+                              disabled={!currentOpt.inStock}
+                              aria-label={currentOpt.inStock ? `Add ${prod.name} (${currentOpt.size}) to bag` : `${prod.name} (${currentOpt.size}) is sold out`}
+                              title={currentOpt.inStock ? `Add ${currentOpt.size} · ${inr(currentOpt.price)}` : 'Sold out'}
                             >
                               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -319,7 +323,7 @@ export default function CartPageClient() {
                               <Link to={`/products/${prod.id}`} className="luxury-prod-name-link">
                                 <h3 className="luxury-prod-name">{prod.name}</h3>
                               </Link>
-                              <span className="luxury-prod-price">₹ {currentOpt.price}<Was price={currentOpt.price} mrp={currentOpt.mrp} /></span>
+                              <span className="luxury-prod-price">{inr(currentOpt.price)}<Was price={currentOpt.price} mrp={currentOpt.mrp} /></span>
                             </div>
                             <span className="luxury-prod-sub">
                               {(prod.grade || prod.categoryLabel || 'PALASA CASHEW').toUpperCase()}
@@ -393,7 +397,7 @@ export default function CartPageClient() {
                   {discount > 0 && (
                     <div className="cart-summary-row savings">
                       <span>Coupon discount</span>
-                      <span>−₹{discount.toLocaleString('en-IN')}</span>
+                      <span>−{inr(discount)}</span>
                     </div>
                   )}
                   <BoxTaxRows rowClass="cart-summary-row" />

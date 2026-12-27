@@ -16,8 +16,11 @@ import CoinPicker from './CoinPicker';
 import CouponPopup from './CouponPopup';
 import { useCoinQuote, useCoinRules } from '../data/coins';
 import { billAfterCoins, coinsForBag } from '../lib/coins';
-import { EMPTY_GUEST, guestErrors, type GuestDetails, type GuestErrors } from '../lib/guestDetails';
+import { guestErrors, type GuestErrors } from '../lib/guestDetails';
+import { useGuestDraft } from '../lib/useGuestDraft';
 import PageLoader from './PageLoader';
+import ShopUnavailable from './ShopUnavailable';
+import { useCatalog } from '../data/catalog';
 import Nav from './Nav';
 import Footer from './Footer';
 import { LAST_ORDER_DEST_KEY } from '../config/order.config';
@@ -55,13 +58,15 @@ interface ShippingQuote {
 export default function CheckoutPageClient() {
   const { cart, cartTotal, discount, payable, gst, gstIncluded, gstRate, freeDelivery, appliedCoupon, cartId, refreshCart, guardOrder, isCartLoading } = useShop();
   const { isLoggedIn, isLoading, openLoginModal } = useAuth();
+  const catalog = useCatalog();
   const { addresses, isLoading: addressesLoading, create: createAddress } = useAddresses();
   const qc = useQueryClient();
   const navigate = useNavigate();
 
   const [addressId, setAddressId] = useState<string | null>(null);
   const [addingAddress, setAddingAddress] = useState(false);
-  const [guest, setGuest] = useState<GuestDetails>(EMPTY_GUEST);
+  // Kept for this tab, so "Try again" after a failed payment doesn't mean typing it all again.
+  const [guest, setGuest] = useGuestDraft();
   const [errors, setErrors] = useState<GuestErrors>({});
   const [coinsWanted, setCoinsWanted] = useState(0);
   const [won, setWon] = useState<{ code: string; saving: number; coinsRemoved: boolean } | null>(null);
@@ -120,6 +125,7 @@ export default function CheckoutPageClient() {
   const grandTotal = Math.round((billed.payable + shippingFee) * 100) / 100;
 
   if (isLoading || isCartLoading) return <PageLoader label="Preparing checkout…" />;
+  if (catalog.unavailable) return <ShopUnavailable onRetry={catalog.retry} />;
 
   if (cart.length === 0) {
     return (
@@ -225,7 +231,13 @@ export default function CheckoutPageClient() {
       // The pay page closing says nothing about the result; the status page asks the backend.
       navigate(`/payment/status?merchantOrderId=${encodeURIComponent(result.merchantOrderId)}`);
     } catch (err) {
-      setError(errorMessage(err, 'We couldn’t place your order. Please try again.'));
+      if (isLoggedIn && err instanceof ApiError && err.status === 401) {
+        // The sign-in ended while on this page: sign in again here, the bag and address are kept.
+        setError('Your sign-in has expired. Please sign in again, then tap Pay.');
+        openLoginModal('sign-in');
+      } else {
+        setError(errorMessage(err, 'We couldn’t place your order. Please try again.'));
+      }
       idempotencyKey.current = crypto.randomUUID();
       setCoinsWanted(0);
       void qc.invalidateQueries({ queryKey: ['coins'] });

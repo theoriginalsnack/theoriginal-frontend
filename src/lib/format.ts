@@ -1,7 +1,11 @@
-const inrFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
+const inrWhole = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+const inrPaise = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** ₹1,234 or ₹1,234.50 */
-export const inr = (amount: number | string | null | undefined) => inrFormatter.format(Number(amount ?? 0));
+/** ₹1,234 or ₹1,234.50 (never ₹1,234.5): paise always show as two digits. */
+export const inr = (amount: number | string | null | undefined) => {
+  const n = Number(amount ?? 0) || 0;
+  return Math.round(n * 100) % 100 === 0 ? inrWhole.format(Math.round(n)) : inrPaise.format(n);
+};
 
 /** Whole % saved, e.g. 11 for ₹650 instead of ₹730; 0 when there is no real discount. */
 export const percentOff = (price: number, mrp: number) => (mrp > price && mrp > 0 ? Math.round((1 - price / mrp) * 100) : 0);

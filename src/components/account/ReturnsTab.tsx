@@ -1,4 +1,4 @@
-import { useMyCancellations, useMyReturns, useOrderActions, ORDER_STATUS_LABEL } from '../../data/account';
+import { useMyCancellations, useMyReturns, useOrderActions, REQUEST_STATUS_LABEL } from '../../data/account';
 import { formatDate, inr } from '../../lib/format';
 import { errorMessage } from '../../lib/api';
 
@@ -38,7 +38,7 @@ export default function ReturnsTab() {
                   <p className="request-reason">{r.reason}</p>
                 </div>
                 <div className="request-side">
-                  <span className={`status-pill status-${r.status.toLowerCase()}`}>{ORDER_STATUS_LABEL[r.status] ?? r.status}</span>
+                  <span className={`status-pill status-${r.status.toLowerCase()}`}>{REQUEST_STATUS_LABEL[r.status] ?? r.status}</span>
                   {r.status === 'PENDING' && (
                     <button type="button" className="profile-remove-btn" onClick={() => withdraw(r.id)} disabled={cancelReturn.isPending}>Withdraw</button>
                   )}
@@ -65,7 +65,7 @@ export default function ReturnsTab() {
                   {c.reason && <p className="request-reason">{c.reason}</p>}
                   {c.adminRemarks && <p className="request-reason">Store note: {c.adminRemarks}</p>}
                 </div>
-                <span className={`status-pill status-${c.status.toLowerCase()}`}>{ORDER_STATUS_LABEL[c.status] ?? c.status}</span>
+                <span className={`status-pill status-${c.status.toLowerCase()}`}>{REQUEST_STATUS_LABEL[c.status] ?? c.status}</span>
               </li>
             ))}
           </ul>

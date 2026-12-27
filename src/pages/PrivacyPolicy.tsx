@@ -156,7 +156,7 @@ export default function PrivacyPolicyPage() {
             </p>
           </div>
 
-          <div className="about-curator-explanation" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          <div className="about-curator-explanation about-curator-explanation--two">
             {usagePillars.map((pillar) => (
               <div key={pillar.num} className="curator-card">
                 <div className="curator-card-icon">{pillar.num}</div>
@@ -177,7 +177,7 @@ export default function PrivacyPolicyPage() {
             We do not monetize your data. Here is how your information is safeguarded, how cookies are utilized, and who our verified operational partners are.
           </p>
 
-          <div className="about-curator-explanation" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          <div className="about-curator-explanation about-curator-explanation--two">
             {securityAndCookies.map((item) => (
               <div key={item.num} className="curator-card">
                 <div className="curator-card-icon">{item.num}</div>
