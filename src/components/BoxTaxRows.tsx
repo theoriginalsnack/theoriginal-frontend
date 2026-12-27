@@ -4,8 +4,9 @@ import { TO_BOX_SIZE } from '../lib/toBox';
 import { inr } from '../lib/format';
 
 /** TO Box saving + GST (added on top only when prices exclude GST), shared by the bag drawer, cart page and checkout. */
-export function BoxTaxRows({ rowClass }: { rowClass: string }) {
-  const { boxDiscount, gst, gstIncluded } = useShop();
+export function BoxTaxRows({ rowClass, gstAmount }: { rowClass: string; /** GST after TO Coins (checkout). */ gstAmount?: number }) {
+  const { boxDiscount, gst: bagGst, gstIncluded } = useShop();
+  const gst = gstAmount ?? bagGst;
   return (
     <>
       {boxDiscount > 0 && (

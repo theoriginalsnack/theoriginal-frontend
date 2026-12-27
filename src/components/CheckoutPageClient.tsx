@@ -15,7 +15,7 @@ import GuestDetailsForm from './GuestDetailsForm';
 import CoinPicker from './CoinPicker';
 import CouponPopup from './CouponPopup';
 import { useCoinQuote, useCoinRules } from '../data/coins';
-import { coinsForBag } from '../lib/coins';
+import { billAfterCoins, coinsForBag } from '../lib/coins';
 import { EMPTY_GUEST, guestErrors, type GuestDetails, type GuestErrors } from '../lib/guestDetails';
 import PageLoader from './PageLoader';
 import Nav from './Nav';
@@ -53,7 +53,7 @@ interface ShippingQuote {
  * The server recalculates every amount; the payment result is confirmed on /payment/status.
  */
 export default function CheckoutPageClient() {
-  const { cart, cartTotal, discount, payable, freeDelivery, appliedCoupon, cartId, refreshCart, guardOrder, isCartLoading } = useShop();
+  const { cart, cartTotal, discount, payable, gst, gstIncluded, gstRate, freeDelivery, appliedCoupon, cartId, refreshCart, guardOrder, isCartLoading } = useShop();
   const { isLoggedIn, isLoading, openLoginModal } = useAuth();
   const { addresses, isLoading: addressesLoading, create: createAddress } = useAddresses();
   const qc = useQueryClient();
@@ -95,10 +95,12 @@ export default function CheckoutPageClient() {
 
   // TO Coins: the server says what can be used and what this bag earns.
   const coinRules = useCoinRules();
+  // Goods after TO Box and coupon, before GST added on top: what coins are capped and earned on.
+  const goods = gstIncluded ? payable : Math.round((payable - gst) * 100) / 100;
   const coins = useCoinQuote(`${payable}|${appliedCoupon?.code ?? ''}`).data;
   const coinsUsed = Math.min(coinsWanted, coins?.max ?? 0); // max is 0 while a coupon is on
-  const willEarn = coinsUsed > 0 ? coinsForBag(payable - coinsUsed, coinRules) : coins?.earn ?? 0;
-  const earnIfSignedIn = coinRules.enabled ? coinsForBag(payable, coinRules) : 0;
+  const willEarn = coinsUsed > 0 ? coinsForBag(goods - coinsUsed, coinRules) : coins?.earn ?? 0;
+  const earnIfSignedIn = coinRules.enabled ? coinsForBag(goods, coinRules) : 0;
 
   // Delivery estimate + shipping fee for the chosen address (the server recomputes it when the order is placed).
   const pincode = (isLoggedIn ? selectedAddress?.zipCode : guest.zipCode)?.replace(/\D/g, '') ?? '';
@@ -113,7 +115,9 @@ export default function CheckoutPageClient() {
   const notServiceable = quote.data?.serviceable === false;
   // Never promise free delivery before the PIN code has been checked.
   const deliveryText = quote.data ? (shippingFee > 0 ? inr(shippingFee) : 'Free') : quote.isFetching ? '…' : freeDelivery ? 'Free' : 'Based on PIN code';
-  const grandTotal = payable - coinsUsed + shippingFee;
+  // Coins come off before GST (as the server charges it): with GST on top, the tax shrinks with them.
+  const billed = billAfterCoins(goods, coinsUsed, gstIncluded, gstRate);
+  const grandTotal = Math.round((billed.payable + shippingFee) * 100) / 100;
 
   if (isLoading || isCartLoading) return <PageLoader label="Preparing checkout…" />;
 
@@ -396,7 +400,7 @@ export default function CheckoutPageClient() {
               <div className="cart-summary-rows">
                 <div className="cart-summary-row"><span>Subtotal</span><span>{inr(cartTotal)}</span></div>
                 {discount > 0 && <div className="cart-summary-row savings"><span>Coupon discount</span><span>−{inr(discount)}</span></div>}
-                <BoxTaxRows rowClass="cart-summary-row" />
+                <BoxTaxRows rowClass="cart-summary-row" gstAmount={billed.gst} />
                 {coinsUsed > 0 && <div className="cart-summary-row savings"><span>TO Coins</span><span>−{inr(coinsUsed)}</span></div>}
                 <div className="cart-summary-row">
                   <span>
