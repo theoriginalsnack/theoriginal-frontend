@@ -1,6 +1,8 @@
+// India: a local midnight is the previous day in UTC, which is what used to shift saved dates.
+process.env.TZ = 'Asia/Kolkata';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromDateInput, toDateInput } from './dateInput.ts';
+import { dateFieldValue, fromDateInput, toDateInput } from './dateInput.ts';
 
 test('picked dates are local days; until-dates last the whole day', () => {
   const start = new Date(fromDateInput('2026-12-31'));
@@ -15,4 +17,12 @@ test('picked dates are local days; until-dates last the whole day', () => {
   assert.equal(toDateInput(fromDateInput('2026-12-31', true)), '2026-12-31');
   assert.equal(toDateInput(null), '');
   assert.equal(toDateInput('2026-12-25'), '2026-12-25');
+});
+
+test('saving a form without touching a saved date keeps the same day', () => {
+  const savedFrom = fromDateInput('2026-12-31'); // 2026-12-30T18:30:00.000Z
+  const savedUntil = fromDateInput('2027-01-15', true);
+  assert.equal(dateFieldValue(savedFrom), savedFrom);
+  assert.equal(dateFieldValue(savedUntil, true), savedUntil);
+  assert.equal(dateFieldValue('2026-12-31'), savedFrom);
 });

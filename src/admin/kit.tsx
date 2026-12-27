@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { api, errorMessage } from '../lib/api';
 import { needsStepUp } from './data';
-import { fromDateInput, toDateInput } from '../lib/dateInput';
+import { dateFieldValue, toDateInput } from '../lib/dateInput';
 
 /** Admin UI primitives every admin page is built from (data hooks live in ./data). */
 
@@ -258,7 +258,8 @@ export function FormDialog({
         if (!Number.isFinite(n)) return setError(`${f.label} must be a number.`);
         out[f.name] = n;
       } else if (f.type === 'date') {
-        out[f.name] = fromDateInput(s.slice(0, 10), f.endOfDay);
+        // An untouched field still holds the saved instant: send the local day it shows, not its UTC date.
+        out[f.name] = dateFieldValue(s, f.endOfDay);
       } else {
         out[f.name] = s;
       }

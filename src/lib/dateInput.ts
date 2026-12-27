@@ -16,3 +16,11 @@ export function toDateInput(value: unknown): string {
 export function fromDateInput(day: string, endOfDay = false): string {
   return new Date(`${day}T${endOfDay ? '23:59:59.999' : '00:00:00'}`).toISOString();
 }
+
+/**
+ * What a date field sends: the local day it shows (a picked "yyyy-mm-dd" or a saved instant from the API),
+ * as that day's first or last moment. A saved "2026-12-30T18:30:00Z" is 31 Dec in India and must stay 31 Dec.
+ */
+export function dateFieldValue(value: unknown, endOfDay = false): string {
+  return fromDateInput(toDateInput(value), endOfDay);
+}
