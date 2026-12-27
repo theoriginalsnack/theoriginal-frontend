@@ -2928,6 +2928,10 @@ button:focus-visible {
   margin-bottom: 70px;
 }
 
+.about-curator-explanation--two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .curator-card {
   background: var(--paper);
   border: 1px solid rgba(20, 33, 44, 0.08);
@@ -3198,7 +3202,8 @@ button:focus-visible {
     gap: 40px;
   }
 
-  .about-curator-explanation {
+  .about-curator-explanation,
+  .about-curator-explanation--two {
     grid-template-columns: 1fr;
   }
 
