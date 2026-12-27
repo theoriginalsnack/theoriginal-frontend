@@ -16,7 +16,8 @@ import CoinPicker from './CoinPicker';
 import CouponPopup from './CouponPopup';
 import { useCoinQuote, useCoinRules } from '../data/coins';
 import { billAfterCoins, coinsForBag } from '../lib/coins';
-import { EMPTY_GUEST, guestErrors, type GuestDetails, type GuestErrors } from '../lib/guestDetails';
+import { guestErrors, type GuestErrors } from '../lib/guestDetails';
+import { useGuestDraft } from '../lib/useGuestDraft';
 import PageLoader from './PageLoader';
 import ShopUnavailable from './ShopUnavailable';
 import { useCatalog } from '../data/catalog';
@@ -64,7 +65,8 @@ export default function CheckoutPageClient() {
 
   const [addressId, setAddressId] = useState<string | null>(null);
   const [addingAddress, setAddingAddress] = useState(false);
-  const [guest, setGuest] = useState<GuestDetails>(EMPTY_GUEST);
+  // Kept for this tab, so "Try again" after a failed payment doesn't mean typing it all again.
+  const [guest, setGuest] = useGuestDraft();
   const [errors, setErrors] = useState<GuestErrors>({});
   const [coinsWanted, setCoinsWanted] = useState(0);
   const [won, setWon] = useState<{ code: string; saving: number; coinsRemoved: boolean } | null>(null);

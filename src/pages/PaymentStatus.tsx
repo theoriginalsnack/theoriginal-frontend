@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCoinRules } from '../data/coins';
 import { usePageMeta } from '../usePageMeta';
 import { firstClearFor } from '../lib/clearedOrders';
+import { clearGuestDraft } from '../lib/guestDetails';
 
 interface PaymentResult {
   status: 'SUCCESS' | 'FAILED' | 'PENDING';
@@ -48,7 +49,10 @@ export default function PaymentStatusPage() {
     if (status === 'SUCCESS') {
       // The server empties an account's bag itself; a guest's bag lives in this browser.
       if (isLoggedIn) void refreshCart();
-      else if (merchantOrderId && firstClearFor(merchantOrderId)) void clearCart();
+      else if (merchantOrderId && firstClearFor(merchantOrderId)) {
+        void clearCart();
+        clearGuestDraft();
+      }
       void qc.invalidateQueries({ queryKey: ['coins'] });
       void qc.invalidateQueries({ queryKey: ['orders'] });
     }
