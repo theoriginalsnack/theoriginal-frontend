@@ -51,6 +51,7 @@ function securityHeaders(site: { apiUrl: string; mediaUrl: string }): Plugin {
   Content-Security-Policy: ${csp}
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self "https://mercury.phonepe.com")
   Cross-Origin-Opener-Policy: same-origin-allow-popups
