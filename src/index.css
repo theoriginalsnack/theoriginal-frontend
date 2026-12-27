@@ -13950,9 +13950,10 @@ button:focus-visible {
   .announce-bar { font-size: 11px; }
 }
 
-/* Global toast (orders paused etc.) sits above drawers and modals */
+/* Global toast (orders paused, stock limits, bag errors) sits above drawers (10000) and modals,
+   so a message about the bag is seen while the bag drawer is open. */
 .global-toast {
-  z-index: 5000;
+  z-index: 10002;
   max-width: calc(100vw - 32px);
   text-align: left;
 }
