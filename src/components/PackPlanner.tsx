@@ -4,7 +4,7 @@ import { useCatalog, type Product } from '../data/catalog';
 import { soldByWeight } from '../data/boxProducts';
 import { useShop } from '../context/ShopContext';
 import { amountIn, factsFor, gramsOf, plan, proteinOf, splitPacks } from '../lib/packPlan';
-import { applyToBox, TO_BOX_RATE } from '../lib/toBox';
+import { applyToBox } from '../lib/toBox';
 import { useStoreSettings, taxNote } from '../data/storeSettings';
 import Was from './Was';
 import { inr } from '../lib/format';
@@ -66,10 +66,11 @@ export default function PackPlanner({ only }: { only?: Product }) {
     option: onSale.find((o) => gramsOf(o.size) === l.gm),
   }));
   const available = lines.length > 0 && lines.every((l) => l.option?.inStock);
-  const priced = lines.flatMap((l) => (l.option ? [{ quantity: l.qty, price: l.option.price, mrp: l.option.mrp }] : []));
+  const priced = lines.flatMap((l) => (l.option ? [{ quantity: l.qty, price: l.option.price, mrp: l.option.mrp, grams: l.gm }] : []));
   const cost = priced.reduce((n, l) => n + l.price * l.quantity, 0);
   const before = priced.reduce((n, l) => n + l.mrp * l.quantity, 0);
-  const saved = applyToBox(priced).boxDiscount;
+  const boxed = applyToBox(priced);
+  const saved = boxed.boxDiscount;
 
   const addAll = async () => {
     setAdding(true);
@@ -144,7 +145,7 @@ export default function PackPlanner({ only }: { only?: Product }) {
                 <p className="pk-price">
                   <b>{inr(Math.round(cost - saved))}</b>
                   {before > cost && <Was price={cost - saved} mrp={before} />}
-                  <span>{taxNote(settings)}{saved > 0 && `, ${Math.round(TO_BOX_RATE * 100)}% TO Box saving included`}</span>
+                  <span>{taxNote(settings)}{saved > 0 && `, ${Math.round(boxed.rate * 100)}% TO Box saving included`}</span>
                 </p>
                 <button type="button" className="pk-btn" disabled={adding || !available} onClick={addAll}>
                   {adding ? 'Adding…' : available ? 'Add to cart' : 'Out of stock'}

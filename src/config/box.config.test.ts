@@ -20,10 +20,12 @@ describe('box.config calculations', () => {
     assert.equal(totals.subtotal, 1730);
     assert.equal(totals.totalGrams, 1350);
     assert.equal(formatBoxWeight(totals.totalGrams), '1.35 kg');
-    assert.equal(formatBoxWeight(BOX.maxGrams), '2 kg');
-    assert.equal(totals.discountApplied, false);
-    assert.equal(totals.discountAmount, 0);
-    assert.equal(totals.finalSubtotal, 1730);
+    // 1.35 kg → 5% TO Box tier, per-unit rounding as in the cart.
+    assert.equal(totals.percent, 5);
+    assert.equal(totals.discountAmount, 86.5);
+    assert.equal(totals.finalSubtotal, 1643.5);
+    assert.equal(totals.nextPercent, 10);
+    assert.equal(totals.overGrams, 2000);
   });
 
   it('formats grams below 1000 gm as gm and >= 1000 gm as kg', () => {
@@ -43,30 +45,14 @@ describe('box.config calculations', () => {
     assert.equal(canFitPack(2000, 350, 2000), false);
   });
 
-  it('applies discount only when enabled and minGrams rule is met', () => {
-    const enabledBox = {
-      ...BOX,
-      discount: { ...BOX.discount, enabled: true, percent: 15, rule: { type: 'minGrams' as const, value: 1000 } },
-    };
-
-    const underRule = computeBoxTotals(
-      [{ productId: 'w180', packGm: 500, quantity: 1, unitPrice: 730 }],
-      enabledBox,
-    );
-    assert.equal(underRule.discountApplied, false);
-    assert.equal(underRule.finalSubtotal, 730);
-
-    const meetsRule = computeBoxTotals(
-      [
-        { productId: 'w180', packGm: 500, quantity: 1, unitPrice: 730 },
-        { productId: 'w240', packGm: 500, quantity: 1, unitPrice: 600 },
-      ],
-      enabledBox,
-    );
-    assert.equal(meetsRule.discountApplied, true);
-    assert.equal(meetsRule.subtotal, 1330);
-    assert.equal(meetsRule.discountAmount, 200);
-    assert.equal(meetsRule.finalSubtotal, 1130);
+  it('uses the TO Box weight tiers: 10% over 2 kg, 15% over 5 kg', () => {
+    const three = computeBoxTotals([{ productId: 'w180', packGm: 500, quantity: 6, unitPrice: 730 }]);
+    assert.equal(three.percent, 10);
+    assert.equal(three.discountAmount, 438);
+    const six = computeBoxTotals([{ productId: 'w180', packGm: 500, quantity: 12, unitPrice: 700 }]);
+    assert.equal(six.percent, 15);
+    assert.equal(six.nextPercent, null);
+    assert.equal(computeBoxTotals([]).discountApplied, false);
   });
 
   it('builds a URL-encoded WhatsApp link from config', () => {

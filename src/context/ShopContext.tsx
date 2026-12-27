@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { applyToBox, TO_BOX_SIZE } from '../lib/toBox';
+import { applyToBox } from '../lib/toBox';
+import { gramsOf } from '../lib/packPlan';
 import { useStoreSettings } from '../data/storeSettings';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORDERS_OPEN, ORDERS_PAUSED_MESSAGE, mediaUrl } from '../lib/env';
@@ -22,6 +23,8 @@ export interface CartLine {
   productId: string;
   name: string;
   size: string;
+  /** Grams in one pack (from the size label; 0 when unknown). Sets the TO Box tier. */
+  grams: number;
   image: string;
   price: number;
   mrp: number;
@@ -39,7 +42,7 @@ interface ServerCart {
     finalPrice: number;
     variant: { id: string; name: string | null; image: string | null; inventory: { available: number }[] };
   }[];
-  summary: { itemCount: number; subtotal: number; boxDiscount?: number; gst?: number; gstIncluded?: boolean; gstRate?: number; discount: number; total: number; appliedCoupon: { id: string; code: string } | null };
+  summary: { itemCount: number; subtotal: number; boxDiscount?: number; toBox?: { packs: number; grams: number; rate: number }; gst?: number; gstIncluded?: boolean; gstRate?: number; discount: number; total: number; appliedCoupon: { id: string; code: string } | null };
 }
 
 interface ShopContextValue {
@@ -49,7 +52,7 @@ interface ShopContextValue {
   cartTotal: number;
   /** Coupon discount (server cart only). */
   discount: number;
-  /** TO Box saving: 10% off packs in full sets of 4. */
+  /** TO Box saving: the bag's weight sets 5% / 10% / 15% off (lib/toBox). */
   boxDiscount: number;
   /** GST on the discounted goods value: contained in the prices (gstIncluded) or added on top. */
   gst: number;
@@ -62,7 +65,9 @@ interface ShopContextValue {
   toFreeDelivery: number;
   /** Packs in the bag and complete TO Boxes. */
   packs: number;
-  boxes: number;
+  /** Cashew weight in the bag (grams) and the TO Box rate it earns (0.05 = 5%). */
+  bagGrams: number;
+  boxRate: number;
   /** What the customer pays. */
   payable: number;
   appliedCoupon: { id: string; code: string } | null;
@@ -191,6 +196,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           productId: product?.id ?? '',
           name: product?.name ?? item.variant.name ?? 'Product',
           size: [grade, option?.size].filter(Boolean).join(' · ') || (item.variant.name ?? ''),
+          grams: gramsOf(option?.size ?? item.variant.name ?? '') ?? 0,
           image: product?.image ?? mediaUrl(item.variant.image) ?? '/assets/pouch.webp',
           price: item.finalPrice,
           mrp: item.originalPrice,
@@ -208,6 +214,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           productId: product.id,
           name: product.name,
           size: [grade, option.size].filter(Boolean).join(' · '),
+          grams: gramsOf(option.size) ?? 0,
           image: product.image,
           price: option.price,
           mrp: option.mrp,
@@ -308,7 +315,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const cartTotal = isLoggedIn ? summary?.subtotal ?? 0 : cart.reduce((n, l) => n + l.price * l.quantity, 0);
   const discount = isLoggedIn ? summary?.discount ?? 0 : 0;
   // Server cart says what will be charged; the guest bag previews it with the same rule.
-  const guestBox = applyToBox(cart.map((l) => ({ quantity: l.quantity, price: l.price })));
+  const guestBox = applyToBox(cart.map((l) => ({ quantity: l.quantity, price: l.price, grams: l.grams })));
   const boxDiscount = isLoggedIn ? summary?.boxDiscount ?? 0 : guestBox.boxDiscount;
   const goods = Math.max(0, cartTotal - boxDiscount - discount);
   const useServer = isLoggedIn && summary?.gst != null;
@@ -335,7 +342,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     freeDelivery,
     toFreeDelivery,
     packs: cartCount,
-    boxes: Math.floor(cartCount / TO_BOX_SIZE),
+    bagGrams: isLoggedIn && summary?.toBox ? summary.toBox.grams : guestBox.grams,
+    boxRate: isLoggedIn && summary?.toBox ? summary.toBox.rate : guestBox.rate,
     payable,
     appliedCoupon: summary?.appliedCoupon ?? null,
     cartId: serverCart.data?.id ?? null,

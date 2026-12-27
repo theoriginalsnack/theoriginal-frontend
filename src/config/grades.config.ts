@@ -1,5 +1,5 @@
 import { BRAND } from '../content/site';
-import { TO_BOX_RATE } from '../lib/toBox';
+import { TO_BOX_MAX_PERCENT } from '../lib/toBox';
 
 /**
  * Stacking "How to Order" cards (4 steps: From Palasa to your door).
@@ -33,8 +33,8 @@ export interface OrderStepCard {
   tone: OrderStepTone;
 }
 
-/** Live TO Box combo discount derived directly from src/lib/toBox.ts (currently 10%). */
-export const TO_BOX_PERCENT = Math.round(TO_BOX_RATE * 100);
+/** Best TO Box saving, from src/lib/toBox.ts tiers. */
+export const TO_BOX_PERCENT = TO_BOX_MAX_PERCENT;
 
 export const HOW_TO_ORDER_COPY = {
   eyebrow: 'How to order',
@@ -74,7 +74,7 @@ export const HOW_TO_ORDER_CARDS: readonly OrderStepCard[] = [
       label: 'Bulk? WhatsApp us',
       href: BRAND.whatsapp('Hi The Original, I would like to ask about bulk packs (1 kg or more).'),
     },
-    subBody: `Want a mix? Pick any 4 packs in a TO Box and save ${TO_BOX_PERCENT}%.`,
+    subBody: `Want a mix? Fill a TO Box and save up to ${TO_BOX_PERCENT}% by weight.`,
     link: {
       label: 'Build your TO Box',
       to: '/to-box',

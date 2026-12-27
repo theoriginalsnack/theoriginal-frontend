@@ -1,16 +1,17 @@
 import '../styles/settings.css';
 import { useShop } from '../context/ShopContext';
-import { TO_BOX_SIZE } from '../lib/toBox';
+import { boxProgress } from '../lib/toBox';
+import { formatBoxWeight } from '../config/box.config';
 import { inr } from '../lib/format';
 
 /** TO Box saving + GST (added on top only when prices exclude GST), shared by the bag drawer, cart page and checkout. */
 export function BoxTaxRows({ rowClass, gstAmount }: { rowClass: string; /** GST after TO Coins (checkout). */ gstAmount?: number }) {
-  const { boxDiscount, gst: bagGst, gstIncluded } = useShop();
+  const { boxDiscount, boxRate, gst: bagGst, gstIncluded } = useShop();
   const gst = gstAmount ?? bagGst;
   return (
     <>
       {boxDiscount > 0 && (
-        <div className={`${rowClass} savings`}><span>TO Box (10% off)</span><span>−{inr(boxDiscount)}</span></div>
+        <div className={`${rowClass} savings`}><span>TO Box ({Math.round(boxRate * 100)}% off)</span><span>−{inr(boxDiscount)}</span></div>
       )}
       {!gstIncluded && gst > 0 && <div className={rowClass}><span>GST</span><span>{inr(gst)}</span></div>}
     </>
@@ -37,11 +38,10 @@ export function FreeDeliveryNudge() {
 }
 
 export function BoxNudge() {
-  const { packs, boxDiscount } = useShop();
+  const { packs, bagGrams, boxDiscount } = useShop();
   if (!packs) return null;
-  const left = (TO_BOX_SIZE - (packs % TO_BOX_SIZE)) % TO_BOX_SIZE;
-  const text = boxDiscount > 0
-    ? `TO Box applied. You saved ${inr(boxDiscount)}.${left ? ` Add ${left} more for another box.` : ''}`
-    : `Pick ${left} more pack${left === 1 ? '' : 's'} to unlock your TO Box (10% off).`;
+  const { nextRate, overGrams } = boxProgress(bagGrams);
+  const more = nextRate ? ` Go over ${formatBoxWeight(overGrams)} for ${Math.round(nextRate * 100)}% off.` : '';
+  const text = boxDiscount > 0 ? `TO Box applied. You saved ${inr(boxDiscount)}.${more}` : `TO Box: 5% off up to 2 kg, 10% over 2 kg, 15% over 5 kg.`;
   return <p className="cp-box-nudge">{text}</p>;
 }

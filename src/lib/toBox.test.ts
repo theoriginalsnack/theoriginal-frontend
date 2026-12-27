@@ -1,38 +1,26 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyToBox } from "./toBox.ts";
+import { applyToBox, boxRate, boxProgress } from "./toBox.ts";
 
-const total = (r: ReturnType<typeof applyToBox>) => r.items.reduce((s, i) => s + i.price * i.quantity, 0);
-
-test("doc example: 4 × W240 500 gm ₹2,400 → ₹2,160, save ₹240", () => {
-  const r = applyToBox([{ quantity: 4, price: 600 }]);
-  assert.equal(r.boxes, 1);
-  assert.equal(r.boxDiscount, 240);
-  assert.equal(total(r), 2160);
+test("tiers mirror the backend: ≤2 kg 5%, >2–5 kg 10%, >5 kg 15%", () => {
+  assert.deepEqual([0, 350, 2000, 2001, 5000, 5001].map(boxRate), [0, 0.05, 0.05, 0.1, 0.1, 0.15]);
 });
 
-test("doc example: W180 500, W240 350, W320 350, Splits 500 → ₹2,150 → ₹1,935", () => {
-  const r = applyToBox([{ quantity: 1, price: 730 }, { quantity: 1, price: 420 }, { quantity: 1, price: 410 }, { quantity: 1, price: 590 }]);
-  assert.equal(total(r), 1935);
-  assert.equal(r.boxDiscount, 215);
+test("4 × 500 g ₹600 → 5%: save ₹120", () => {
+  const r = applyToBox([{ quantity: 4, price: 600, grams: 500 }]);
+  assert.equal(r.boxDiscount, 120);
+  assert.equal(r.items[0].price, 570);
 });
 
-test("under 4 packs: no box, prices untouched", () => {
-  const r = applyToBox([{ quantity: 3, price: 600 }]);
-  assert.equal(r.boxes, 0);
-  assert.equal(r.boxDiscount, 0);
-  assert.equal(r.items[0].price, 600);
+test("mixed 3 kg bag → 10% on every line (same numbers as the backend test)", () => {
+  const r = applyToBox([{ quantity: 2, price: 730, grams: 500 }, { quantity: 2, price: 1400, grams: 1000 }]);
+  assert.deepEqual(r.items.map((i) => i.price), [657, 1260]);
+  assert.equal(r.boxDiscount, 426);
 });
 
-test("5 packs: the 4 dearest are boxed, the cheapest pays full price", () => {
-  const r = applyToBox([{ quantity: 1, price: 410 }, { quantity: 4, price: 730 }]);
-  assert.equal(r.items[0].price, 410);
-  assert.equal(r.items[1].price, 657);
-  assert.equal(r.boxDiscount, 292);
-});
-
-test("a line partly in a box gets the average unit price; 8 packs = 2 boxes", () => {
-  const r = applyToBox([{ quantity: 5, price: 600 }]);
-  assert.equal(r.items[0].price, 552); // 4 of 5 boxed: (3000 − 240) / 5
-  assert.equal(applyToBox([{ quantity: 8, price: 410 }]).boxes, 2);
+test("progress: grams to the next tier", () => {
+  assert.deepEqual(boxProgress(1500), { rate: 0.05, nextRate: 0.1, overGrams: 2000, gapGrams: 500 });
+  assert.deepEqual(boxProgress(2000), { rate: 0.05, nextRate: 0.1, overGrams: 2000, gapGrams: 0 });
+  assert.deepEqual(boxProgress(3000), { rate: 0.1, nextRate: 0.15, overGrams: 5000, gapGrams: 2000 });
+  assert.deepEqual(boxProgress(6000), { rate: 0.15, nextRate: null, overGrams: 0, gapGrams: 0 });
 });

@@ -2,20 +2,14 @@
  * Editable configuration for <TOBox />.
  * Box limit, discount rule, WhatsApp number and display strings live here.
  * Products, pack sizes, prices and stock come from Admin → Products (see src/data/boxProducts.ts).
+ * The discount is the store-wide TO Box weight tier (src/lib/toBox.ts), the same rule the cart and checkout charge.
  */
+import { applyToBox, boxProgress } from '../lib/toBox.ts';
 
 /** Pack weight in grams. */
 export type PackSizeGm = number;
 
-export interface BoxDiscountRule {
-  type: 'minGrams' | 'minPacks';
-  value: number;
-}
-
 export interface BoxDiscountConfig {
-  enabled: boolean;
-  percent: number;
-  rule: BoxDiscountRule;
   label: string;
 }
 
@@ -70,13 +64,9 @@ export interface BoxCartLine {
 }
 
 export const BOX: BoxConfig = {
-  maxGrams: 2000, // PLACEHOLDER — confirm real box weight limit
-  discount: {
-    enabled: false,
-    percent: 15,
-    rule: { type: 'minGrams', value: 1000 },
-    label: 'Combo offer',
-  }, // OFF until the rule is confirmed
+  // ponytail: no real box limit any more (tiers go past 5 kg); this only stops a runaway tap-fest. Bigger: WhatsApp.
+  maxGrams: 25000,
+  discount: { label: 'TO Box' },
   whatsapp: '916302009886',
   maxVisiblePouches: 8,
   carton: {
@@ -89,8 +79,8 @@ export const BOX: BoxConfig = {
     title: 'Pack your own TO Box.',
     subline: 'Pick your pouches. Watch them drop in.',
     boxFullMessage: 'Box full',
-    needMoreLabel: 'Need more? Ask on WhatsApp',
-    needMoreMessage: 'Hi, I want a bigger TO Box',
+    needMoreLabel: 'Bulk order? Ask on WhatsApp',
+    needMoreMessage: 'Hi, I want to order a large TO Box',
     confirmationText: 'Your TO Box is in the cart.',
     viewCartLabel: 'View cart',
     addToCartLabel: 'Add to cart',
@@ -124,40 +114,35 @@ export interface BoxTotals {
   totalPacks: number;
   subtotal: number;
   discountApplied: boolean;
+  /** TO Box tier for this weight, e.g. 10 (%). */
+  percent: number;
   discountAmount: number;
   finalSubtotal: number;
   remainingGrams: number;
+  /** Next tier, if any: its percent and the weight to go past. */
+  nextPercent: number | null;
+  overGrams: number;
 }
 
-/** Compute live box weight, subtotal, and optional combo discount. */
+/** Compute live box weight, subtotal and the TO Box weight-tier discount (same maths as the cart). */
 export function computeBoxTotals(lines: readonly BoxCartLine[], config: BoxConfig = BOX): BoxTotals {
-  const totalGrams = lines.reduce((sum, l) => sum + l.packGm * l.quantity, 0);
   const totalPacks = lines.reduce((sum, l) => sum + l.quantity, 0);
   const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-
-  let discountApplied = false;
-  if (config.discount.enabled && subtotal > 0) {
-    if (config.discount.rule.type === 'minGrams') {
-      discountApplied = totalGrams >= config.discount.rule.value;
-    } else if (config.discount.rule.type === 'minPacks') {
-      discountApplied = totalPacks >= config.discount.rule.value;
-    }
-  }
-
-  const discountAmount = discountApplied
-    ? Math.round(subtotal * (config.discount.percent / 100))
-    : 0;
-  const finalSubtotal = Math.max(0, subtotal - discountAmount);
-  const remainingGrams = Math.max(0, config.maxGrams - totalGrams);
+  const box = applyToBox(lines.map((l) => ({ quantity: l.quantity, price: l.unitPrice, grams: l.packGm })));
+  const progress = boxProgress(box.grams);
+  const discountAmount = box.boxDiscount;
 
   return {
-    totalGrams,
+    totalGrams: box.grams,
     totalPacks,
     subtotal,
-    discountApplied,
+    discountApplied: discountAmount > 0,
+    percent: Math.round(box.rate * 100),
     discountAmount,
-    finalSubtotal,
-    remainingGrams,
+    finalSubtotal: Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100),
+    remainingGrams: Math.max(0, config.maxGrams - box.grams),
+    nextPercent: progress.nextRate ? Math.round(progress.nextRate * 100) : null,
+    overGrams: progress.overGrams,
   };
 }
 

@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useShop } from '../context/ShopContext';
 import { useCatalog } from '../data/catalog';
-import { TO_BOX_RATE, TO_BOX_SIZE } from '../lib/toBox';
+
 import '../styles/cart-drawer.css';
 
 export default function GlobalCartDrawer() {
@@ -146,7 +146,7 @@ export default function GlobalCartDrawer() {
               })}
             </ul>
             <div className="cd-box">
-              <p>Any {TO_BOX_SIZE} packs in a box, {Math.round(TO_BOX_RATE * 100)}% off.</p>
+              <p>Fill a TO Box: 5% off up to 2 kg, 10% over 2 kg, 15% over 5 kg.</p>
               <Link to="/to-box" onClick={closeCartDrawer} className="cp-btn">Build a TO Box</Link>
             </div>
           </div>

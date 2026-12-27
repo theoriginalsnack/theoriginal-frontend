@@ -275,8 +275,9 @@
 }
 
 .tb-weight-track {
+  position: relative;
   width: 100%;
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
   background: rgba(20, 33, 44, 0.12);
   overflow: hidden;
@@ -293,6 +294,54 @@
 
 .tb-weight-fill.is-full {
   background: var(--gold-soft);
+}
+
+/* TO Box tier steps (2 kg, 5 kg) on the weight bar, and the tier list under it. */
+.tb-tier-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--navy-deep);
+  opacity: 0.35;
+}
+
+.tb-tiers {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tb-tiers li {
+  flex: 1;
+  padding: 6px 4px;
+  border: 1px solid rgba(20, 33, 44, 0.14);
+  border-radius: 8px;
+  font-size: 0.74rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--navy-deep);
+  transition: background-color 200ms, border-color 200ms;
+}
+
+.tb-tiers li strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.tb-tiers li.is-active {
+  background: rgba(201, 164, 85, 0.2);
+  border-color: var(--gold);
+}
+
+.tb-tier-nudge {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--gold-ink);
+  font-weight: 600;
 }
 
 /* ── Size Segmented Toggle (350 gm | 500 gm) ── */

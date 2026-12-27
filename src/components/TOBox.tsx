@@ -12,6 +12,10 @@ import {
   type BoxProduct,
   type PackSizeGm,
 } from '../config/box.config';
+import { TO_BOX_TIERS } from '../lib/toBox';
+
+const TIER_SCALE_GRAMS = 6000;
+const TIER_MARKS = TO_BOX_TIERS.filter((t) => Number.isFinite(t.upToGrams)).map((t) => t.upToGrams as number);
 import { useCatalog } from '../data/catalog';
 import { packSizesOf, toBoxProducts } from '../data/boxProducts';
 import { deliveryNote, taxNote, useStoreSettings } from '../data/storeSettings';
@@ -255,7 +259,8 @@ export default function TOBox({
   const canFitSelectedPack = canFitPack(totals.totalGrams, selectedPack, config.maxGrams);
   const isBoxFullForSelected = !canFitSelectedPack;
   const isBoxAtCapacity = !packSizes.some((sz) => canFitPack(totals.totalGrams, sz, config.maxGrams));
-  const weightPercent = Math.min(100, (totals.totalGrams / Math.max(1, config.maxGrams)) * 100);
+  // Tier meter: 0 → 6 kg, with the 2 kg and 5 kg steps marked (lib/toBox tiers).
+  const weightPercent = Math.min(100, (totals.totalGrams / TIER_SCALE_GRAMS) * 100);
   const isClosingOrFlying = boxAnimPhase !== 'open';
 
   // Switch shelf pack size with a clean 300ms crossfade (items already in the box keep their added size)
@@ -663,7 +668,8 @@ export default function TOBox({
               <div className="tb-weight-block">
                 <div className="tb-weight-head">
                   <span className="tb-weight-label" data-testid="tb-weight-text">
-                    <strong>{formatBoxWeight(totals.totalGrams)}</strong> of {formatBoxWeight(config.maxGrams)}
+                    <strong>{formatBoxWeight(totals.totalGrams)}</strong> in your box
+                    {totals.percent > 0 && <> &middot; <strong>{totals.percent}% off</strong></>}
                   </span>
                   {(boxFullNotice || isBoxAtCapacity || isBoxFullForSelected) && totals.totalGrams > 0 && (
                     <span className="tb-full-pill" role="status">
@@ -676,15 +682,33 @@ export default function TOBox({
                   role="progressbar"
                   aria-label="Box weight"
                   aria-valuemin={0}
-                  aria-valuemax={config.maxGrams}
-                  aria-valuenow={totals.totalGrams}
-                  aria-valuetext={`${formatBoxWeight(totals.totalGrams)} of ${formatBoxWeight(config.maxGrams)}`}
+                  aria-valuemax={TIER_SCALE_GRAMS}
+                  aria-valuenow={Math.min(totals.totalGrams, TIER_SCALE_GRAMS)}
+                  aria-valuetext={`${formatBoxWeight(totals.totalGrams)}, ${totals.percent}% off`}
                 >
                   <span
                     className={`tb-weight-fill${weightPercent >= 99.9 ? ' is-full' : ''}`}
                     style={{ transform: `scaleX(${weightPercent / 100})` }}
                   />
+                  {TIER_MARKS.map((g) => (
+                    <span key={g} className="tb-tier-mark" style={{ left: `${(g / TIER_SCALE_GRAMS) * 100}%` }} aria-hidden="true" />
+                  ))}
                 </div>
+                <ul className="tb-tiers" aria-label="TO Box savings">
+                  {TO_BOX_TIERS.map((t) => {
+                    const pct = Math.round(t.rate * 100);
+                    return (
+                      <li key={t.label} className={totals.totalGrams > 0 && totals.percent === pct ? 'is-active' : undefined}>
+                        <strong>{pct}%</strong> {t.label}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {totals.totalGrams > 0 && totals.nextPercent && (
+                  <p className="tb-tier-nudge">
+                    Go over {formatBoxWeight(totals.overGrams)} for {totals.nextPercent}% off.
+                  </p>
+                )}
               </div>
 
               {/* Desktop inline summary, line list, totals & buttons (mobile renders line list below shelf + fixed checkout bar) */}
@@ -721,7 +745,7 @@ export default function TOBox({
                   {totals.discountApplied && (
                     <div className="tb-total-row tb-discount-row" data-testid="tb-discount-row">
                       <span>
-                        {config.discount.label} &minus;{config.discount.percent}%
+                        {config.discount.label} &minus;{totals.percent}%
                       </span>
                       <strong>&minus;{formatBoxInr(totals.discountAmount)}</strong>
                     </div>
@@ -924,7 +948,7 @@ export default function TOBox({
                   </strong>
                   {totals.discountApplied && (
                     <span className="tb-mobile-discount-tag">
-                      &minus;{config.discount.percent}%
+                      &minus;{totals.percent}%
                     </span>
                   )}
                 </div>
