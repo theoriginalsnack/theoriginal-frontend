@@ -17,3 +17,9 @@ test('the global toast shows above the bag drawer and dialogs', () => {
   assert.ok(toast > drawer, `toast z-index ${toast} must beat the drawer's ${drawer}`);
   assert.ok(toast > zOf(css('styles/app.css'), '.dialog-overlay'));
 });
+
+// Returns & cancellations: the date/refund line ran into the item name ("500 gm27 Dec 2026").
+test('a request item puts its date and refund on their own line', () => {
+  const rules = css('styles/app.css').split('}').filter((r) => /(^|[\s,])\.request-meta\s*[,{]/.test(r));
+  assert.ok(rules.some((r) => /display:\s*block/.test(r)), 'a .request-meta rule sets display: block');
+});

@@ -136,6 +136,8 @@
 .session-list, .request-list, .profile-address-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .session-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
 .session-meta, .request-meta { flex-basis: 100%; font-size: 12.5px; color: var(--ink-muted); }
+/* Its own line under the item name (the parent is not a flex row, so flex-basis alone left "500 gm27 Dec"). */
+.request-meta { display: block; margin-top: 2px; }
 .request-item, .profile-address-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .request-side, .profile-address-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .request-reason { font-size: 13.5px; color: var(--navy-deep); margin-top: 6px; }
