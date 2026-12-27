@@ -10,6 +10,7 @@ import { LAUNCH_OFFER } from '../content/site';
 import { useStoreSettings, deliveryNote } from '../data/storeSettings';
 import ProductCard from './ProductCard';
 import '../styles/product.css';
+import '../styles/shop-original.css'; // so-grid: five smaller cards in a row, as on the homepage
 
 /** Shop page (website content doc section 3): one ready-to-buy card per grade, with the TO Box below. */
 export default function ProductsPageClient() {
@@ -70,7 +71,7 @@ export default function ProductsPageClient() {
           {shown.length === 0 ? (
             <p className="shop-empty">Fresh stock is on its way. Packs will appear here very soon.</p>
           ) : (
-            <div className="pc-grid">
+            <div className="pc-grid so-grid">
               {shown.map((p) => <ProductCard key={p.id} product={p} as="h2" />)}
             </div>
           )}
