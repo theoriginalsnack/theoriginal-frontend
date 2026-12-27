@@ -26,7 +26,8 @@ function securityHeaders(site: { apiUrl: string; mediaUrl: string }): Plugin {
     "font-src 'self' https://fonts.gstatic.com",
     `img-src 'self' data: blob: ${media} https://lh3.googleusercontent.com`,
     `media-src 'self' ${media}`,
-    `connect-src 'self' ${api} ${media} https://cloudflareinsights.com https://www.google.com/recaptcha/ ${cashfree}`,
+    // api.postalpincode.in: checkout PIN code → city/state lookup (src/lib/pincode.ts).
+    `connect-src 'self' ${api} ${media} https://cloudflareinsights.com https://www.google.com/recaptcha/ ${cashfree} https://api.postalpincode.in`,
     `frame-src https://www.google.com https://maps.google.com ${phonepe} ${cashfree}`,
     `form-action 'self' ${api} https://accounts.google.com ${cashfree}`,
     "frame-ancestors 'none'",
@@ -51,6 +52,7 @@ function securityHeaders(site: { apiUrl: string; mediaUrl: string }): Plugin {
   Content-Security-Policy: ${csp}
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self "https://mercury.phonepe.com")
   Cross-Origin-Opener-Policy: same-origin-allow-popups
