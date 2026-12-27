@@ -134,7 +134,7 @@ export default function Nav() {
               type="button"
               className="nav-icon-btn nav-cart-btn"
               data-cart-target="true"
-              aria-label={`Shopping cart${cartCount > 0 ? `, ${cartCount} items` : ''}`}
+              aria-label={`Shopping cart${cartCount > 0 ? `, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : ''}`}
               onClick={() => {
                 setMenuOpen(false);
                 openCartDrawer();

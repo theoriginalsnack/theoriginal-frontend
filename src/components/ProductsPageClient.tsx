@@ -92,7 +92,7 @@ export default function ProductsPageClient() {
       </section>
 
       {cartCount > 0 && (
-        <button type="button" className="floating-cart-btn" onClick={openCartDrawer} aria-label={`View bag, ${cartCount} items`}>
+        <button type="button" className="floating-cart-btn" onClick={openCartDrawer} aria-label={`View bag, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}>
           <div className="cart-badge-count">{cartCount}</div>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="9" cy="21" r="1"></circle>
