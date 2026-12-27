@@ -23,3 +23,9 @@ test('a request item puts its date and refund on their own line', () => {
   const rules = css('styles/app.css').split('}').filter((r) => /(^|[\s,])\.request-meta\s*[,{]/.test(r));
   assert.ok(rules.some((r) => /display:\s*block/.test(r)), 'a .request-meta rule sets display: block');
 });
+
+// The closed phone menu is only faded out (opacity 0); its dozen links were still reached by Tab.
+test('the closed phone menu is inert', () => {
+  const nav = readFileSync(new URL('../components/Nav.tsx', import.meta.url), 'utf8');
+  assert.match(nav, /className=\{`mobile-menu \$\{menuOpen \? 'open' : ''\}`\}[^>]*inert=\{!menuOpen\}/);
+});

@@ -77,6 +77,7 @@ export default function Nav() {
             onClick={() => setMenuOpen((o) => !o)}
             aria-label="Toggle navigation menu"
             aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
           >
             <span className="hamburger-line" />
             <span className="hamburger-line" />
@@ -161,7 +162,8 @@ export default function Nav() {
       )}
 
       {/* Mobile slide-down menu */}
-      <div className={`mobile-menu ${menuOpen ? 'open' : ''}`}>
+      {/* Closed, it is only faded out: inert keeps its links out of the Tab order and away from screen readers. */}
+      <div className={`mobile-menu ${menuOpen ? 'open' : ''}`} inert={!menuOpen} id="mobile-menu">
         <div className="mobile-menu-nav">
           {[...LEFT_LINKS, ...RIGHT_LINKS].map((l) => (
             <Link
