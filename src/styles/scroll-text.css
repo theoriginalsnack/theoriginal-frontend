@@ -1,0 +1,5 @@
+/* Words wait in light grey and turn dark as they are reached (ScrollText.tsx). Without scripts they are simply dark. */
+.st.is-on .st-word { opacity: 0.24; transition: opacity 0.25s linear; }
+.st.is-on .st-word.is-read { opacity: 1; }
+/* The words are the effect here, so the block itself does not fade or slide in */
+html.has-reveal .cp-section .st :is(.cp-h2, .cp-prose) { opacity: 1; transform: none; transition: none; }

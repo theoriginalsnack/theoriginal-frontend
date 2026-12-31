@@ -1,0 +1,12 @@
+/* Homepage "Shop the original": heading and button around the product cards (product-card.css). */
+.so { background: var(--cream); padding: clamp(56px, 7vw, 104px) clamp(16px, 4vw, 48px); color: var(--navy-deep); }
+.so-inner { max-width: 1180px; margin: 0 auto; }
+.so-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: clamp(24px, 3vw, 40px); }
+.so-title { margin: 0; font-family: var(--display); font-size: clamp(2.1rem, 4.4vw, 3.5rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
+.so-sub { margin: 10px 0 0; font-size: 1.05rem; color: rgba(20, 33, 44, 0.7); }
+.so-all { flex: none; }
+.so-notes { margin: clamp(24px, 3vw, 40px) 0 0; text-align: center; font-size: 0.95rem; color: rgba(20, 33, 44, 0.7); }
+/* Phones: heading, then the button, then the products. */
+@media (max-width: 600px) {
+  .so-head { flex-direction: column; align-items: flex-start; gap: 16px; }
+}

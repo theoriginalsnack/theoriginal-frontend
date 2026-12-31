@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /profile
+Disallow: /checkout
+Disallow: /cart
+Disallow: /payment/
+Disallow: /two-factor
+Disallow: /reset-password

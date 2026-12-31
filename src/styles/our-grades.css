@@ -1,0 +1,329 @@
+/* "How to Order" — Clean editorial rising-path story flow ("From Palasa to your door.").
+   Top-left bold title & dynamic step text; monoline rising path with TO Box below;
+   house & person appear at the top-right layer only when reaching Step 04.
+   Works identically on mobile and desktop using existing site tokens only. */
+
+.og-section {
+  --og-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  background: #ffffff;
+  color: var(--navy-deep);
+  font-family: var(--sans);
+  overflow-x: clip;
+  overflow-anchor: none;
+  scroll-margin-top: var(--nav-h, 68px);
+}
+
+.og-section *,
+.og-section *::before,
+.og-section *::after {
+  box-sizing: border-box;
+}
+
+/* Unified scroll runway on both mobile and desktop so scrolling drives the rising path everywhere */
+.og-runway {
+  position: relative;
+  height: 480svh;
+}
+
+.og-sticky {
+  position: sticky;
+  top: var(--nav-h, 68px);
+  min-height: calc(100svh - var(--nav-h, 68px));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: calc(32px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
+    calc(28px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+}
+
+.og-container {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.2svh, 24px);
+}
+
+/* ── Top-Left Editorial Title & Dynamic Step Narrative ── */
+.og-top-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.og-editorial {
+  max-width: 560px;
+  text-align: left;
+}
+
+.og-eyebrow {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+
+.og-heading {
+  margin: 0 0 12px;
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  font-size: clamp(2rem, 4.5vw, 3.15rem);
+  color: var(--navy-deep);
+}
+
+/* Reserved min-height prevents vertical jumps as step text cross-fades */
+.og-step-copy {
+  min-height: 148px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: og-copy-in 360ms var(--og-ease) both;
+}
+
+.og-step-lead {
+  margin: 0;
+  font-size: clamp(1.06rem, 2.2vw, 1.32rem);
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgba(20, 33, 44, 0.84);
+}
+
+.og-step-accent {
+  font-weight: 700;
+  color: var(--gold-ink);
+}
+
+.og-step-sub {
+  margin: 0;
+  font-size: clamp(0.96rem, 1.5vw, 1.04rem);
+  line-height: 1.48;
+  color: rgba(20, 33, 44, 0.72);
+}
+
+.og-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.og-cta-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--navy-deep);
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  text-decoration: none;
+  transition: transform 220ms var(--og-ease), background-color 220ms var(--og-ease);
+}
+
+.og-cta-pill:hover {
+  background: var(--gold-ink);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* ── Rising Monoline Canvas + Bottom Axis Bar ── */
+.og-canvas-wrap {
+  position: relative;
+  width: calc(100% + 36px);
+  margin-inline: -18px;
+}
+
+.og-story-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 190px;
+  max-height: min(40svh, 300px);
+  overflow: visible;
+}
+
+/* Three layers on one spot: lines and box back, pouch and cashews (canvas), house and box front */
+.og-scene {
+  position: relative;
+}
+
+.og-scene-canvas {
+  position: absolute;
+  top: -160px; /* HEADROOM in PouchScene.tsx */
+  left: 0;
+  width: 100%;
+  height: calc(100% + 160px);
+  pointer-events: none;
+}
+
+.og-story-front {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+.og-axis-bar {
+  list-style: none;
+  margin: 8px 18px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.og-axis-item {
+  display: flex;
+  justify-content: center;
+}
+
+.og-axis-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 6px 4px;
+  min-height: 44px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  color: rgba(20, 33, 44, 0.42);
+  transition: color 240ms var(--og-ease), transform 240ms var(--og-ease);
+}
+
+.og-axis-btn.is-reached {
+  color: rgba(20, 33, 44, 0.78);
+}
+
+.og-axis-btn.is-current {
+  color: var(--navy-deep);
+  transform: translateY(-1px);
+}
+
+.og-axis-num {
+  font-family: var(--display);
+  font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.og-axis-btn.is-current .og-axis-num {
+  color: var(--gold-ink);
+}
+
+.og-axis-label {
+  font-size: clamp(0.78rem, 2vw, 0.88rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.og-axis-btn:focus-visible,
+.og-cta-pill:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@keyframes og-copy-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.og-svg-item-in {
+  animation: og-svg-drop 420ms var(--og-ease) both;
+}
+
+@keyframes og-svg-drop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ── Desktop spacious editorial proportions ── */
+@media (min-width: 960px) {
+  .og-runway {
+    height: 520svh;
+  }
+
+  .og-sticky {
+    justify-content: center;
+    padding: 20px max(36px, env(safe-area-inset-right, 0px)) 24px
+      max(36px, env(safe-area-inset-left, 0px));
+  }
+
+  .og-canvas-wrap {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .og-story-svg {
+    min-height: 0;
+    max-height: min(37svh, 290px);
+  }
+
+  .og-axis-bar {
+    margin: 6px 0 0;
+  }
+
+  .og-step-copy {
+    min-height: 124px;
+  }
+
+  .og-axis-btn {
+    flex-direction: row;
+    gap: 8px;
+  }
+}
+
+/* ── Reduced motion: show final delivered state statically with no scroll-pinning ── */
+@media (prefers-reduced-motion: reduce) {
+  .og-runway {
+    height: auto;
+  }
+
+  .og-sticky {
+    position: relative;
+    top: auto;
+    min-height: 0;
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  .og-step-copy,
+  .og-svg-item-in {
+    animation: none;
+  }
+}
+
+/* Phones: two buttons fit side by side; room for the longest step, so the drawing never moves */
+@media (max-width: 600px) {
+  .og-step-copy { min-height: 200px; }
+  .og-step-actions { gap: 8px; }
+  .og-step-actions :is(.cp-btn, .og-cta-pill) { padding: 0 14px; font-size: 14px; }
+}

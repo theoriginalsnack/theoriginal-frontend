@@ -1,0 +1,15 @@
+/* Old price beside a discounted one. --was sets the red; lighter on dark cards, deeper on gold. */
+.was { display: inline-flex; align-items: baseline; gap: 0.45em; color: var(--was, #c0271a); font-family: var(--body, inherit); font-size: max(0.75em, 13px); font-weight: 500; line-height: 1.2; letter-spacing: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.was s { text-decoration-thickness: 1.5px; }
+.was b { font-weight: 700; }
+.was-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pk-answer .was { --was: #8c150b; font-size: 1.1rem; }
+.luxury-card-title-row .was { --was: #ff9d92; }
+/* Where it sits under or beside each price */
+.pdp-price-line { flex-wrap: wrap; }
+.pdp-current-price + .was { font-size: 18px; }
+.pdp-size-btn { gap: 4px 10px; flex-wrap: wrap; }
+.size-btn-price, .luxury-card-price, .luxury-prod-price, .checkout-item-price { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+@media (max-width: 600px) {
+  .size-btn-price:has(.was), .luxury-card-title-row .luxury-card-price { align-items: flex-start; }
+}

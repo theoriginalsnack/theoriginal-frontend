@@ -1,0 +1,705 @@
+/* <KnowYourSizes />: navy + gold. Left, a pound of cashews being counted. Right, "180 cashews = W180". */
+
+.kys-section {
+  --kys-bg: var(--navy-deep, #14212c);
+  --kys-gold: #f2d88a;
+  --kys-gold-88: rgba(242, 216, 138, 0.88);
+  --kys-gold-72: rgba(242, 216, 138, 0.72);
+  --kys-gold-50: rgba(242, 216, 138, 0.5);
+  --kys-gold-32: rgba(242, 216, 138, 0.32);
+  --kys-gold-14: rgba(242, 216, 138, 0.14);
+  --kys-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --kys-font: var(--sans, 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif);
+
+  /* Strictly 2 UI text sizes across the section (stage internals use cqw) */
+  --kys-size-lg: clamp(1.5rem, 2.4vw, 2rem);
+  --kys-size-body: 1rem; /* 16px minimum on mobile */
+
+  position: relative;
+  background: var(--kys-bg);
+  color: var(--kys-gold);
+  font-family: var(--kys-font);
+  overflow-x: clip;
+  scroll-margin-top: var(--nav-h, 68px);
+  padding-top: calc(72px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-font-smoothing: antialiased;
+}
+
+.kys-section *,
+.kys-section *::before,
+.kys-section *::after {
+  box-sizing: border-box;
+}
+
+.kys-section button:focus-visible,
+.kys-section a:focus-visible,
+.kys-section input:focus-visible {
+  outline: 2px solid var(--kys-gold);
+  outline-offset: 3px;
+}
+
+/* ── Mobile-first layout (< 1024px): single column in exact spec order ── */
+.kys-layout {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.kys-right-col {
+  display: contents;
+}
+
+.kys-head-group {
+  order: 1;
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+}
+
+.kys-stage-col {
+  order: 2;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.kys-detail-group {
+  order: 3;
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+}
+
+/* ── Header copy ── */
+.kys-heading {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2.1rem, 4vw, 3.4rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.kys-subline {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 1.1rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--kys-gold-88);
+  text-wrap: pretty;
+}
+
+.kys-group-label {
+  margin: 0;
+  font-size: var(--kys-size-body);
+  color: var(--kys-gold-88);
+}
+
+.kys-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.kys-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid var(--kys-gold-50);
+  background: transparent;
+  color: var(--kys-gold);
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 400ms var(--kys-ease),
+    border-color 400ms var(--kys-ease),
+    color 400ms var(--kys-ease);
+}
+
+.kys-pill:hover {
+  border-color: var(--kys-gold);
+  background: var(--kys-gold-14);
+}
+
+.kys-pill[aria-pressed='true'] {
+  background: var(--kys-gold);
+  border-color: var(--kys-gold);
+  color: var(--kys-bg);
+  font-weight: 600;
+}
+
+.kys-pill[aria-pressed='true']:hover {
+  background: var(--kys-gold);
+  color: var(--kys-bg);
+}
+
+/* ── The three sizes: "180 cashews = W180", each with its cashew in real proportion ── */
+.kys-sizes { width: 100%; display: grid; gap: 10px; }
+.kys-size {
+  display: grid; grid-template-columns: 58px minmax(0, 1fr) auto minmax(86px, auto); align-items: center; gap: 12px;
+  width: 100%; min-height: 84px; padding: 10px 20px 10px 12px; border: 1px solid var(--kys-gold-32); border-radius: 18px;
+  background: transparent; color: var(--kys-gold); font: inherit; text-align: left; cursor: pointer;
+  transition: background-color 300ms var(--kys-ease), border-color 300ms var(--kys-ease), color 300ms var(--kys-ease);
+}
+.kys-size:hover { border-color: var(--kys-gold); background: var(--kys-gold-14); }
+.kys-size[aria-pressed='true'] { background: var(--kys-gold); border-color: var(--kys-gold); color: var(--kys-bg); }
+.kys-size-pic { display: flex; align-items: center; justify-content: center; height: 62px; }
+.kys-size-pic img { display: block; width: auto; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3)); }
+.kys-size[aria-pressed='true'] .kys-size-pic { background: var(--kys-bg); border-radius: 14px; }
+.kys-size-count b { display: block; font-size: 1.2rem; font-weight: 600; line-height: 1.2; }
+.kys-size-count small { font-size: 0.95rem; opacity: 0.85; }
+.kys-size-eq { font-size: 1.5rem; opacity: 0.7; }
+.kys-size-name { font-family: var(--display); font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em; text-align: right; }
+.kys-rule { margin: 0; text-wrap: balance; font-size: 1.05rem; font-weight: 600; }
+.kys-others { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; }
+.kys-weight-digits small { font-size: 0.5em; font-weight: 500; letter-spacing: 0; }
+.kys-weight-label { font-size: max(4cqw, 14px); line-height: 1; color: var(--kys-gold-88); }
+
+/* ── The 4:5 Stage (100% percentage internal layout, cqw text) ── */
+.kys-stage {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  aspect-ratio: 4 / 5;
+  container-type: inline-size;
+  background: var(--kys-bg);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.kys-stage-mode {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 400ms var(--kys-ease),
+    visibility 0s linear 400ms;
+}
+
+.kys-stage-mode.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 400ms var(--kys-ease),
+    visibility 0s linear 0s;
+}
+
+/* ── MODE 1: WHOLE SIZES (450 gm display + double-corner-tick tray + canvas) ── */
+.kys-weight-wrap {
+  position: absolute;
+  top: 2.5%;
+  left: 10%;
+  width: 80%;
+  height: 13.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqw;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 300ms var(--kys-ease);
+}
+
+.kys-weight-wrap.is-fading-out {
+  opacity: 0.15;
+}
+
+.kys-weight-digits {
+  font-family: var(--display);
+  font-size: 10.5cqw;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Gold hairline tray with double-square corner ticks */
+.kys-tray-frame {
+  position: absolute;
+  top: 17%;
+  left: 5%;
+  width: 90%;
+  height: 76.5%;
+  border-radius: 2.8cqw;
+  border: 1px solid var(--kys-gold-50);
+  background: var(--kys-bg);
+}
+
+/* Corner ticks echoing THE ORIGINAL double-square monogram */
+.kys-tick {
+  position: absolute;
+  width: 3.4cqw;
+  height: 3.4cqw;
+  pointer-events: none;
+}
+
+.kys-tick-tl {
+  top: -1.4cqw;
+  left: -1.4cqw;
+  border-top: 1px solid var(--kys-gold);
+  border-left: 1px solid var(--kys-gold);
+}
+
+.kys-tick-tr {
+  top: -1.4cqw;
+  right: -1.4cqw;
+  border-top: 1px solid var(--kys-gold);
+  border-right: 1px solid var(--kys-gold);
+}
+
+.kys-tick-bl {
+  bottom: -1.4cqw;
+  left: -1.4cqw;
+  border-bottom: 1px solid var(--kys-gold);
+  border-left: 1px solid var(--kys-gold);
+}
+
+.kys-tick-br {
+  bottom: -1.4cqw;
+  right: -1.4cqw;
+  border-bottom: 1px solid var(--kys-gold);
+  border-right: 1px solid var(--kys-gold);
+}
+
+.kys-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 1;
+  transition: opacity 300ms var(--kys-ease);
+}
+
+.kys-canvas.is-fading-out {
+  opacity: 0;
+}
+
+.kys-canvas.is-lowend-fade {
+  animation: kys-soft-fade 400ms var(--kys-ease) forwards;
+}
+
+/* ── MODE 2: SKINNY REVEAL SLIDER (no W number, no 450 gm, no tray) ── */
+.kys-slider-stage {
+  position: absolute;
+  top: 6%;
+  left: 5%;
+  width: 90%;
+  height: 78%;
+  border-radius: 2.8cqw;
+  border: 1px solid var(--kys-gold-32);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.kys-slider-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.kys-slider-cashew {
+  height: 72%;
+  width: auto;
+  max-width: 78%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.28));
+}
+
+.kys-slider-divider {
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  width: 1px;
+  background: var(--kys-gold);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.kys-slider-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9.5cqw;
+  height: 9.5cqw;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 50%;
+  background: var(--kys-gold);
+  border: 1px solid var(--kys-gold);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5cqw;
+}
+
+/* Minimal twin vertical grip bars in navy inside the round gold handle (no SVG) */
+.kys-slider-grip {
+  width: 1.5px;
+  height: 36%;
+  background: var(--kys-bg);
+}
+
+/* Accessible range input overlaid across the slider area (mouse, touch, and keyboard) */
+.kys-slider-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 6;
+}
+
+.kys-slider-input:focus-visible + .kys-slider-divider .kys-slider-handle {
+  outline: 2px solid var(--kys-gold);
+  outline-offset: 4px;
+}
+
+.kys-slider-captions {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 4.5%;
+  height: 8%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.kys-stage-caption {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: 3.6cqw;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kys-gold-88);
+}
+
+/* ── MODE 3: SPLITS EQUATION (1 whole = 2 halves drifting apart 8% over 900ms) ── */
+.kys-splits-stage {
+  position: absolute;
+  top: 6%;
+  left: 5%;
+  width: 90%;
+  height: 78%;
+  border-radius: 2.8cqw;
+  border: 1px solid var(--kys-gold-32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  padding: 0 5%;
+}
+
+.kys-splits-whole {
+  width: 34%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kys-splits-eq {
+  font-family: var(--kys-font);
+  font-size: 10cqw;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--kys-gold);
+  user-select: none;
+}
+
+.kys-splits-pair {
+  position: relative;
+  width: 48%;
+  aspect-ratio: 1 / 1.05;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kys-split-half {
+  position: absolute;
+  width: 46%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transition: transform 900ms var(--kys-ease);
+}
+
+.kys-split-half-left {
+  transform: translate3d(-42%, 0, 0);
+}
+
+.kys-split-half-right {
+  transform: translate3d(42%, 0, 0);
+}
+
+/* Drifts apart cleanly by ~8% of stage pair width on select, then settles */
+.kys-splits-pair.is-parted .kys-split-half-left {
+  transform: translate3d(-62%, 0, 0);
+}
+
+.kys-splits-pair.is-parted .kys-split-half-right {
+  transform: translate3d(62%, 0, 0);
+}
+
+.kys-splits-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.26));
+}
+
+.kys-splits-img-mirror {
+  transform: scaleX(-1);
+}
+
+.kys-splits-caption-wrap {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 4.5%;
+  height: 8%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* ── Text Card (reserved min-height, 300ms crossfade, aria-live="polite") ── */
+.kys-card {
+  width: 100%;
+  min-height: 84px;
+  padding: 18px 0;
+  border-top: 1px solid var(--kys-gold-32);
+}
+
+.kys-card-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: kys-soft-fade 300ms var(--kys-ease) forwards;
+}
+
+.kys-card-line {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--kys-gold);
+}
+
+.kys-card-detail {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  line-height: 1.65;
+  color: var(--kys-gold-88);
+}
+
+/* ── WhatsApp Button & Footnote ── */
+.kys-footer-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.kys-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 30px;
+  border-radius: 999px;
+  border: 1px solid var(--kys-gold);
+  background: var(--kys-gold);
+  color: var(--kys-bg);
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 400ms var(--kys-ease),
+    color 400ms var(--kys-ease),
+    transform 400ms var(--kys-ease);
+}
+
+.kys-cta:hover {
+  background: transparent;
+  color: var(--kys-gold);
+}
+
+.kys-cta:active {
+  transform: scale(0.99);
+}
+
+.kys-footnote {
+  margin: 0;
+  font-family: var(--kys-font);
+  font-size: var(--kys-size-body);
+  font-weight: 300;
+  line-height: 1.55;
+  color: var(--kys-gold-72);
+  text-align: center;
+}
+
+/* ── Tablet (768px..1023px): comfortable centered single column ── */
+@media (min-width: 768px) {
+  .kys-section {
+    padding-top: calc(64px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(32px, env(safe-area-inset-left, 0px));
+    padding-right: max(32px, env(safe-area-inset-right, 0px));
+  }
+
+  .kys-cta {
+    width: auto;
+    min-width: 260px;
+  }
+}
+
+/* ── Desktop (1024px+): Two columns — Stage left (max 520px), info right vertically centered, 64px gap, max 1200px ── */
+@media (min-width: 1024px) {
+  .kys-section {
+    padding-top: calc(72px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(40px, env(safe-area-inset-left, 0px));
+    padding-right: max(40px, env(safe-area-inset-right, 0px));
+  }
+
+  .kys-layout {
+    display: grid;
+    grid-template-columns: minmax(380px, 520px) minmax(0, 1fr);
+    align-items: center;
+    gap: 64px;
+  }
+
+  .kys-stage-col {
+    grid-column: 1;
+    grid-row: 1;
+    order: 0;
+    justify-content: flex-start;
+  }
+
+  .kys-right-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+    grid-column: 2;
+    grid-row: 1;
+    order: 0;
+    width: 100%;
+  }
+
+  .kys-head-group,
+  .kys-detail-group {
+    order: 0;
+    max-width: none;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .kys-pill-row,
+  .kys-others {
+    justify-content: flex-start;
+  }
+
+  .kys-footer-actions {
+    align-items: flex-start;
+  }
+
+  .kys-footnote {
+    text-align: left;
+  }
+}
+
+/* ── Keyframes (transform + opacity only) ── */
+@keyframes kys-soft-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Reduced motion: no counting, drifting, auto-nudge or stagger; clean 200ms fades ── */
+@media (prefers-reduced-motion: reduce) {
+  .kys-stage-mode,
+  .kys-stage-mode.is-active,
+  .kys-weight-wrap,
+  .kys-canvas,
+  .kys-pill,
+  .kys-cta {
+    transition-duration: 200ms;
+  }
+
+  .kys-split-half {
+    transition: none;
+  }
+
+  .kys-card-inner {
+    animation-duration: 200ms;
+  }
+
+  .kys-size {
+    transition: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .kys-size { grid-template-columns: 46px minmax(0, 1fr) auto auto; gap: 8px; padding: 10px 14px 10px 8px; }
+  .kys-size-pic { height: 54px; }
+  .kys-size-count b { font-size: 1.05rem; }
+  .kys-size-count small { font-size: 0.85rem; }
+  .kys-size-name { font-size: 1.5rem; }
+}

@@ -1,0 +1,57 @@
+/* Track order (account) */
+.to-back { display: inline-flex; min-height: 38px; align-items: center; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--navy-deep); }
+.to-back:hover { background: var(--paper); }
+.to-journey { margin-top: 20px; }
+.to-journey + .to-journey { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+.to-sub { margin: 0 0 6px; font-size: 13.5px; color: var(--ink-muted); }
+.to-title { margin: 0; font-size: clamp(22px, 4vw, 30px); line-height: 1.2; color: var(--navy-deep); }
+.to-now { margin: 6px 0 18px; font-size: 15px; color: var(--ink-muted); }
+.to-now strong { color: var(--navy-deep); }
+
+.rm { margin: 0; }
+.rm-frame { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: #dfe7ea; }
+.rm-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rm-frame path { vector-effect: non-scaling-stroke; }
+.rm-land path { fill: #faf6ec; stroke: #d9cdb2; stroke-width: 1; stroke-linejoin: round; }
+.rm-done, .rm-ahead { fill: none; stroke-linecap: round; stroke-width: 3.5; }
+.rm-done { stroke: var(--navy-deep); }
+.rm-ahead { stroke: #b98f3a; stroke-dasharray: 2 9; }
+.rm-moving { fill: #b98f3a; }
+.rm-state { position: absolute; transform: translate(-50%, -50%); font-size: 11px; color: #85795c; white-space: nowrap; pointer-events: none; }
+.rm-mark { position: absolute; width: 0; height: 0; }
+.rm-mark i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 4px solid var(--navy-deep); }
+.rm-mark b { position: absolute; left: 0; top: 14px; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .94); box-shadow: 0 1px 5px rgba(20, 33, 44, .16); font-size: 12.5px; line-height: 18px; font-weight: 600; color: var(--navy-deep); white-space: nowrap; }
+.rm-mark.is-above b { top: -40px; }
+.rm-mark.to-right b { left: -14px; transform: none; }
+.rm-mark.to-left b { left: auto; right: -14px; transform: none; }
+.rm-mark.is-stop i { left: -5px; top: -5px; width: 10px; height: 10px; border-width: 3px; }
+/* Phones list the stops under the map instead. */
+@media (max-width: 640px) { .rm-mark.is-stop b, .rm-state { display: none; } }
+.rm-mark.is-to i { border-color: #b98f3a; }
+.rm-mark.is-now { z-index: 2; }
+.rm-mark.is-now i { left: -9px; top: -9px; width: 18px; height: 18px; border: 4px solid #fff; background: #b98f3a; box-shadow: 0 1px 6px rgba(20, 33, 44, .35); }
+.rm-mark.is-now::before { content: ''; position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; background: rgba(201, 164, 85, .4); animation: rm-pulse 2s ease-out infinite; }
+.rm-mark.is-now b { background: var(--navy-deep); color: #faf7f1; }
+.rm figcaption { margin-top: 8px; font-size: 12px; color: var(--ink-muted); }
+.rm figcaption a { text-decoration: underline; }
+@keyframes rm-pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+
+.to-courier { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; }
+.to-courier div { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.to-courier span { font-size: 13.5px; color: var(--ink-muted); }
+
+.to-steps { list-style: none; margin: 26px 0 0; padding: 0; }
+.to-steps > li { position: relative; padding: 0 0 24px 32px; color: var(--ink-muted); font-size: 15px; }
+.to-steps > li::before { content: ''; position: absolute; left: 0; top: 3px; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cfc5ae; background: #fff; }
+.to-steps > li:not(:last-child)::after { content: ''; position: absolute; left: 8px; top: 23px; bottom: -1px; width: 2px; background: #e4dcc9; }
+.to-steps > li:last-child { padding-bottom: 0; }
+.to-steps > .is-done, .to-steps > .is-now { color: var(--navy-deep); }
+.to-steps > .is-done::before { background: var(--navy-deep); border-color: var(--navy-deep); }
+.to-steps > .is-done:not(:last-child)::after { background: var(--navy-deep); }
+.to-steps > .is-now::before { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 0 4px rgba(201, 164, 85, .25); }
+.to-steps strong { font-weight: 600; }
+.to-steps > li > span { display: block; font-size: 13px; color: var(--ink-muted); }
+.to-steps ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.to-steps ul li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.to-steps ul span { font-size: 13px; color: var(--ink-muted); }
+@media (prefers-reduced-motion: reduce) { .rm-mark.is-now::before { animation: none; } .rm-moving { display: none; } }

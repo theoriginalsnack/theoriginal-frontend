@@ -7,12 +7,9 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
-
 # production
 /build
+/dist
 
 # misc
 .DS_Store
@@ -26,9 +23,10 @@ yarn-error.log*
 # local env files
 .env*.local
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
-next-env.d.ts
+
+# Never commit env files (site config lives in src/config/site.ts); only the example is tracked.
+.env
+.env.*
+!.env.example

@@ -1,0 +1,808 @@
+/* Home page additions on top of the content blocks (content.css). */
+.cp-page.home-page {
+  padding-top: 0;
+}
+
+/* ── Why we made this: aligned left story block + live-drawing Andhra Pradesh origin map ── */
+.home-why {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: clamp(28px, 4.5vw, 56px);
+  align-items: center;
+}
+
+.home-why-copy .cp-h2 {
+  margin-bottom: 20px;
+}
+
+.palasa-map {
+  --pm-land: #e6dcc6;
+  --pm-line: var(--navy-deep);
+  --pm-accent: var(--gold);
+  --pm-cap: var(--gold-ink);
+  margin: 0;
+  width: 100%;
+  max-width: 540px;
+  justify-self: end;
+  text-align: center;
+  user-select: none;
+}
+
+.palasa-map svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+/* Initial pre-reveal states (replayed cleanly every time visitor enters #why!) */
+.pm-grid {
+  opacity: 0;
+}
+
+.pm-land-fill {
+  fill: var(--pm-land);
+  opacity: 0;
+}
+
+.pm-land-stroke {
+  fill: none;
+  stroke: var(--pm-line);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.pm-pin-trigger {
+  cursor: pointer;
+  outline: none;
+}
+
+.pm-pin-in {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  transform: translateY(-42px) scale(0.8);
+}
+
+.pm-ripple {
+  fill: none;
+  stroke: var(--pm-accent);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pm-label {
+  opacity: 0;
+  transform: translateX(-8px);
+}
+
+.pm-label-title {
+  font: 700 14.5px var(--display);
+  fill: var(--navy-deep);
+}
+
+/* Curved dashed dispatch path drawing dash-by-dash from Palasa -> miniature pouch */
+.pm-route-track {
+  fill: none;
+  stroke: var(--gold-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 5 6;
+  opacity: 0.85;
+}
+
+.pm-route-mask-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.pm-route-pulse {
+  fill: var(--gold);
+  stroke: var(--navy-deep);
+  stroke-width: 1.5;
+  opacity: 0;
+}
+
+/* Miniature real THE ORIGINAL pouch + interactive waving sloth */
+.pm-arrival-group {
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pm-pack-enter {
+  opacity: 0;
+  transform-origin: 348px 240px;
+  transform: translate(18px, -74px) scale(0.32) rotate(7deg);
+}
+
+.pm-pack-shadow {
+  opacity: 0;
+  transform-origin: 332px 311px;
+  transform: scale(0.35);
+}
+
+.pm-pack-float {
+  transform-origin: 332px 245px;
+}
+
+.pm-sloth-peek {
+  opacity: 0;
+  transform-origin: 280px 300px;
+  transform: translateX(48px) scale(0.88);
+  transition: translate 0.35s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.pm-sloth-head {
+  transform-origin: 269px 226px;
+}
+
+.pm-sloth-wave {
+  transform-origin: 250px 238px;
+  will-change: transform;
+}
+
+.pm-speech {
+  opacity: 0;
+  transform-origin: 269px 172px;
+  transform: translateY(6px) scale(0.65);
+  will-change: transform, opacity;
+}
+
+.pm-speech-text {
+  font: 700 10.5px var(--display);
+  letter-spacing: 0.02em;
+  fill: #faf7f1;
+}
+
+.pm-sloth-paw {
+  opacity: 0;
+  transform-origin: 288px 241px;
+  transform: translateY(18px) scale(0.84);
+  transition: translate 0.35s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.pm-sloth-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pm-badge {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.pm-badge-text {
+  font: 700 8.2px var(--display);
+  letter-spacing: 0.11em;
+  fill: #f0d48a;
+}
+
+.pm-caption {
+  margin: 10px 0 0;
+  font: 600 12px var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pm-cap);
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* ── Unhurried Scroll-Triggered Choreography (.palasa-map.is-active) ── */
+/* 1. Cartographic grid & calm, savor-worthy 3.1s ink draw of Andhra Pradesh */
+.palasa-map.is-active .pm-grid {
+  animation: pm-fade-grid 0.9s ease 0.1s forwards;
+}
+
+.palasa-map.is-active .pm-land-stroke {
+  animation: pm-draw-border 3.1s cubic-bezier(0.32, 0.04, 0.24, 1) 0.12s forwards;
+}
+
+.palasa-map.is-active .pm-land-fill {
+  animation: pm-fade-in 0.95s ease 2.45s forwards;
+}
+
+/* 2. Palasa pin drops with spring bounce & golden ripples radiate (3.05s+) */
+.palasa-map.is-active .pm-pin-in {
+  animation: pm-pin-drop 0.72s cubic-bezier(0.3, 1.55, 0.5, 1) 3.05s forwards;
+}
+
+.palasa-map.is-active .pm-ripple.r1 {
+  animation: pm-ripple 2.6s ease-out 3.55s infinite;
+}
+
+.palasa-map.is-active .pm-ripple.r2 {
+  animation: pm-ripple 2.6s ease-out 4.75s infinite;
+}
+
+.palasa-map.is-active .pm-label {
+  animation: pm-slide-in 0.65s cubic-bezier(0.16, 1, 0.3, 1) 3.4s forwards;
+}
+
+/* 3. Golden dispatch arc draws dash-by-dash (3.7s -> 4.75s) + live glowing pulse */
+.palasa-map.is-active .pm-route-mask-line {
+  animation: pm-draw-border 1.05s cubic-bezier(0.35, 0, 0.25, 1) 3.7s forwards;
+}
+
+.palasa-map.is-active .pm-route-pulse {
+  animation: pm-pulse-fade 3.2s ease-in-out 4.6s infinite;
+}
+
+/* 4. Real miniature pouch arrives gracefully from Palasa & gently breathes */
+.palasa-map.is-active .pm-pack-enter {
+  animation: pm-pack-arrive 0.85s cubic-bezier(0.22, 1.2, 0.36, 1) 4.4s forwards;
+}
+
+.palasa-map.is-active .pm-pack-shadow {
+  animation:
+    pm-shadow-in 0.7s ease 4.5s forwards,
+    pm-shadow-breathe 4.4s ease-in-out 5.4s infinite;
+}
+
+.palasa-map.is-active .pm-pack-float {
+  animation: pm-pack-hover 4.4s ease-in-out 5.4s infinite;
+}
+
+/* 5. Full-body sloth slides out from BEHIND the pack & waves "Hi!" (pouch stays 100% in front!) */
+.palasa-map.is-active .pm-sloth-peek {
+  animation: pm-sloth-out 0.68s cubic-bezier(0.22, 1.28, 0.36, 1) 4.95s forwards;
+}
+
+.palasa-map.is-active .pm-speech {
+  animation:
+    pm-speech-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 5.45s forwards,
+    pm-speech-bob 5.4s ease-in-out 6.1s infinite;
+}
+
+.palasa-map.is-active .pm-sloth-wave {
+  animation: pm-wave-hi 5.4s ease-in-out 5.35s infinite;
+}
+
+.palasa-map.is-active .pm-sloth-head {
+  animation: pm-head-nod 5.4s ease-in-out 5.35s infinite;
+}
+
+.palasa-map.is-active .pm-sloth-eyes {
+  animation: pm-sloth-blink 5.4s ease-in-out 5.8s infinite;
+}
+
+/* 6. Origin stamp & caption settle cleanly */
+.palasa-map.is-active .pm-badge {
+  animation: pm-rise-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) 5.05s forwards;
+}
+
+.palasa-map.is-active .pm-caption {
+  animation: pm-rise-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 5.25s forwards;
+}
+
+/* Interactive hover & click responses: sloth leans further out from behind the pouch & waves! */
+.palasa-map.is-active .pm-arrival-group:hover .pm-sloth-peek {
+  translate: -7px -2px;
+}
+
+.palasa-map.is-active .pm-arrival-group:hover .pm-sloth-wave {
+  animation: pm-wave-fast 0.55s ease-in-out infinite;
+}
+
+.palasa-map.is-waving .pm-sloth-wave {
+  animation: pm-wave-fast 0.38s ease-in-out 3;
+}
+
+.palasa-map.is-waving .pm-speech {
+  animation: pm-speech-burst 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ── Map Keyframes ── */
+@keyframes pm-fade-grid {
+  to {
+    opacity: 0.08;
+  }
+}
+
+@keyframes pm-draw-border {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pm-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pm-pin-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-42px) scale(0.8);
+  }
+
+  65% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.06);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pm-ripple {
+  0% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(4.8);
+  }
+}
+
+@keyframes pm-slide-in {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pm-pulse-fade {
+
+  0%,
+  10% {
+    opacity: 0;
+  }
+
+  20%,
+  82% {
+    opacity: 1;
+  }
+
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pm-pack-arrive {
+  0% {
+    opacity: 0;
+    transform: translate(18px, -74px) scale(0.32) rotate(7deg);
+  }
+
+  68% {
+    opacity: 1;
+    transform: translate(-2px, 4px) scale(1.04) rotate(-1.5deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes pm-pack-hover {
+
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-4.5px) rotate(-0.8deg);
+  }
+}
+
+@keyframes pm-shadow-in {
+  to {
+    opacity: 0.16;
+    transform: scale(1);
+  }
+}
+
+@keyframes pm-shadow-breathe {
+
+  0%,
+  100% {
+    opacity: 0.16;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.11;
+    transform: scale(0.88);
+  }
+}
+
+@keyframes pm-sloth-out {
+  0% {
+    opacity: 0;
+    transform: translateX(48px) scale(0.88);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateX(10px) scale(1.02);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(14px) scale(1);
+  }
+}
+
+/* Friendly 3-beat paw wave ("Hi!") pivoting cleanly from left shoulder every 5.4s */
+@keyframes pm-wave-hi {
+  0%,
+  34%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  6% {
+    transform: rotate(-14deg);
+  }
+
+  13% {
+    transform: rotate(12deg);
+  }
+
+  20% {
+    transform: rotate(-13deg);
+  }
+
+  27% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes pm-wave-fast {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes pm-head-nod {
+
+  0%,
+  36%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  10%,
+  24% {
+    transform: rotate(-4deg);
+  }
+
+  17% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes pm-speech-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.6);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.06);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pm-speech-bob {
+
+  0%,
+  38%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+
+  12%,
+  26% {
+    transform: translateY(-3px) scale(1.04);
+  }
+}
+
+@keyframes pm-speech-burst {
+  0% {
+    opacity: 1;
+    transform: scale(0.85);
+  }
+
+  55% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pm-sloth-blink {
+
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes pm-rise-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 860px) {
+  .home-why {
+    grid-template-columns: 1fr;
+  }
+
+  .palasa-map {
+    justify-self: center;
+    max-width: 460px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .pm-grid,
+  .pm-land-fill,
+  .pm-land-stroke,
+  .pm-pin-in,
+  .pm-label,
+  .pm-route-track,
+  .pm-route-mask-line,
+  .pm-pack-enter,
+  .pm-pack-shadow,
+  .pm-pack-float,
+  .pm-sloth-peek,
+  .pm-sloth-head,
+  .pm-sloth-wave,
+  .pm-speech,
+  .pm-sloth-paw,
+  .pm-sloth-eyes,
+  .pm-badge,
+  .pm-caption {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .pm-grid {
+    opacity: 0.08 !important;
+  }
+
+  .pm-pack-shadow {
+    opacity: 0.16 !important;
+  }
+
+  .pm-ripple,
+  .pm-route-pulse {
+    display: none !important;
+  }
+}
+
+.home-why-figure {
+  margin: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 30px 60px -30px rgba(20, 33, 44, 0.45);
+}
+
+.home-why-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+@media (max-width: 860px) {
+  .home-why {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Pick your size: one picture tile per product ── */
+.home-sizes {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 16px;
+}
+
+.home-sizes-loading {
+  min-height: 260px;
+}
+
+.home-size {
+  display: grid;
+  gap: 6px;
+  padding: 14px 14px 18px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid rgba(20, 33, 44, 0.08);
+  color: var(--navy-deep);
+  text-decoration: none;
+  transform-style: preserve-3d;
+  transition: transform 0.45s var(--ease-out-expo), box-shadow 0.35s ease, border-color 0.3s ease;
+}
+
+.home-size:hover {
+  border-color: rgba(201, 164, 85, 0.6);
+  box-shadow: 0 24px 40px -24px rgba(20, 33, 44, 0.35);
+}
+
+.home-size:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.home-size-img {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #fff 0%, var(--paper, #F3EEE4) 100%);
+}
+
+.home-size-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* 3D depth: the pack floats forward of the card and lifts on hover */
+  transform: translateZ(30px);
+  transition: transform 0.6s var(--ease-out-expo);
+}
+
+.home-size:hover .home-size-img img {
+  transform: translateZ(30px) translateY(-6px) scale(1.06);
+}
+
+.home-size-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-top: 6px;
+}
+
+.home-size-hook {
+  font-size: 0.9rem;
+  color: rgba(20, 33, 44, 0.65);
+}
+
+/* ── How to order: flow chart. Nodes joined by connectors with an arrow head. ── */
+.home-flow {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 44px;
+}
+
+.home-flow-node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  gap: 6px;
+  padding: 26px 18px 22px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid rgba(20, 33, 44, 0.1);
+  box-shadow: 0 18px 34px -26px rgba(20, 33, 44, 0.4);
+}
+
+.home-flow-num {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--navy-deep);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  box-shadow: 0 0 0 6px rgba(201, 164, 85, 0.22);
+}
+
+.home-flow-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.08rem;
+  color: var(--navy-deep);
+}
+
+.home-flow-body {
+  font-size: 0.92rem;
+  color: rgba(20, 33, 44, 0.68);
+}
+
+/* connector line + arrow head to the next node */
+.home-flow-node:not(:last-child)::after,
+.home-flow-node:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.home-flow-node:not(:last-child)::after {
+  top: 50%;
+  left: 100%;
+  width: 44px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+  transform-origin: left center;
+}
+
+.home-flow-node:not(:last-child)::before {
+  top: calc(50% - 5px);
+  left: calc(100% + 34px);
+  width: 0;
+  height: 0;
+  border-left: 10px solid var(--gold-soft);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+
+@media (max-width: 860px) {
+  .home-flow {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    max-width: 420px;
+    margin-inline: auto;
+  }
+
+  .home-flow-node:not(:last-child)::after {
+    top: 100%;
+    left: 50%;
+    width: 2px;
+    height: 36px;
+    background: linear-gradient(180deg, var(--gold), var(--gold-soft));
+    transform-origin: center top;
+  }
+
+  .home-flow-node:not(:last-child)::before {
+    top: calc(100% + 26px);
+    left: calc(50% - 6px);
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 10px solid var(--gold-soft);
+    border-bottom: 0;
+  }
+}
+
+/* Connector arrow draw-in is coordinated cross-browser by ScrollRevealProvider + motion.css (.home-flow.is-inview). */
